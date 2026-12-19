@@ -52,6 +52,12 @@ Display command usage with:
 npm run dev -- --help
 ```
 
+Print the current project version with:
+
+```sh
+npm run dev -- --version
+```
+
 Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
 
 By default, a completed audit returns exit code `0` even when findings are present. Use `--fail-on` to make the command suitable for CI:
