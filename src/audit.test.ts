@@ -190,6 +190,77 @@ describe("auditRepository", () => {
     }
   );
 
+  it.skipIf(process.platform === "win32")(
+    "does not treat a symlinked root README as an in-repository document",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-readme-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "README.md"), "# External README\\n");
+      symlinkSync(join(externalDirectory, "README.md"), join(directory, "README.md"));
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "docs.readme");
+
+      expect(finding).toBeDefined();
+      expect(finding?.title).toContain("not a regular file");
+      expect(finding?.evidence).toContain("non-file path: README.md");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not count workflows reached through a symlinked .github directory",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-github-"));
+      temporaryDirectories.push(externalDirectory);
+      const externalWorkflows = join(externalDirectory, "workflows");
+      mkdirSync(externalWorkflows);
+      writeFileSync(join(externalWorkflows, "ci.yml"), "name: External CI\\n");
+      symlinkSync(externalDirectory, join(directory, ".github"), "dir");
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain(".github path exists but is not a regular, non-symlink directory");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not count workflows reached through a symlinked workflows directory",
+    () => {
+      const directory = makeRepository();
+      const githubDirectory = join(directory, ".github");
+      mkdirSync(githubDirectory);
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-workflows-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "ci.yml"), "name: External CI\\n");
+      symlinkSync(externalDirectory, join(githubDirectory, "workflows"), "dir");
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain(".github/workflows path exists but is not a regular, non-symlink directory");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not use a symlinked lockfile as evidence of a Node.js project",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-lockfile-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "package-lock.json"), "{}");
+      symlinkSync(join(externalDirectory, "package-lock.json"), join(directory, "package-lock.json"));
+
+      const report = auditRepository(directory);
+
+      expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
+    }
+  );
+
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "reports unreadable package metadata separately from invalid JSON",
     () => {
