@@ -1,0 +1,59 @@
+name: RELAY
+description: Run deterministic repository continuity checks with an evidence-backed JSON report.
+inputs:
+  fail-on:
+    description: Severity threshold that makes the action fail (low, medium, or high).
+    required: false
+    default: high
+outputs:
+  report-path:
+    description: Absolute path to the generated JSON report on the runner.
+    value: ${{ steps.run-audit.outputs.report-path }}
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: "22"
+
+    - name: Install and build RELAY
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci
+        npm run build
+
+    - name: Audit workspace
+      id: run-audit
+      shell: bash
+      env:
+        RELAY_ACTION_PATH: ${{ github.action_path }}
+        RELAY_WORKSPACE: ${{ github.workspace }}
+        RELAY_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set -euo pipefail
+
+        case "$RELAY_FAIL_ON" in
+          low|medium|high) ;;
+          *)
+            echo "::error::fail-on must be one of: low, medium, high"
+            exit 2
+            ;;
+        esac
+
+        report_dir="$(mktemp -d "$RUNNER_TEMP/relay-audit.XXXXXX")"
+        report_path="$report_dir/report.json"
+
+        set +e
+        node "$RELAY_ACTION_PATH/dist/cli.js" audit "$RELAY_WORKSPACE" --json --fail-on "$RELAY_FAIL_ON" > "$report_path"
+        audit_exit_code=$?
+        set -e
+
+        echo "report-path=$report_path" >> "$GITHUB_OUTPUT"
+
+        if [ "$audit_exit_code" -ne 0 ]; then
+          echo "::error::RELAY found findings at or above the '$RELAY_FAIL_ON' threshold. JSON report: $report_path"
+        fi
+
+        exit "$audit_exit_code"
