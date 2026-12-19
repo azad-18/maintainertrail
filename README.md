@@ -105,6 +105,16 @@ npm test
 npm run build
 ```
 
+The package defines a `relay` executable that points to the built CLI. To expose the current checkout as a global command in your development environment:
+
+```sh
+npm run build
+npm link
+relay --help
+```
+
+This links the local checkout; it does not publish RELAY to npm. The project remains unpublished while its command-line interface and report schema are still evolving.
+
 Run the CLI directly from TypeScript during development:
 
 ```sh
