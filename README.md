@@ -77,6 +77,8 @@ The report is still printed when a failure threshold is reached. Combine `--json
 
 The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
+The current stable finding IDs and their trigger conditions are listed in the [finding ID catalog](spec/finding-ids.md).
+
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
 ## Current audit checks
