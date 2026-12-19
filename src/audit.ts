@@ -1,0 +1,130 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { AuditFinding, AuditReport } from "./types.js";
+
+function isFile(path: string): boolean {
+  return existsSync(path) && statSync(path).isFile();
+}
+
+function isDirectory(path: string): boolean {
+  return existsSync(path) && statSync(path).isDirectory();
+}
+
+export function auditRepository(directory: string): AuditReport {
+  const root = resolve(directory);
+
+  if (!isDirectory(root)) {
+    throw new Error(`Target directory does not exist or is not a directory: ${root}`);
+  }
+
+  const findings: AuditFinding[] = [];
+  const documentation = [
+    {
+      file: "README.md",
+      id: "docs.readme",
+      title: "README is missing",
+      recommendation: "Add a README describing the project, setup, and basic usage.",
+      severity: "high" as const
+    },
+    {
+      file: "CONTRIBUTING.md",
+      id: "docs.contributing",
+      title: "Contribution guidance is missing",
+      recommendation: "Add contribution instructions covering setup, tests, and pull requests.",
+      severity: "medium" as const
+    },
+    {
+      file: "SECURITY.md",
+      id: "docs.security",
+      title: "Security policy is missing",
+      recommendation: "Add a security policy explaining how vulnerabilities should be reported.",
+      severity: "medium" as const
+    },
+    {
+      file: "CHANGELOG.md",
+      id: "docs.changelog",
+      title: "Changelog is missing",
+      recommendation: "Add a changelog or document the project's release-note process.",
+      severity: "low" as const
+    }
+  ];
+
+  for (const item of documentation) {
+    if (!isFile(join(root, item.file))) {
+      findings.push({
+        id: item.id,
+        severity: item.severity,
+        title: item.title,
+        evidence: `Expected root file was not found: ${item.file}`,
+        recommendation: item.recommendation
+      });
+    }
+  }
+
+  const packagePath = join(root, "package.json");
+  if (isFile(packagePath)) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(packagePath, "utf8"));
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error("package.json must contain a JSON object");
+      }
+
+      const scripts = (parsed as { scripts?: unknown }).scripts;
+      if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
+        findings.push({
+          id: "node.scripts",
+          severity: "medium",
+          title: "Package scripts are missing",
+          evidence: "package.json does not define a scripts object.",
+          recommendation: "Define the development, test, and build commands used by maintainers."
+        });
+      } else {
+        const scriptMap = scripts as Record<string, unknown>;
+        for (const required of ["test", "build"]) {
+          if (typeof scriptMap[required] !== "string" || scriptMap[required].trim() === "") {
+            findings.push({
+              id: `node.script.${required}`,
+              severity: "medium",
+              title: `The ${required} script is missing`,
+              evidence: `package.json does not define a usable "${required}" script.`,
+              recommendation: `Add a documented npm run ${required} command or explain the project's alternative workflow.`
+            });
+          }
+        }
+      }
+    } catch (error) {
+      findings.push({
+        id: "node.package-json-invalid",
+        severity: "high",
+        title: "package.json cannot be parsed",
+        evidence: error instanceof Error ? error.message : "Unknown JSON parsing error.",
+        recommendation: "Fix package.json so tooling can reliably inspect the project metadata."
+      });
+    }
+  }
+
+  const workflowsPath = join(root, ".github", "workflows");
+  if (!isDirectory(workflowsPath)) {
+    findings.push({
+      id: "github.actions-missing",
+      severity: "low",
+      title: "GitHub Actions workflows were not detected",
+      evidence: "The .github/workflows directory is missing.",
+      recommendation: "If the project uses GitHub, consider adding CI checks for tests and builds."
+    });
+  }
+
+  const counts = {
+    total: findings.length,
+    high: findings.filter((finding) => finding.severity === "high").length,
+    medium: findings.filter((finding) => finding.severity === "medium").length,
+    low: findings.filter((finding) => finding.severity === "low").length
+  };
+
+  return {
+    schemaVersion: "1.0",
+    target: root,
+    findings,
+    summary: counts
+  };
+}
