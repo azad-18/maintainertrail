@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -117,6 +117,38 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("node.package-json-invalid");
     expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
   });
+
+  it("reports a package.json directory as a non-file instead of missing metadata", () => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, "package.json"));
+
+    const report = auditRepository(directory);
+    const ids = report.findings.map((finding) => finding.id);
+
+    expect(ids).toContain("node.package-json-not-file");
+    expect(ids).not.toContain("node.package-json-missing");
+    expect(ids).not.toContain("node.package-json-invalid");
+  });
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "reports unreadable package metadata separately from invalid JSON",
+    () => {
+      const directory = makeRepository();
+      const packagePath = join(directory, "package.json");
+      writeFileSync(packagePath, JSON.stringify({ scripts: { test: "vitest run", build: "tsc" } }));
+      chmodSync(packagePath, 0);
+
+      const report = auditRepository(directory);
+      const ids = report.findings.map((finding) => finding.id);
+      const finding = report.findings.find((item) => item.id === "node.package-json-unreadable");
+
+      expect(finding).toBeDefined();
+      expect(finding?.severity).toBe("high");
+      expect(finding?.evidence.length).toBeGreaterThan(0);
+      expect(ids).not.toContain("node.package-json-invalid");
+      expect(ids).not.toContain("node.package-json-missing");
+    }
+  );
 
   it("reports an empty GitHub Actions workflows directory", () => {
     const directory = makeRepository();
