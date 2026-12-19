@@ -37,12 +37,16 @@ afterEach(() => {
 });
 
 describe("runCli", () => {
-  it.each([["--help"], ["-h"], ["audit", "--help"]])("prints usage for help arguments %j", (args) => {
-    const io = makeOutput();
+  it("prints usage for supported help arguments", () => {
+    const helpArguments = [["--help"], ["-h"], ["audit", "--help"]];
 
-    expect(runCli(args, io.output)).toBe(0);
-    expect(io.logs[0]).toContain("Usage:");
-    expect(io.errors).toHaveLength(0);
+    for (const args of helpArguments) {
+      const io = makeOutput();
+
+      expect(runCli(args, io.output)).toBe(0);
+      expect(io.logs[0]).toContain("Usage:");
+      expect(io.errors).toHaveLength(0);
+    }
   });
 
   it("rejects an unsupported command", () => {
