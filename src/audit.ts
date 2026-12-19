@@ -118,6 +118,69 @@ export function auditRepository(directory: string): AuditReport {
     }
   }
 
+  const codeOwnersLocations: Array<{
+    label: string;
+    path: string;
+    parentDirectory?: string;
+  }> = [
+    {
+      label: ".github/CODEOWNERS",
+      path: join(root, ".github", "CODEOWNERS"),
+      parentDirectory: join(root, ".github")
+    },
+    {
+      label: "CODEOWNERS",
+      path: join(root, "CODEOWNERS")
+    },
+    {
+      label: "docs/CODEOWNERS",
+      path: join(root, "docs", "CODEOWNERS"),
+      parentDirectory: join(root, "docs")
+    }
+  ];
+  let hasCodeOwners = false;
+  const unreadableCodeOwnersPaths: string[] = [];
+
+  for (const location of codeOwnersLocations) {
+    if (location.parentDirectory !== undefined) {
+      const parentInspection = inspectDirectory(location.parentDirectory);
+      if (parentInspection.status === "missing" || parentInspection.status === "not-directory") {
+        continue;
+      }
+      if (parentInspection.status === "unreadable") {
+        unreadableCodeOwnersPaths.push(location.label);
+        continue;
+      }
+    }
+
+    const inspection = inspectFile(location.path);
+    if (inspection.status === "file") {
+      hasCodeOwners = true;
+      break;
+    }
+    if (inspection.status === "unreadable") {
+      unreadableCodeOwnersPaths.push(location.label);
+    }
+  }
+
+  if (!hasCodeOwners && unreadableCodeOwnersPaths.length > 0) {
+    findings.push({
+      id: FINDING_IDS.codeownersUnreadable,
+      severity: "medium",
+      title: "CODEOWNERS locations could not be inspected",
+      evidence: `Could not inspect supported CODEOWNERS location(s): ${unreadableCodeOwnersPaths.join(", ")}.`,
+      recommendation: "Check directory and file permissions so RELAY can determine whether maintainer ownership is documented."
+    });
+  } else if (!hasCodeOwners) {
+    findings.push({
+      id: FINDING_IDS.codeownersMissing,
+      severity: "medium",
+      title: "A CODEOWNERS file was not detected",
+      evidence: "No regular CODEOWNERS file was found in .github/CODEOWNERS, CODEOWNERS, or docs/CODEOWNERS.",
+      recommendation: "Add a CODEOWNERS file in one of GitHub's supported locations to make code review ownership explicit."
+    });
+  }
+
   const recognizedLicenseFiles = new Set([
     "license",
     "license.md",
