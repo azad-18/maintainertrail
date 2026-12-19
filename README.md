@@ -46,6 +46,14 @@ Use `--json` to print the structured report instead of the human-readable summar
 npm run dev -- audit /path/to/your-project --json
 ```
 
+Display command usage with:
+
+```sh
+npm run dev -- --help
+```
+
+Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
+
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
 ## Current audit checks
