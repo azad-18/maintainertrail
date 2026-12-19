@@ -1,0 +1,88 @@
+import type { HandoffReport } from "./handoff-types.js";
+
+const escapedCharacters: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  "\"": "&quot;",
+  "'": "&#39;",
+  [String.fromCharCode(96)]: "&#96;",
+  "|": "&#124;",
+  "\\": "&#92;",
+  "[": "&#91;",
+  "]": "&#93;",
+  "{": "&#123;",
+  "}": "&#125;",
+  "(": "&#40;",
+  ")": "&#41;",
+  "*": "&#42;",
+  "_": "&#95;",
+  "#": "&#35;",
+  "!": "&#33;"
+};
+
+function safeText(value: string): string {
+  return Array.from(value.replace(/[\r\n]+/g, " "))
+    .map((character) => escapedCharacters[character] ?? character)
+    .join("");
+}
+
+function listOrNone(values: string[]): string {
+  return values.length > 0 ? values.map(safeText).join(", ") : "None detected";
+}
+
+export function renderHandoffMarkdown(report: HandoffReport): string {
+  const documents = [
+    ["README", report.continuity.documents.readme],
+    ["CONTRIBUTING", report.continuity.documents.contributing],
+    ["SECURITY", report.continuity.documents.security],
+    ["CHANGELOG", report.continuity.documents.changelog]
+  ] as const;
+
+  const lines = [
+    "# RELAY maintainer handoff report",
+    "",
+    " - Report schema: " + safeText(report.schemaVersion),
+    " - Target: " + safeText(report.target),
+    "",
+    "## Project",
+    "",
+    " - Ecosystem: " + safeText(report.project.ecosystem),
+    " - package.json: " + safeText(report.project.packageJson),
+    " - Recognized scripts: " + listOrNone(report.project.scripts),
+    "",
+    "## Operations",
+    "",
+    " - Workflows directory: " + safeText(report.operations.workflowsDirectory),
+    " - Workflow files:",
+    ...(report.operations.workflows.length > 0
+      ? report.operations.workflows.map((path) => "   - " + safeText(path))
+      : ["   - None detected"]),
+    "",
+    "## Maintainer ownership",
+    "",
+    " - CODEOWNERS status: " + safeText(report.maintainers.codeownersStatus),
+    " - CODEOWNERS path: " + (report.maintainers.codeownersPath === null
+      ? "Not detected"
+      : safeText(report.maintainers.codeownersPath)),
+    "",
+    "## Continuity documentation",
+    "",
+    ...documents.map(([name, status]) => " - " + name + ": " + safeText(status)),
+    " - License directory: " + safeText(report.continuity.licenseDirectory),
+    " - License file: " + (report.continuity.licensePath === null
+      ? "Not detected"
+      : safeText(report.continuity.licensePath)),
+    "",
+    "## Interpretation and limitations",
+    "",
+    "- This report inventories local repository paths and recognized package script names; it does not execute commands.",
+    "- Workflow files are listed by filename only. Their YAML syntax, permissions, and run results are not evaluated.",
+    "- CODEOWNERS contents and referenced owner permissions are not validated.",
+    "- File presence does not establish documentation quality or license suitability.",
+    "- The target is an absolute local path and may reveal usernames or runner directory details. Review it before sharing this report.",
+    ""
+  ];
+
+  return lines.join("\n");
+}
