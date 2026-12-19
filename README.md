@@ -76,6 +76,7 @@ The target directory must already exist and be accessible to the process. In Git
 | Area | What RELAY checks |
 |---|---|
 | Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files |
+| License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE` |
 | Node.js metadata | Parses a root `package.json` when present and checks for usable `test` and `build` scripts |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
 | GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file in `.github/workflows` |
@@ -89,6 +90,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - A missing `package.json` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.
 - GitHub Actions detection checks file presence only. It does not parse YAML, validate workflow syntax, inspect permissions, or check whether a workflow has run successfully.
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
+- License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
 
 RELAY does not currently inspect GitHub-hosted workflow runs, infer maintainer ownership, or generate handoff packages.
 
