@@ -29,6 +29,18 @@ describe("auditRepository", () => {
     expect(report.summary.total).toBe(report.findings.length);
   });
 
+  it("reports a missing package.json with high severity and evidence", () => {
+    const directory = makeRepository();
+    const report = auditRepository(directory);
+    const finding = report.findings.find((item) => item.id === "node.package-json-missing");
+
+    expect(finding).toBeDefined();
+    expect(finding?.severity).toBe("high");
+    expect(finding?.evidence).toContain("package.json");
+    expect(finding?.recommendation).toContain("Add package.json");
+    expect(report.summary.high).toBeGreaterThan(0);
+  });
+
   it("does not report missing test and build scripts when both exist", () => {
     const directory = makeRepository();
     writeFileSync(join(directory, "package.json"), JSON.stringify({
@@ -38,6 +50,7 @@ describe("auditRepository", () => {
     const report = auditRepository(directory);
     const ids = report.findings.map((finding) => finding.id);
 
+    expect(ids).not.toContain("node.package-json-missing");
     expect(ids).not.toContain("node.script.test");
     expect(ids).not.toContain("node.script.build");
   });
@@ -48,6 +61,7 @@ describe("auditRepository", () => {
 
     const report = auditRepository(directory);
     expect(report.findings.map((finding) => finding.id)).toContain("node.package-json-invalid");
+    expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
   });
 
   it("accepts a detected GitHub Actions workflow directory", () => {
