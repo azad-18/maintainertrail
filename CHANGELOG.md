@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Detect CODEOWNERS files in GitHub's supported locations, distinguish missing ownership from unreadable locations, and test symlink/permission boundaries.
 - Add a preview composite GitHub Action with severity thresholds and a JSON report-path output; smoke-test it against RELAY in CI.
 - Compile an independent NodeNext TypeScript consumer against the installed package tarball in CI to verify public type resolution through the package exports map.
 - Expose a reusable `auditRepository` package API with public report types, schema/finding registries, project version, and emitted TypeScript declarations; verify a clean tarball import and audit call in CI.
