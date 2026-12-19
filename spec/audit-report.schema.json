@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RELAY Audit Report",
+  "description": "Versioned, evidence-based repository continuity audit output.",
+  "type": "object",
+  "required": ["schemaVersion", "target", "findings", "summary"],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "Report contract version. See spec/audit-report-contract.md for compatibility rules."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute filesystem path of the audited repository. This can contain local usernames or CI runner paths."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "title", "evidence", "recommendation"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+            "description": "Stable machine-readable finding identifier. Consumers should not parse the title."
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["low", "medium", "high"]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total", "high", "medium", "low"],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
