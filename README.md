@@ -127,6 +127,27 @@ relay --help
 
 This links the local checkout; it does not publish RELAY to npm. The project remains unpublished while its command-line interface and report schema are still evolving.
 
+### Programmatic API
+
+The package also exposes a small library API for integrations that need audit results without invoking the CLI:
+
+```ts
+import {
+  auditRepository,
+  REPORT_SCHEMA_VERSION,
+  FINDING_IDS
+} from "relay-continuity-audit";
+import type { AuditReport } from "relay-continuity-audit";
+
+const report: AuditReport = auditRepository("/path/to/your-project");
+
+console.log(REPORT_SCHEMA_VERSION);
+console.log(FINDING_IDS.docsReadme);
+console.log(report.summary);
+```
+
+The public entrypoint exports `auditRepository`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+
 Run the CLI directly from TypeScript during development:
 
 ```sh
