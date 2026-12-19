@@ -11,14 +11,14 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `docs.security` | medium | Root `SECURITY.md` is missing, is not a regular file, or cannot be inspected. |
 | `docs.changelog` | low | Root `CHANGELOG.md` is missing, is not a regular file, or cannot be inspected. |
 | `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
-| `node.package-json-missing` | medium | A Node.js marker exists but root `package.json` does not. |
+| `node.package-json-missing` | medium | A real, non-symlink Node.js marker exists but root `package.json` does not. |
 | `node.package-json-not-file` | high | Root `package.json` is a directory, symlink, or other non-regular filesystem object. |
 | `node.package-json-unreadable` | high | Root `package.json` is a regular file but the process cannot read it. |
 | `node.package-json-invalid` | high | Root `package.json` contains malformed JSON or a non-object top-level JSON value. |
 | `node.scripts` | medium | `package.json` does not define a usable `scripts` object. |
 | `node.script.test` | medium | The `test` script is missing, not a string, or empty. |
 | `node.script.build` | medium | The `build` script is missing, not a string, or empty. |
-| `github.actions-missing` | low | No direct `.yml` or `.yaml` workflow file was detected under `.github/workflows`. |
+| `github.actions-missing` | low | No direct `.yml` or `.yaml` workflow file was detected inside real, non-symlink `.github` and `.github/workflows` directories. |
 
 ## Stability rules
 

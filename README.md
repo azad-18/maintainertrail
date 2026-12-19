@@ -89,7 +89,7 @@ The target directory must already exist and be accessible to the process. In Git
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE` |
 | Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
-| GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file in `.github/workflows` |
+| GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file under real, non-symlink `.github` and `.github/workflows` directories |
 
 Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version `1.0` and includes the absolute target path, findings, and severity counts.
 
@@ -101,6 +101,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - GitHub Actions detection checks file presence only. It does not parse YAML, validate workflow syntax, inspect permissions, or check whether a workflow has run successfully.
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
+- RELAY does not follow symlinks for root documentation files, Node.js marker files, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
 
 RELAY does not currently inspect GitHub-hosted workflow runs, infer maintainer ownership, or generate handoff packages.
 

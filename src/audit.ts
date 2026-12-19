@@ -3,11 +3,8 @@ import { join, resolve } from "node:path";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
 
-function isFile(path: string): boolean {
-  return existsSync(path) && lstatSync(path).isFile();
-}
-
-function isDirectory(path: string): boolean {
+function isTargetDirectory(path: string): boolean {
+  // The selected target itself may be a symlink; the caller explicitly chose it.
   return existsSync(path) && statSync(path).isDirectory();
 }
 
@@ -17,30 +14,50 @@ type FileInspection =
   | { status: "not-file" }
   | { status: "unreadable"; error: string };
 
-function inspectFile(path: string, followSymlinks = true): FileInspection {
-  try {
-    const fileStats = followSymlinks ? statSync(path) : lstatSync(path);
-    return fileStats.isFile() ? { status: "file" } : { status: "not-file" };
-  } catch (error) {
-    const code = typeof error === "object" && error !== null && "code" in error
-      ? (error as { code?: unknown }).code
-      : undefined;
+type DirectoryInspection =
+  | { status: "directory" }
+  | { status: "missing" }
+  | { status: "not-directory" }
+  | { status: "unreadable"; error: string };
 
+function filesystemErrorCode(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "code" in error
+    ? (error as { code?: unknown }).code
+    : undefined;
+}
+
+function filesystemErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unknown filesystem inspection error.";
+}
+
+function inspectFile(path: string): FileInspection {
+  try {
+    return lstatSync(path).isFile() ? { status: "file" } : { status: "not-file" };
+  } catch (error) {
+    const code = filesystemErrorCode(error);
     if (code === "ENOENT" || code === "ENOTDIR") {
       return { status: "missing" };
     }
+    return { status: "unreadable", error: filesystemErrorMessage(error) };
+  }
+}
 
-    return {
-      status: "unreadable",
-      error: error instanceof Error ? error.message : "Unknown filesystem inspection error."
-    };
+function inspectDirectory(path: string): DirectoryInspection {
+  try {
+    return lstatSync(path).isDirectory() ? { status: "directory" } : { status: "not-directory" };
+  } catch (error) {
+    const code = filesystemErrorCode(error);
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return { status: "missing" };
+    }
+    return { status: "unreadable", error: filesystemErrorMessage(error) };
   }
 }
 
 export function auditRepository(directory: string): AuditReport {
   const root = resolve(directory);
 
-  if (!isDirectory(root)) {
+  if (!isTargetDirectory(root)) {
     throw new Error(`Target directory does not exist or is not a directory: ${root}`);
   }
 
@@ -146,8 +163,8 @@ export function auditRepository(directory: string): AuditReport {
     ".nvmrc",
     ".node-version"
   ];
-  const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => isFile(join(root, marker)));
-  const packageInspection = inspectFile(packagePath, false);
+  const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file");
+  const packageInspection = inspectFile(packagePath);
 
   if (packageInspection.status === "missing") {
     if (detectedNodeMarkers.length > 0) {
@@ -238,19 +255,50 @@ export function auditRepository(directory: string): AuditReport {
     }
   }
 
-  const workflowsPath = join(root, ".github", "workflows");
-  const workflowDirectoryExists = isDirectory(workflowsPath);
-  const hasWorkflowFile = workflowDirectoryExists && readdirSync(workflowsPath, { withFileTypes: true })
-    .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+  const githubPath = join(root, ".github");
+  const workflowsPath = join(githubPath, "workflows");
+  const githubInspection = inspectDirectory(githubPath);
+  const workflowsInspection = githubInspection.status === "directory"
+    ? inspectDirectory(workflowsPath)
+    : undefined;
+  let hasWorkflowFile = false;
+  let workflowReadError: string | undefined;
+
+  if (workflowsInspection?.status === "directory") {
+    try {
+      hasWorkflowFile = readdirSync(workflowsPath, { withFileTypes: true })
+        .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+    } catch (error) {
+      workflowReadError = filesystemErrorMessage(error);
+    }
+  }
 
   if (!hasWorkflowFile) {
+    let evidence: string;
+
+    if (githubInspection.status === "missing") {
+      evidence = "The .github directory is missing.";
+    } else if (githubInspection.status === "not-directory") {
+      evidence = "The .github path exists but is not a regular, non-symlink directory.";
+    } else if (githubInspection.status === "unreadable") {
+      evidence = `Could not inspect the .github directory: ${githubInspection.error}`;
+    } else if (workflowsInspection?.status === "missing") {
+      evidence = "The .github/workflows directory is missing.";
+    } else if (workflowsInspection?.status === "not-directory") {
+      evidence = "The .github/workflows path exists but is not a regular, non-symlink directory.";
+    } else if (workflowsInspection?.status === "unreadable") {
+      evidence = `Could not inspect .github/workflows: ${workflowsInspection.error}`;
+    } else if (workflowReadError !== undefined) {
+      evidence = `Could not read .github/workflows directory: ${workflowReadError}`;
+    } else {
+      evidence = "No .yml or .yaml workflow files were found in .github/workflows.";
+    }
+
     findings.push({
       id: FINDING_IDS.githubActionsMissing,
       severity: "low",
       title: "GitHub Actions workflow files were not detected",
-      evidence: workflowDirectoryExists
-        ? "No .yml or .yaml workflow files were found in .github/workflows."
-        : "The .github/workflows directory is missing.",
+      evidence,
       recommendation: "If the project uses GitHub, add at least one .yml or .yaml workflow file under .github/workflows."
     });
   }
