@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -28,6 +28,12 @@ function makeOutput() {
       }
     }
   };
+}
+
+function addWorkflow(directory: string): void {
+  const workflowsPath = join(directory, ".github", "workflows");
+  mkdirSync(workflowsPath, { recursive: true });
+  writeFileSync(join(workflowsPath, "ci.yml"), "name: CI\n");
 }
 
 afterEach(() => {
@@ -64,16 +70,24 @@ describe("runCli", () => {
     expect(io.errors[0]).toContain("target directory");
   });
 
-  it("rejects unknown and duplicate options", () => {
+  it("rejects unknown, duplicate, and invalid options", () => {
     const directory = makeRepository();
     const unknown = makeOutput();
-    const duplicate = makeOutput();
+    const duplicateJson = makeOutput();
+    const invalidSeverity = makeOutput();
+    const duplicateSeverity = makeOutput();
 
     expect(runCli(["audit", directory, "--jsn"], unknown.output)).toBe(1);
-    expect(unknown.errors[0]).toContain("unrecognized");
+    expect(unknown.errors[0]).toContain("expected --json");
 
-    expect(runCli(["audit", directory, "--json", "--json"], duplicate.output)).toBe(1);
-    expect(duplicate.errors[0]).toContain("unrecognized");
+    expect(runCli(["audit", directory, "--json", "--json"], duplicateJson.output)).toBe(1);
+    expect(duplicateJson.errors[0]).toContain("expected --json");
+
+    expect(runCli(["audit", directory, "--fail-on", "critical"], invalidSeverity.output)).toBe(1);
+    expect(invalidSeverity.errors[0]).toContain("expected --json");
+
+    expect(runCli(["audit", directory, "--fail-on", "high", "--fail-on", "low"], duplicateSeverity.output)).toBe(1);
+    expect(duplicateSeverity.errors[0]).toContain("expected --json");
   });
 
   it("prints a valid JSON audit report when --json is supplied", () => {
@@ -100,6 +114,41 @@ describe("runCli", () => {
     expect(runCli(["audit", directory], io.output)).toBe(0);
     expect(io.logs.join("\n")).toContain("RELAY audit:");
     expect(io.logs.join("\n")).toContain("Findings:");
+  });
+
+  it("applies high, medium, and low failure thresholds", () => {
+    const highDirectory = makeRepository();
+    const defaultOutput = makeOutput();
+    const highOutput = makeOutput();
+
+    expect(runCli(["audit", highDirectory], defaultOutput.output)).toBe(0);
+    expect(runCli(["audit", highDirectory, "--fail-on", "high"], highOutput.output)).toBe(1);
+
+    const mediumDirectory = makeRepository();
+    writeFileSync(join(mediumDirectory, "README.md"), "# Project\n");
+    writeFileSync(join(mediumDirectory, "CHANGELOG.md"), "# Changelog\n");
+    addWorkflow(mediumDirectory);
+
+    const mediumOutput = makeOutput();
+    const highOnlyOutput = makeOutput();
+
+    expect(runCli(["audit", mediumDirectory, "--fail-on", "medium"], mediumOutput.output)).toBe(1);
+    expect(runCli(["audit", mediumDirectory, "--fail-on", "high"], highOnlyOutput.output)).toBe(0);
+
+    const lowDirectory = makeRepository();
+    writeFileSync(join(lowDirectory, "README.md"), "# Project\n");
+    writeFileSync(join(lowDirectory, "CONTRIBUTING.md"), "# Contributing\n");
+    writeFileSync(join(lowDirectory, "SECURITY.md"), "# Security\n");
+    writeFileSync(join(lowDirectory, "package.json"), JSON.stringify({
+      scripts: { test: "vitest run", build: "tsc" }
+    }));
+    addWorkflow(lowDirectory);
+
+    const lowOutput = makeOutput();
+    const mediumOnlyOutput = makeOutput();
+
+    expect(runCli(["audit", lowDirectory, "--fail-on", "low"], lowOutput.output)).toBe(1);
+    expect(runCli(["audit", lowDirectory, "--fail-on", "medium"], mediumOnlyOutput.output)).toBe(0);
   });
 
   it("returns a nonzero exit code when the target directory is invalid", () => {
