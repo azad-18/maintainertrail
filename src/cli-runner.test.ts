@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "./cli-runner.js";
+import { RELAY_VERSION } from "./version.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -53,6 +54,24 @@ describe("runCli", () => {
       expect(io.logs[0]).toContain("Usage:");
       expect(io.errors).toHaveLength(0);
     }
+  });
+
+  it("prints the RELAY version for --version and -V", () => {
+    for (const args of [["--version"], ["-V"]]) {
+      const io = makeOutput();
+
+      expect(runCli(args, io.output)).toBe(0);
+      expect(io.logs).toEqual([RELAY_VERSION]);
+      expect(io.errors).toHaveLength(0);
+    }
+  });
+
+  it("keeps the CLI version aligned with package.json", () => {
+    const packageMetadata = JSON.parse(
+      readFileSync(join(process.cwd(), "package.json"), "utf8")
+    ) as { version: string };
+
+    expect(RELAY_VERSION).toBe(packageMetadata.version);
   });
 
   it("rejects an unsupported command", () => {

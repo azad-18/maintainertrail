@@ -47,3 +47,6 @@ jobs:
           tarball="$(node -p "JSON.parse(require('node:fs').readFileSync('npm-pack.json', 'utf8'))[0].filename")"
           npm install --prefix "$RUNNER_TEMP/relay-install-test" --no-save --no-audit --no-fund "$RUNNER_TEMP/$tarball"
           "$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --help
+          installed_version="$("$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --version)"
+          expected_version="$(node -p "require('./package.json').version")"
+          test "$installed_version" = "$expected_version"
