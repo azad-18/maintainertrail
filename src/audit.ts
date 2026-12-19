@@ -261,9 +261,17 @@ export function auditRepository(directory: string): AuditReport {
   const workflowsInspection = githubInspection.status === "directory"
     ? inspectDirectory(workflowsPath)
     : undefined;
-  const hasWorkflowFile = workflowsInspection?.status === "directory"
-    && readdirSync(workflowsPath, { withFileTypes: true })
-      .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+  let hasWorkflowFile = false;
+  let workflowReadError: string | undefined;
+
+  if (workflowsInspection?.status === "directory") {
+    try {
+      hasWorkflowFile = readdirSync(workflowsPath, { withFileTypes: true })
+        .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+    } catch (error) {
+      workflowReadError = filesystemErrorMessage(error);
+    }
+  }
 
   if (!hasWorkflowFile) {
     let evidence: string;
@@ -280,6 +288,8 @@ export function auditRepository(directory: string): AuditReport {
       evidence = "The .github/workflows path exists but is not a regular, non-symlink directory.";
     } else if (workflowsInspection?.status === "unreadable") {
       evidence = `Could not inspect .github/workflows: ${workflowsInspection.error}`;
+    } else if (workflowReadError !== undefined) {
+      evidence = `Could not read .github/workflows directory: ${workflowReadError}`;
     } else {
       evidence = "No .yml or .yaml workflow files were found in .github/workflows.";
     }
