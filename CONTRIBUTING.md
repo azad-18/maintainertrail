@@ -4,7 +4,7 @@ Thanks for considering a contribution.
 
 ## Development setup
 
-- Install Node.js 20 or later.
+- Install Node.js 22 or later.
 - Clone the repository.
 - Install dependencies with `npm install`.
 
