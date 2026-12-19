@@ -22,7 +22,9 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
+          node -e "const fs = require('node:fs'); process.stdout.write('RELAY_LOCKFILE_JSON=' + JSON.stringify(fs.readFileSync('package-lock.json', 'utf8')) + '\\n')"
 
       - name: Inspect dependency advisories
         run: |
