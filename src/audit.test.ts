@@ -106,6 +106,20 @@ describe("auditRepository", () => {
     }
   );
 
+  it.skipIf(process.platform === "win32")(
+    "does not count CODEOWNERS reached through a symlinked docs directory",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-docs-codeowners-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "CODEOWNERS"), "* @external\\n");
+      symlinkSync(externalDirectory, join(directory, "docs"), "dir");
+
+      const report = auditRepository(directory);
+      expect(report.findings.map((finding) => finding.id)).toContain("maintainers.codeowners-missing");
+    }
+  );
+
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "reports unreadable CODEOWNERS locations separately from missing ownership",
     () => {
