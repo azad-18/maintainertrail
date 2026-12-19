@@ -6,6 +6,7 @@ export const FINDING_IDS = {
   docsSecurity: "docs.security",
   docsChangelog: "docs.changelog",
   licenseMissing: "license.missing",
+  licenseDirectoryUnreadable: "license.directory-unreadable",
   nodePackageJsonMissing: "node.package-json-missing",
   nodePackageJsonNotFile: "node.package-json-not-file",
   nodePackageJsonUnreadable: "node.package-json-unreadable",
