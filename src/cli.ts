@@ -12,7 +12,11 @@ if (args.length < 2 || args[0] !== "audit") {
   const directory = args[1];
   const json = args.includes("--json");
 
-  try {
+  if (!directory || directory.startsWith("--")) {
+    console.error("Error: provide a target directory.");
+    printUsage();
+    process.exitCode = 1;
+  } else try {
     const report = auditRepository(directory);
     if (json) {
       console.log(JSON.stringify(report, null, 2));
