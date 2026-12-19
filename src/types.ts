@@ -1,9 +1,26 @@
 export const REPORT_SCHEMA_VERSION = "1.0" as const;
 
+export const FINDING_IDS = {
+  docsReadme: "docs.readme",
+  docsContributing: "docs.contributing",
+  docsSecurity: "docs.security",
+  docsChangelog: "docs.changelog",
+  licenseMissing: "license.missing",
+  nodePackageJsonMissing: "node.package-json-missing",
+  nodePackageJsonNotFile: "node.package-json-not-file",
+  nodePackageJsonUnreadable: "node.package-json-unreadable",
+  nodePackageJsonInvalid: "node.package-json-invalid",
+  nodeScriptsMissing: "node.scripts",
+  nodeTestScriptMissing: "node.script.test",
+  nodeBuildScriptMissing: "node.script.build",
+  githubActionsMissing: "github.actions-missing"
+} as const;
+
+export type FindingId = (typeof FINDING_IDS)[keyof typeof FINDING_IDS];
 export type FindingSeverity = "low" | "medium" | "high";
 
 export interface AuditFinding {
-  id: string;
+  id: FindingId;
   severity: FindingSeverity;
   title: string;
   evidence: string;
