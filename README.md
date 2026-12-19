@@ -69,6 +69,8 @@ npm run dev -- audit /path/to/your-project --fail-on low
 
 The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code.
 
+The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
+
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
 ## Current audit checks
