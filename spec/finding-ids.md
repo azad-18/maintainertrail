@@ -11,6 +11,7 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `docs.security` | medium | Root `SECURITY.md` is missing, is not a regular file, or cannot be inspected. |
 | `docs.changelog` | low | Root `CHANGELOG.md` is missing, is not a regular file, or cannot be inspected. |
 | `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
+| `license.directory-unreadable` | high | RELAY could not list the repository root to inspect license filenames. |
 | `node.package-json-missing` | medium | A real, non-symlink Node.js marker exists but root `package.json` does not. |
 | `node.package-json-not-file` | high | Root `package.json` is a directory, symlink, or other non-regular filesystem object. |
 | `node.package-json-unreadable` | high | Root `package.json` is a regular file but the process cannot read it. |

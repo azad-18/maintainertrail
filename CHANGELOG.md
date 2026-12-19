@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Report `license.directory-unreadable` when the repository root cannot be listed instead of incorrectly claiming no license file exists; add a permission regression test.
 - Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting.
 - Refuse to follow symlinked root documentation, Node.js markers, and `.github/workflows` directories; report unreadable workflow directories instead of aborting the entire audit.
 - Prevent package metadata reads through symlinks, classify broken symlinks as non-files, and ignore symlinked Node.js marker files; add security regression tests for external and broken targets.

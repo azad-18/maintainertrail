@@ -74,6 +74,28 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).not.toContain("license.missing");
   });
 
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "reports an unreadable root directory separately from a missing license",
+    () => {
+      const directory = makeRepository();
+      chmodSync(directory, 0o300);
+
+      try {
+        const report = auditRepository(directory);
+        const ids = report.findings.map((finding) => finding.id);
+        const finding = report.findings.find((item) => item.id === "license.directory-unreadable");
+
+        expect(finding).toBeDefined();
+        expect(finding?.severity).toBe("high");
+        expect(finding?.evidence).toContain("Could not inspect the repository root");
+        expect(ids).not.toContain("license.missing");
+        expect(report.summary.total).toBe(report.findings.length);
+      } finally {
+        chmodSync(directory, 0o700);
+      }
+    }
+  );
+
   it("does not treat a license template as a license file", () => {
     const directory = makeRepository();
     writeFileSync(join(directory, "LICENSE.template"), "Choose a license");

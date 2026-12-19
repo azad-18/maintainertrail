@@ -139,10 +139,25 @@ export function auditRepository(directory: string): AuditReport {
     "license-apache.txt",
     "license-apache-2.0.txt"
   ]);
-  const hasLicenseFile = readdirSync(root, { withFileTypes: true })
-    .some((entry) => entry.isFile() && recognizedLicenseFiles.has(entry.name.toLowerCase()));
+  let hasLicenseFile = false;
+  let licenseDirectoryReadError: string | undefined;
 
-  if (!hasLicenseFile) {
+  try {
+    hasLicenseFile = readdirSync(root, { withFileTypes: true })
+      .some((entry) => entry.isFile() && recognizedLicenseFiles.has(entry.name.toLowerCase()));
+  } catch (error) {
+    licenseDirectoryReadError = filesystemErrorMessage(error);
+  }
+
+  if (licenseDirectoryReadError !== undefined) {
+    findings.push({
+      id: FINDING_IDS.licenseDirectoryUnreadable,
+      severity: "high",
+      title: "Root license files could not be inspected",
+      evidence: `Could not inspect the repository root while checking for license files: ${licenseDirectoryReadError}`,
+      recommendation: "Check repository directory permissions and ensure the audit process can list the root directory."
+    });
+  } else if (!hasLicenseFile) {
     findings.push({
       id: FINDING_IDS.licenseMissing,
       severity: "high",
