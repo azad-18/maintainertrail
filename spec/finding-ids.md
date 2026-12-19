@@ -6,10 +6,10 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 
 | Finding ID | Default severity | Condition |
 |---|---|---|
-| `docs.readme` | high | Root `README.md` is missing or is not a regular file. |
-| `docs.contributing` | medium | Root `CONTRIBUTING.md` is missing or is not a regular file. |
-| `docs.security` | medium | Root `SECURITY.md` is missing or is not a regular file. |
-| `docs.changelog` | low | Root `CHANGELOG.md` is missing or is not a regular file. |
+| `docs.readme` | high | Root `README.md` is missing, is not a regular file, or cannot be inspected. |
+| `docs.contributing` | medium | Root `CONTRIBUTING.md` is missing, is not a regular file, or cannot be inspected. |
+| `docs.security` | medium | Root `SECURITY.md` is missing, is not a regular file, or cannot be inspected. |
+| `docs.changelog` | low | Root `CHANGELOG.md` is missing, is not a regular file, or cannot be inspected. |
 | `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
 | `node.package-json-missing` | medium | A Node.js marker exists but root `package.json` does not. |
 | `node.package-json-not-file` | high | Root `package.json` exists but is not a regular file. |
