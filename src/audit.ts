@@ -11,6 +11,31 @@ function isDirectory(path: string): boolean {
   return existsSync(path) && statSync(path).isDirectory();
 }
 
+type FileInspection =
+  | { status: "file" }
+  | { status: "missing" }
+  | { status: "not-file" }
+  | { status: "unreadable"; error: string };
+
+function inspectFile(path: string): FileInspection {
+  try {
+    return statSync(path).isFile() ? { status: "file" } : { status: "not-file" };
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return { status: "missing" };
+    }
+
+    return {
+      status: "unreadable",
+      error: error instanceof Error ? error.message : "Unknown filesystem inspection error."
+    };
+  }
+}
+
 export function auditRepository(directory: string): AuditReport {
   const root = resolve(directory);
 
@@ -51,12 +76,25 @@ export function auditRepository(directory: string): AuditReport {
   ];
 
   for (const item of documentation) {
-    if (!isFile(join(root, item.file))) {
+    const inspection = inspectFile(join(root, item.file));
+
+    if (inspection.status !== "file") {
+      const title = inspection.status === "not-file"
+        ? `${item.file} is not a regular file`
+        : inspection.status === "unreadable"
+          ? `${item.file} could not be inspected`
+          : item.title;
+      const evidence = inspection.status === "not-file"
+        ? `Expected a regular root file but found a non-file path: ${item.file}`
+        : inspection.status === "unreadable"
+          ? `Could not inspect expected root file ${item.file}: ${inspection.error}`
+          : `Expected root file was not found: ${item.file}`;
+
       findings.push({
         id: item.id,
         severity: item.severity,
-        title: item.title,
-        evidence: `Expected root file was not found: ${item.file}`,
+        title,
+        evidence,
         recommendation: item.recommendation
       });
     }
