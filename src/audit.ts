@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
 
 function isFile(path: string): boolean {
@@ -208,7 +209,7 @@ export function auditRepository(directory: string): AuditReport {
   };
 
   return {
-    schemaVersion: "1.0",
+    schemaVersion: REPORT_SCHEMA_VERSION,
     target: root,
     findings,
     summary: counts
