@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { AuditFinding, AuditReport } from "./types.js";
 
@@ -112,13 +112,19 @@ export function auditRepository(directory: string): AuditReport {
   }
 
   const workflowsPath = join(root, ".github", "workflows");
-  if (!isDirectory(workflowsPath)) {
+  const workflowDirectoryExists = isDirectory(workflowsPath);
+  const hasWorkflowFile = workflowDirectoryExists && readdirSync(workflowsPath, { withFileTypes: true })
+    .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+
+  if (!hasWorkflowFile) {
     findings.push({
       id: "github.actions-missing",
       severity: "low",
-      title: "GitHub Actions workflows were not detected",
-      evidence: "The .github/workflows directory is missing.",
-      recommendation: "If the project uses GitHub, consider adding CI checks for tests and builds."
+      title: "GitHub Actions workflow files were not detected",
+      evidence: workflowDirectoryExists
+        ? "No .yml or .yaml workflow files were found in .github/workflows."
+        : "The .github/workflows directory is missing.",
+      recommendation: "If the project uses GitHub, add at least one .yml or .yaml workflow file under .github/workflows."
     });
   }
 
