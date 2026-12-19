@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -149,6 +149,46 @@ describe("auditRepository", () => {
     expect(ids).not.toContain("node.package-json-missing");
     expect(ids).not.toContain("node.package-json-invalid");
   });
+
+  it.skipIf(process.platform === "win32")(
+    "does not follow a package.json symlink outside the target repository",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-package-"));
+      temporaryDirectories.push(externalDirectory);
+      const externalPackage = join(externalDirectory, "package.json");
+
+      writeFileSync(externalPackage, JSON.stringify({
+        scripts: { test: "vitest run", build: "tsc" }
+      }));
+      symlinkSync(externalPackage, join(directory, "package.json"));
+
+      const report = auditRepository(directory);
+      const ids = report.findings.map((finding) => finding.id);
+      const finding = report.findings.find((item) => item.id === "node.package-json-not-file");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain("non-symlink file");
+      expect(ids).not.toContain("node.package-json-invalid");
+      expect(ids).not.toContain("node.script.test");
+      expect(ids).not.toContain("node.script.build");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "classifies a broken package.json symlink as a non-file path",
+    () => {
+      const directory = makeRepository();
+      symlinkSync(join(directory, "missing-target.json"), join(directory, "package.json"));
+
+      const report = auditRepository(directory);
+      const ids = report.findings.map((finding) => finding.id);
+
+      expect(ids).toContain("node.package-json-not-file");
+      expect(ids).not.toContain("node.package-json-missing");
+      expect(ids).not.toContain("node.package-json-invalid");
+    }
+  );
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "reports unreadable package metadata separately from invalid JSON",

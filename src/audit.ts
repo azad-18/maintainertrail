@@ -1,10 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
 
 function isFile(path: string): boolean {
-  return existsSync(path) && statSync(path).isFile();
+  return existsSync(path) && lstatSync(path).isFile();
 }
 
 function isDirectory(path: string): boolean {
@@ -17,9 +17,10 @@ type FileInspection =
   | { status: "not-file" }
   | { status: "unreadable"; error: string };
 
-function inspectFile(path: string): FileInspection {
+function inspectFile(path: string, followSymlinks = true): FileInspection {
   try {
-    return statSync(path).isFile() ? { status: "file" } : { status: "not-file" };
+    const fileStats = followSymlinks ? statSync(path) : lstatSync(path);
+    return fileStats.isFile() ? { status: "file" } : { status: "not-file" };
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error
       ? (error as { code?: unknown }).code
@@ -146,8 +147,9 @@ export function auditRepository(directory: string): AuditReport {
     ".node-version"
   ];
   const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => isFile(join(root, marker)));
+  const packageInspection = inspectFile(packagePath, false);
 
-  if (!existsSync(packagePath)) {
+  if (packageInspection.status === "missing") {
     if (detectedNodeMarkers.length > 0) {
       findings.push({
         id: FINDING_IDS.nodePackageJsonMissing,
@@ -157,13 +159,21 @@ export function auditRepository(directory: string): AuditReport {
         recommendation: "Add and commit a root package.json, or remove obsolete Node.js project markers if this is no longer a Node.js project."
       });
     }
-  } else if (!isFile(packagePath)) {
+  } else if (packageInspection.status === "not-file") {
     findings.push({
       id: FINDING_IDS.nodePackageJsonNotFile,
       severity: "high",
       title: "package.json is not a regular file",
-      evidence: "The root package.json path exists but is not a regular file.",
-      recommendation: "Replace the package.json directory or special file with a readable JSON file."
+      evidence: "The root package.json path exists but is not a regular, non-symlink file.",
+      recommendation: "Replace the package.json directory, symlink, or special file with a regular JSON file inside the repository."
+    });
+  } else if (packageInspection.status === "unreadable") {
+    findings.push({
+      id: FINDING_IDS.nodePackageJsonUnreadable,
+      severity: "high",
+      title: "package.json could not be inspected",
+      evidence: packageInspection.error,
+      recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
     });
   } else {
     let packageContent: string | undefined;

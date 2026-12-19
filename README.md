@@ -87,7 +87,7 @@ The target directory must already exist and be accessible to the process. In Git
 |---|---|
 | Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files |
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE` |
-| Node.js metadata | Parses a root `package.json` when present and checks for usable `test` and `build` scripts |
+| Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
 | GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file in `.github/workflows` |
 
