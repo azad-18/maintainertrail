@@ -22,47 +22,47 @@ The current implementation focuses on deterministic checks. It does not require 
 
 Clone the repository and install its development dependencies:
 
-\`\`\`sh
+```sh
 git clone https://github.com/azad-18/relay.git
 cd relay
 npm install
-\`\`\`
+```
 
 Audit the RELAY repository itself:
 
-\`\`\`sh
+```sh
 npm run dev -- audit .
-\`\`\`
+```
 
 Audit another repository by providing its path:
 
-\`\`\`sh
+```sh
 npm run dev -- audit /path/to/your-project
-\`\`\`
+```
 
-Use \`--json\` to print the structured report instead of the human-readable summary:
+Use `--json` to print the structured report instead of the human-readable summary:
 
-\`\`\`sh
+```sh
 npm run dev -- audit /path/to/your-project --json
-\`\`\`
+```
 
 Display command usage with:
 
-\`\`\`sh
+```sh
 npm run dev -- --help
-\`\`\`
+```
 
 Print the current project version with:
 
-\`\`\`sh
+```sh
 npm run dev -- --version
-\`\`\`
+```
 
 Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
 
-By default, a completed audit returns exit code \`0\` even when findings are present. Use \`--fail-on\` to make the command suitable for CI:
+By default, a completed audit returns exit code `0` even when findings are present. Use `--fail-on` to make the command suitable for CI:
 
-\`\`\`sh
+```sh
 # Fail only when high-severity findings exist
 npm run dev -- audit /path/to/your-project --fail-on high
 
@@ -71,11 +71,11 @@ npm run dev -- audit /path/to/your-project --fail-on medium
 
 # Fail when any finding exists
 npm run dev -- audit /path/to/your-project --fail-on low
-\`\`\`
+```
 
-The report is still printed when a failure threshold is reached. Combine \`--json\` and \`--fail-on\` to retain machine-readable output while receiving a meaningful process exit code.
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code.
 
-The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The \`target\` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
+The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
 The current stable finding IDs and their trigger conditions are listed in the [finding ID catalog](spec/finding-ids.md).
 
@@ -83,9 +83,9 @@ The target directory must already exist and be accessible to the process. In Git
 
 ## GitHub Action (preview)
 
-RELAY includes a composite GitHub Action in [\`action.yml\`](action.yml). It audits the checked-out workspace and exposes the generated JSON report path:
+RELAY includes a composite GitHub Action in [`action.yml`](action.yml). It audits the checked-out workspace and exposes the generated JSON report path:
 
-\`\`\`yaml
+```yaml
 name: Repository continuity
 on:
   pull_request:
@@ -101,31 +101,31 @@ jobs:
         uses: azad-18/relay@main
         with:
           fail-on: high
-\`\`\`
+```
 
-The action accepts \`fail-on\` values \`low\`, \`medium\`, or \`high\` (default: \`high\`). It returns \`steps.relay.outputs.report-path\`, an absolute path to the JSON report under the runner's temporary directory. Use that output in a later step to publish or upload the report.
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns `steps.relay.outputs.report-path`, an absolute path to the JSON report under the runner's temporary directory. Use that output in a later step to publish or upload the report.
 
-The action is in preview while RELAY remains unpublished. The example uses the moving \`main\` branch for demonstration; production workflows should pin \`uses\` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current \`github.workspace\`; it does not need a GitHub token or elevated repository permissions.
+The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 
 ## Current audit checks
 
 | Area | What RELAY checks |
 |---|---|
-| Project documentation | Root-level \`README.md\`, \`CONTRIBUTING.md\`, \`SECURITY.md\`, and \`CHANGELOG.md\` files |
-| Maintainer ownership | Checks for a regular \`.github/CODEOWNERS\`, root \`CODEOWNERS\`, or \`docs/CODEOWNERS\` file |
-| License | Checks for a recognized root-level license filename such as \`LICENSE\`, \`LICENCE\`, \`COPYING\`, or \`UNLICENSE\`; reports when the root cannot be listed |
-| Node.js metadata | Parses a regular, non-symlink root \`package.json\` when present and checks for usable \`test\` and \`build\` scripts |
-| Missing Node.js metadata | Reports a missing \`package.json\` only when it finds a root Node.js marker: \`package-lock.json\`, \`npm-shrinkwrap.json\`, \`yarn.lock\`, \`pnpm-lock.yaml\`, \`bun.lock\`, \`bun.lockb\`, \`.nvmrc\`, or \`.node-version\` |
-| GitHub Actions | Checks for at least one direct \`.yml\` or \`.yaml\` file under real, non-symlink \`.github\` and \`.github/workflows\` directories |
+| Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files |
+| Maintainer ownership | Checks for a regular `.github/CODEOWNERS`, root `CODEOWNERS`, or `docs/CODEOWNERS` file |
+| License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE`; reports when the root cannot be listed |
+| Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
+| Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
+| GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file under real, non-symlink `.github` and `.github/workflows` directories |
 
-Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version \`1.0\` and includes the absolute target path, findings, and severity counts.
+Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version `1.0` and includes the absolute target path, findings, and severity counts.
 
 ## Handoff discovery API (initial)
 
-The library exposes \`buildHandoffReport\` as a first step toward maintainer handoff reports. It returns a separate, versioned inventory of:
+The library exposes `buildHandoffReport` as a first step toward maintainer handoff reports. It returns a separate, versioned inventory of:
 
-- Node.js package metadata status and recognized script names (\`build\`, \`dev\`, \`format\`, \`lint\`, \`start\`, \`test\`, and \`typecheck\`).
-- Direct workflow filenames under \`.github/workflows\`.
+- Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
+- Direct workflow filenames under `.github/workflows`.
 - The detected CODEOWNERS path, using GitHub's supported location priority.
 - Root documentation file statuses and a recognized root license filename.
 
@@ -135,33 +135,33 @@ The handoff report records names and paths rather than arbitrary command bodies 
 
 Findings are signals for maintainer review, not automatic proof that a project is unhealthy or insecure. In particular:
 
-- A missing \`package.json\` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.
+- A missing `package.json` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.
 - GitHub Actions detection checks file presence only. It does not parse YAML, validate workflow syntax, inspect permissions, or check whether a workflow has run successfully.
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
-- If RELAY cannot list the repository root, it reports \`license.directory-unreadable\` rather than claiming the project has no license.
+- If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
 - RELAY does not follow symlinks for root documentation files, Node.js marker files, package metadata, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
-- CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches \`.github/CODEOWNERS\`, the root \`CODEOWNERS\`, then \`docs/CODEOWNERS\`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+- CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 - The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, verify owner permissions, or generate an archive handoff package.
 
 ## Development
 
 Install dependencies before running the checks:
 
-\`\`\`sh
+```sh
 npm install
 npm run typecheck
 npm test
 npm run build
-\`\`\`
+```
 
-The package defines a \`relay\` executable that points to the built CLI. To expose the current checkout as a global command in your development environment:
+The package defines a `relay` executable that points to the built CLI. To expose the current checkout as a global command in your development environment:
 
-\`\`\`sh
+```sh
 npm run build
 npm link
 relay --help
-\`\`\`
+```
 
 This links the local checkout; it does not publish RELAY to npm. The project remains unpublished while its command-line interface and report schemas are still evolving.
 
@@ -169,7 +169,7 @@ This links the local checkout; it does not publish RELAY to npm. The project rem
 
 The package exposes audit and handoff functions for integrations that need structured results without invoking the CLI:
 
-\`\`\`ts
+```ts
 import {
   auditRepository,
   buildHandoffReport,
@@ -186,15 +186,15 @@ console.log(REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION);
 console.log(FINDING_IDS.docsReadme);
 console.log(audit.summary);
 console.log(handoff.project.scripts, handoff.operations.workflows);
-\`\`\`
+```
 
-The public entrypoint exports \`auditRepository\`, \`buildHandoffReport\`, \`AuditReport\`, \`AuditFinding\`, \`FindingId\`, \`FindingSeverity\`, \`HandoffReport\` and its supporting types, \`REPORT_SCHEMA_VERSION\`, \`HANDOFF_REPORT_SCHEMA_VERSION\`, \`FINDING_IDS\`, and \`RELAY_VERSION\`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport` and its supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
 
 Run the CLI directly from TypeScript during development:
 
-\`\`\`sh
+```sh
 npm run dev -- audit .
-\`\`\`
+```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
