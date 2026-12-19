@@ -79,3 +79,22 @@ jobs:
           void finding;
           EOF
           ./node_modules/.bin/tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext "$consumer_dir/consumer.mts"
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Run RELAY composite action
+        id: relay
+        uses: ./
+        with:
+          fail-on: high
+
+      - name: Validate generated report
+        env:
+          RELAY_REPORT_PATH: ${{ steps.relay.outputs.report-path }}
+        run: |
+          test -s "$RELAY_REPORT_PATH"
+          node -e "const fs = require('node:fs'); const report = JSON.parse(fs.readFileSync(process.env.RELAY_REPORT_PATH, 'utf8')); if (report.schemaVersion !== '1.0') throw new Error('Unexpected report schema version'); if (!Array.isArray(report.findings)) throw new Error('Report findings must be an array'); if (!report.summary || report.summary.total !== report.findings.length) throw new Error('Report summary is inconsistent'); if (report.summary.high > 0) throw new Error('The RELAY repository must not have high-severity findings in the action smoke test');"
