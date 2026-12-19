@@ -89,7 +89,7 @@ The target directory must already exist and be accessible to the process. In Git
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE` |
 | Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
-| GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file in a real, non-symlink `.github/workflows` directory |
+| GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file under real, non-symlink `.github` and `.github/workflows` directories |
 
 Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version `1.0` and includes the absolute target path, findings, and severity counts.
 
