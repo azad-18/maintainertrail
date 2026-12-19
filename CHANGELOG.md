@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Distinguish missing, non-file, unreadable, and malformed package.json states so audit evidence identifies the actual filesystem condition.
 - Require supported Node.js 22+ runtimes and test Node.js 22, 24, and 26 in CI; add an `.nvmrc` default for local development.
 - Configure weekly Dependabot pull requests for npm and GitHub Actions, grouping routine patch/minor updates while leaving major upgrades individually reviewable.
 - Upgrade Vitest to patched 4.1.12, commit the npm dependency lockfile, use reproducible npm ci installs, and fail CI on high or critical npm advisories.

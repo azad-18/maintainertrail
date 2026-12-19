@@ -108,7 +108,7 @@ export function auditRepository(directory: string): AuditReport {
   ];
   const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => isFile(join(root, marker)));
 
-  if (!isFile(packagePath)) {
+  if (!existsSync(packagePath)) {
     if (detectedNodeMarkers.length > 0) {
       findings.push({
         id: "node.package-json-missing",
@@ -118,44 +118,68 @@ export function auditRepository(directory: string): AuditReport {
         recommendation: "Add and commit a root package.json, or remove obsolete Node.js project markers if this is no longer a Node.js project."
       });
     }
+  } else if (!isFile(packagePath)) {
+    findings.push({
+      id: "node.package-json-not-file",
+      severity: "high",
+      title: "package.json is not a regular file",
+      evidence: "The root package.json path exists but is not a regular file.",
+      recommendation: "Replace the package.json directory or special file with a readable JSON file."
+    });
   } else {
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(packagePath, "utf8"));
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        throw new Error("package.json must contain a JSON object");
-      }
+    let packageContent: string | undefined;
 
-      const scripts = (parsed as { scripts?: unknown }).scripts;
-      if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
-        findings.push({
-          id: "node.scripts",
-          severity: "medium",
-          title: "Package scripts are missing",
-          evidence: "package.json does not define a scripts object.",
-          recommendation: "Define the development, test, and build commands used by maintainers."
-        });
-      } else {
-        const scriptMap = scripts as Record<string, unknown>;
-        for (const required of ["test", "build"]) {
-          if (typeof scriptMap[required] !== "string" || scriptMap[required].trim() === "") {
-            findings.push({
-              id: `node.script.${required}`,
-              severity: "medium",
-              title: `The ${required} script is missing`,
-              evidence: `package.json does not define a usable "${required}" script.`,
-              recommendation: `Add a documented npm run ${required} command or explain the project's alternative workflow.`
-            });
-          }
-        }
-      }
+    try {
+      packageContent = readFileSync(packagePath, "utf8");
     } catch (error) {
       findings.push({
-        id: "node.package-json-invalid",
+        id: "node.package-json-unreadable",
         severity: "high",
-        title: "package.json cannot be parsed",
-        evidence: error instanceof Error ? error.message : "Unknown JSON parsing error.",
-        recommendation: "Fix package.json so tooling can reliably inspect the project metadata."
+        title: "package.json could not be read",
+        evidence: error instanceof Error ? error.message : "Unknown file read error.",
+        recommendation: "Check file permissions and ensure the audit process can read the root package.json."
       });
+    }
+
+    if (packageContent !== undefined) {
+      try {
+        const parsed: unknown = JSON.parse(packageContent);
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+          throw new Error("package.json must contain a JSON object");
+        }
+
+        const scripts = (parsed as { scripts?: unknown }).scripts;
+        if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
+          findings.push({
+            id: "node.scripts",
+            severity: "medium",
+            title: "Package scripts are missing",
+            evidence: "package.json does not define a scripts object.",
+            recommendation: "Define the development, test, and build commands used by maintainers."
+          });
+        } else {
+          const scriptMap = scripts as Record<string, unknown>;
+          for (const required of ["test", "build"]) {
+            if (typeof scriptMap[required] !== "string" || scriptMap[required].trim() === "") {
+              findings.push({
+                id: `node.script.${required}`,
+                severity: "medium",
+                title: `The ${required} script is missing`,
+                evidence: `package.json does not define a usable "${required}" script.`,
+                recommendation: `Add a documented npm run ${required} command or explain the project's alternative workflow.`
+              });
+            }
+          }
+        }
+      } catch (error) {
+        findings.push({
+          id: "node.package-json-invalid",
+          severity: "high",
+          title: "package.json contains invalid JSON or an invalid top-level value",
+          evidence: error instanceof Error ? error.message : "Unknown JSON parsing error.",
+          recommendation: "Fix package.json so tooling can reliably inspect the project metadata."
+        });
+      }
     }
   }
 
