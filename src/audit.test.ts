@@ -302,6 +302,97 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
   });
 
+  it.skipIf(process.platform === "win32")(
+    "does not count a symlinked .github directory as repository workflows",
+    () => {
+      const directory = makeRepository();
+      const externalGitHub = mkdtempSync(join(tmpdir(), "relay-external-github-root-"));
+      temporaryDirectories.push(externalGitHub);
+      const externalWorkflows = join(externalGitHub, "workflows");
+      mkdirSync(externalWorkflows);
+      writeFileSync(join(externalWorkflows, "ci.yml"), "name: External CI\\n");
+      symlinkSync(externalGitHub, join(directory, ".github"), "dir");
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain(".github path exists but is not a regular, non-symlink directory");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not count a symlinked .github/workflows directory",
+    () => {
+      const directory = makeRepository();
+      const githubDirectory = join(directory, ".github");
+      mkdirSync(githubDirectory);
+      const externalWorkflows = mkdtempSync(join(tmpdir(), "relay-external-workflows-"));
+      temporaryDirectories.push(externalWorkflows);
+      writeFileSync(join(externalWorkflows, "ci.yml"), "name: External CI\\n");
+      symlinkSync(externalWorkflows, join(githubDirectory, "workflows"), "dir");
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain(".github/workflows path exists but is not a regular, non-symlink directory");
+    }
+  );
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "reports a workflow directory that exists but cannot be read",
+    () => {
+      const directory = makeRepository();
+      const workflowsPath = join(directory, ".github", "workflows");
+      mkdirSync(workflowsPath, { recursive: true });
+      chmodSync(workflowsPath, 0);
+
+      try {
+        const report = auditRepository(directory);
+        const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+        expect(finding).toBeDefined();
+        expect(finding?.evidence).toContain("Could not read .github/workflows directory");
+      } finally {
+        chmodSync(workflowsPath, 0o700);
+      }
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not treat a symlinked documentation file as an in-repository file",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-document-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "README.md"), "# External documentation\\n");
+      symlinkSync(join(externalDirectory, "README.md"), join(directory, "README.md"));
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "docs.readme");
+
+      expect(finding).toBeDefined();
+      expect(finding?.title).toContain("not a regular file");
+      expect(finding?.evidence).toContain("non-file path: README.md");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not treat a symlinked lockfile as a Node.js project marker",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-marker-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "yarn.lock"), "# lockfile\\n");
+      symlinkSync(join(externalDirectory, "yarn.lock"), join(directory, "yarn.lock"));
+
+      const report = auditRepository(directory);
+
+      expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
+    }
+  );
+
   it.each(["ci.yml", "release.yaml"])("accepts a workflow file named %s", (filename) => {
     const directory = makeRepository();
     const workflowsPath = join(directory, ".github", "workflows");
