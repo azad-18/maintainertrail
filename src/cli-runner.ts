@@ -1,4 +1,5 @@
 import { auditRepository } from "./audit.js";
+import { RELAY_VERSION } from "./version.js";
 import type { FindingSeverity } from "./types.js";
 
 interface CliOutput {
@@ -6,7 +7,7 @@ interface CliOutput {
   error: (message: string) => void;
 }
 
-const usage = "Usage: npm run dev -- audit <directory> [--json] [--fail-on <low|medium|high>]";
+const usage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
   medium: 2,
@@ -17,6 +18,12 @@ export function runCli(args: string[], output: CliOutput = {
   log: (message) => console.log(message),
   error: (message) => console.error(message)
 }): number {
+  const versionRequested = args.length === 1 && ["--version", "-V"].includes(args[0] ?? "");
+  if (versionRequested) {
+    output.log(RELAY_VERSION);
+    return 0;
+  }
+
   const helpRequested = (args.length === 1 && ["--help", "-h"].includes(args[0] ?? ""))
     || (args.length === 2 && args[0] === "audit" && ["--help", "-h"].includes(args[1] ?? ""));
 
@@ -24,6 +31,7 @@ export function runCli(args: string[], output: CliOutput = {
     output.log(usage);
     output.log("Audit a local repository and print evidence-backed continuity findings.");
     output.log("Use --fail-on <severity> to exit nonzero when findings meet or exceed low, medium, or high.");
+    output.log("Use --version to print the installed RELAY version.");
     return 0;
   }
 
