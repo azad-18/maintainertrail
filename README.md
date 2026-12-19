@@ -54,6 +54,21 @@ npm run dev -- --help
 
 Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
 
+By default, a completed audit returns exit code `0` even when findings are present. Use `--fail-on` to make the command suitable for CI:
+
+```sh
+# Fail only when high-severity findings exist
+npm run dev -- audit /path/to/your-project --fail-on high
+
+# Fail when medium- or high-severity findings exist
+npm run dev -- audit /path/to/your-project --fail-on medium
+
+# Fail when any finding exists
+npm run dev -- audit /path/to/your-project --fail-on low
+```
+
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code.
+
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
 ## Current audit checks

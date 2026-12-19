@@ -1,11 +1,17 @@
 import { auditRepository } from "./audit.js";
+import type { FindingSeverity } from "./types.js";
 
 interface CliOutput {
   log: (message: string) => void;
   error: (message: string) => void;
 }
 
-const usage = "Usage: npm run dev -- audit <directory> [--json]";
+const usage = "Usage: npm run dev -- audit <directory> [--json] [--fail-on <low|medium|high>]";
+const severityRank: Record<FindingSeverity, number> = {
+  low: 1,
+  medium: 2,
+  high: 3
+};
 
 export function runCli(args: string[], output: CliOutput = {
   log: (message) => console.log(message),
@@ -17,6 +23,7 @@ export function runCli(args: string[], output: CliOutput = {
   if (helpRequested) {
     output.log(usage);
     output.log("Audit a local repository and print evidence-backed continuity findings.");
+    output.log("Use --fail-on <severity> to exit nonzero when findings meet or exceed low, medium, or high.");
     return 0;
   }
 
@@ -33,14 +40,43 @@ export function runCli(args: string[], output: CliOutput = {
     return 1;
   }
 
-  const options = args.slice(2);
-  if (options.length > 1 || options.some((option) => option !== "--json")) {
-    output.error("Error: unrecognized or duplicate option.");
+  let json = false;
+  let failOn: FindingSeverity | undefined;
+
+  const invalidOptions = (): number => {
+    output.error("Error: expected --json and/or --fail-on <low|medium|high>.");
     output.log(usage);
     return 1;
-  }
+  };
 
-  const json = options.includes("--json");
+  for (let index = 2; index < args.length; index += 1) {
+    const option = args[index];
+
+    if (option === "--json") {
+      if (json) {
+        return invalidOptions();
+      }
+      json = true;
+      continue;
+    }
+
+    if (option === "--fail-on") {
+      if (failOn !== undefined) {
+        return invalidOptions();
+      }
+
+      const severity = args[index + 1];
+      if (severity !== "low" && severity !== "medium" && severity !== "high") {
+        return invalidOptions();
+      }
+
+      failOn = severity;
+      index += 1;
+      continue;
+    }
+
+    return invalidOptions();
+  }
 
   try {
     const report = auditRepository(directory);
@@ -55,7 +91,13 @@ export function runCli(args: string[], output: CliOutput = {
         output.log(`Recommendation: ${finding.recommendation}`);
       }
     }
-    return 0;
+
+    const threshold = failOn;
+    const thresholdReached = threshold !== undefined && report.findings.some(
+      (finding) => severityRank[finding.severity] >= severityRank[threshold]
+    );
+
+    return thresholdReached ? 1 : 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Audit failed.");
     return 1;
