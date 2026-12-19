@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Compile an independent NodeNext TypeScript consumer against the installed package tarball in CI to verify public type resolution through the package exports map.
 - Expose a reusable `auditRepository` package API with public report types, schema/finding registries, project version, and emitted TypeScript declarations; verify a clean tarball import and audit call in CI.
 - Report `license.directory-unreadable` when the repository root cannot be listed instead of incorrectly claiming no license file exists; add a permission regression test.
 - Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting.
