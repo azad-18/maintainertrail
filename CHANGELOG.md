@@ -4,12 +4,13 @@ Not yet released.
 
 ## Unreleased
 
+- Add a typed, deterministic handoff discovery API with a separate versioned JSON Schema; inventory recognized package script names, workflow paths, CODEOWNERS location, documentation status, and license filename without copying raw script bodies or interpreting workflow contents.
 - Detect CODEOWNERS files in GitHub's supported locations, distinguish missing ownership from unreadable locations, test symlink/permission boundaries, and add a default owner policy for this repository.
 - Add a preview composite GitHub Action with severity thresholds and a JSON report-path output; smoke-test it against RELAY in CI.
 - Compile an independent NodeNext TypeScript consumer against the installed package tarball in CI to verify public type resolution through the package exports map.
 - Expose a reusable `auditRepository` package API with public report types, schema/finding registries, project version, and emitted TypeScript declarations; verify a clean tarball import and audit call in CI.
 - Report `license.directory-unreadable` when the repository root cannot be listed instead of incorrectly claiming no license file exists; add a permission regression test.
-- Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting.
+- Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting the audit.
 - Refuse to follow symlinked root documentation, Node.js markers, and `.github/workflows` directories; report unreadable workflow directories instead of aborting the entire audit.
 - Prevent package metadata reads through symlinks, classify broken symlinks as non-files, and ignore symlinked Node.js marker files; add security regression tests for external and broken targets.
 - Distinguish missing, non-file, and uninspectable documentation paths so evidence does not incorrectly claim that an existing directory was not found.

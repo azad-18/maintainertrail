@@ -8,7 +8,7 @@ The long-term goal is to help maintainers understand project health, document cr
 
 ## Project status
 
-RELAY is in early development. The local audit CLI is implemented, but the project is not yet published to npm. Its command-line interface and report schema may change before the first stable release.
+RELAY is in early development. The local audit CLI and first handoff-discovery library API are implemented, but the project is not yet published to npm. Its command-line interface and report schemas may change before the first stable release.
 
 The current implementation focuses on deterministic checks. It does not require paid APIs, external AI services, or network access to scan a local directory.
 
@@ -120,6 +120,17 @@ The action is in preview while RELAY remains unpublished. The example uses the m
 
 Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version `1.0` and includes the absolute target path, findings, and severity counts.
 
+## Handoff discovery API (initial)
+
+The library exposes `buildHandoffReport` as a first step toward maintainer handoff reports. It returns a separate, versioned inventory of:
+
+- Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
+- Direct workflow filenames under `.github/workflows`.
+- The detected CODEOWNERS path, using GitHub's supported location priority.
+- Root documentation file statuses and a recognized root license filename.
+
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+
 ## Understanding the results
 
 Findings are signals for maintainer review, not automatic proof that a project is unhealthy or insecure. In particular:
@@ -129,10 +140,9 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
 - If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
-- RELAY does not follow symlinks for root documentation files, Node.js marker files, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
+- RELAY does not follow symlinks for root documentation files, Node.js marker files, package metadata, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
 - CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
-
-RELAY does not currently inspect GitHub-hosted workflow runs, infer maintainer ownership, or generate handoff packages.
+- The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, verify owner permissions, or generate an archive handoff package.
 
 ## Development
 
@@ -153,28 +163,32 @@ npm link
 relay --help
 ```
 
-This links the local checkout; it does not publish RELAY to npm. The project remains unpublished while its command-line interface and report schema are still evolving.
+This links the local checkout; it does not publish RELAY to npm. The project remains unpublished while its command-line interface and report schemas are still evolving.
 
 ### Programmatic API
 
-The package also exposes a small library API for integrations that need audit results without invoking the CLI:
+The package exposes audit and handoff functions for integrations that need structured results without invoking the CLI:
 
 ```ts
 import {
   auditRepository,
+  buildHandoffReport,
   REPORT_SCHEMA_VERSION,
+  HANDOFF_REPORT_SCHEMA_VERSION,
   FINDING_IDS
 } from "relay-continuity-audit";
-import type { AuditReport } from "relay-continuity-audit";
+import type { AuditReport, HandoffReport } from "relay-continuity-audit";
 
-const report: AuditReport = auditRepository("/path/to/your-project");
+const audit: AuditReport = auditRepository("/path/to/your-project");
+const handoff: HandoffReport = buildHandoffReport("/path/to/your-project");
 
-console.log(REPORT_SCHEMA_VERSION);
+console.log(REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION);
 console.log(FINDING_IDS.docsReadme);
-console.log(report.summary);
+console.log(audit.summary);
+console.log(handoff.project.scripts, handoff.operations.workflows);
 ```
 
-The public entrypoint exports `auditRepository`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport` and its supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
 
 Run the CLI directly from TypeScript during development:
 

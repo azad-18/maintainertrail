@@ -1,0 +1,46 @@
+# RELAY Handoff Report Contract
+
+**Current version: `1.0`**
+
+The machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The TypeScript types and version constant are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
+
+## Purpose
+
+The handoff report is a deterministic repository inventory for the first continuity-analysis milestone. It records observable paths and a small allowlist of operational script names. It does not claim that detected commands work, that workflows pass, or that named code owners have permission to review changes.
+
+## Top-level fields
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | Independent handoff report contract version, currently `1.0`. |
+| `target` | Absolute filesystem path of the inspected repository. |
+| `project` | Node.js ecosystem signal, package metadata status, and recognized script names. |
+| `operations` | Workflow directory status and sorted workflow file paths. |
+| `maintainers` | Supported CODEOWNERS path presence, without parsing its contents. |
+| `continuity` | Root documentation statuses and recognized root license path. |
+
+## Evidence semantics
+
+- `project.ecosystem` is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`; RELAY does not guess another language ecosystem.
+- `project.packageJson` distinguishes regular metadata, missing paths, non-file paths (including symlinks), unreadable paths, and invalid JSON or top-level values.
+- `project.scripts` lists only non-empty names from the fixed allowlist: `build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`. Raw script bodies are intentionally excluded because arbitrary shell strings can contain embedded credentials or other sensitive values.
+- `operations.workflowsDirectory` describes whether the supported workflow directory could be inspected. `operations.workflows` contains sorted repository-relative paths for direct regular `.yml` and `.yaml` files. YAML is not parsed, and workflow run status is not queried.
+- `maintainers.codeownersPath` selects the first regular file in GitHub's supported order: `.github/CODEOWNERS`, root `CODEOWNERS`, then `docs/CODEOWNERS`. Contents, user identities, team membership, and write permissions are not validated.
+- Documentation statuses describe path type and inspectability, not document quality or readability. `licensePath` is a recognized root filename only; license text and legal suitability are not evaluated.
+- Repository-relative paths use forward slashes and output arrays are sorted to keep repeated reports stable. No timestamp or network-derived state is added.
+
+## Filesystem and privacy behavior
+
+RELAY does not follow symlinks for package metadata, root documents, Node.js markers, workflow directories, CODEOWNERS paths, or license entries. The explicitly selected target directory may itself be a symlink. Package metadata is opened without following symlinks where the platform supports `O_NOFOLLOW`.
+
+The absolute `target` can reveal a local username, directory layout, or CI runner path. Review or redact it before publishing reports in public issues, logs, or artifacts.
+
+## Compatibility
+
+The handoff schema is versioned independently from the audit report schema:
+
+- Non-shape changes do not increment the version.
+- Additive optional fields increment the minor version.
+- Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
+
+Consumers should ignore unknown properties and validate reports against the version they support.
