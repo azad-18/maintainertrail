@@ -64,9 +64,32 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
   });
 
-  it("accepts a detected GitHub Actions workflow directory", () => {
+  it("reports an empty GitHub Actions workflows directory", () => {
     const directory = makeRepository();
     mkdirSync(join(directory, ".github", "workflows"), { recursive: true });
+
+    const report = auditRepository(directory);
+    const finding = report.findings.find((item) => item.id === "github.actions-missing");
+
+    expect(finding).toBeDefined();
+    expect(finding?.evidence).toContain("No .yml or .yaml workflow files");
+  });
+
+  it("does not treat unrelated files as GitHub Actions workflows", () => {
+    const directory = makeRepository();
+    const workflowsPath = join(directory, ".github", "workflows");
+    mkdirSync(workflowsPath, { recursive: true });
+    writeFileSync(join(workflowsPath, "README.md"), "Workflow documentation");
+
+    const report = auditRepository(directory);
+    expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
+  });
+
+  it.each(["ci.yml", "release.yaml"])("accepts a workflow file named %s", (filename) => {
+    const directory = makeRepository();
+    const workflowsPath = join(directory, ".github", "workflows");
+    mkdirSync(workflowsPath, { recursive: true });
+    writeFileSync(join(workflowsPath, filename), "name: CI\n");
 
     const report = auditRepository(directory);
     expect(report.findings.map((finding) => finding.id)).not.toContain("github.actions-missing");
