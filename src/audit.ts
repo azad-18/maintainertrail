@@ -62,14 +62,28 @@ export function auditRepository(directory: string): AuditReport {
   }
 
   const packagePath = join(root, "package.json");
+  const nodeProjectMarkers = [
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "bun.lock",
+    "bun.lockb",
+    ".nvmrc",
+    ".node-version"
+  ];
+  const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => isFile(join(root, marker)));
+
   if (!isFile(packagePath)) {
-    findings.push({
-      id: "node.package-json-missing",
-      severity: "high",
-      title: "package.json is missing",
-      evidence: "Expected root file was not found: package.json",
-      recommendation: "Add package.json with project metadata and the scripts required to install, test, and build the project."
-    });
+    if (detectedNodeMarkers.length > 0) {
+      findings.push({
+        id: "node.package-json-missing",
+        severity: "high",
+        title: "package.json is missing from a Node.js project",
+        evidence: `Found Node.js project marker(s) without package.json: ${detectedNodeMarkers.join(", ")}.`,
+        recommendation: "Add and commit a root package.json, or remove obsolete Node.js project markers if this is no longer a Node.js project."
+      });
+    }
   } else {
     try {
       const parsed: unknown = JSON.parse(readFileSync(packagePath, "utf8"));
