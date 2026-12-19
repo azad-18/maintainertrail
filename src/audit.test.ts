@@ -26,7 +26,11 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("docs.readme");
     expect(report.findings.map((finding) => finding.id)).toContain("docs.contributing");
     expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
-    expect(report.findings.map((finding) => finding.id)).toContain("license.missing");
+    const licenseFinding = report.findings.find((finding) => finding.id === "license.missing");
+    expect(licenseFinding).toBeDefined();
+    expect(licenseFinding?.severity).toBe("high");
+    expect(licenseFinding?.evidence).toContain("LICENSE");
+    expect(licenseFinding?.recommendation).toContain("Add a root license file");
     expect(report.summary.total).toBe(report.findings.length);
   });
 
@@ -40,7 +44,8 @@ describe("auditRepository", () => {
     "UNLICENSE",
     "LICENSE-MIT",
     "LICENSE-APACHE",
-    "LICENSE-APACHE-2.0"
+    "LICENSE-APACHE-2.0",
+    "LICENSE-MIT.txt"
   ])("accepts a recognized root license filename: %s", (filename) => {
     const directory = makeRepository();
     writeFileSync(join(directory, filename), "License terms");
