@@ -4,21 +4,22 @@ Not yet released.
 
 ## Unreleased
 
+- Add a typed, deterministic handoff discovery API with a separate versioned JSON Schema; inventory recognized package script names, workflow paths, CODEOWNERS location, documentation status, and license filename without copying raw script bodies or interpreting workflow contents.
 - Detect CODEOWNERS files in GitHub's supported locations, distinguish missing ownership from unreadable locations, test symlink/permission boundaries, and add a default owner policy for this repository.
 - Add a preview composite GitHub Action with severity thresholds and a JSON report-path output; smoke-test it against RELAY in CI.
 - Compile an independent NodeNext TypeScript consumer against the installed package tarball in CI to verify public type resolution through the package exports map.
-- Expose a reusable `auditRepository` package API with public report types, schema/finding registries, project version, and emitted TypeScript declarations; verify a clean tarball import and audit call in CI.
-- Report `license.directory-unreadable` when the repository root cannot be listed instead of incorrectly claiming no license file exists; add a permission regression test.
-- Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting.
-- Refuse to follow symlinked root documentation, Node.js markers, and `.github/workflows` directories; report unreadable workflow directories instead of aborting the entire audit.
+- Expose a reusable \`auditRepository\` package API with public report types, schema/finding registries, project version, and emitted TypeScript declarations; verify a clean tarball import and audit call in CI.
+- Report \`license.directory-unreadable\` when the repository root cannot be listed instead of incorrectly claiming no license file exists; add a permission regression test.
+- Reject symlinked root documentation, Node.js markers, and \`.github\` workflow directory paths; return evidence for unreadable workflow directories instead of aborting the audit.
+- Refuse to follow symlinked root documentation, Node.js markers, and \`.github/workflows\` directories; report unreadable workflow directories instead of aborting the entire audit.
 - Prevent package metadata reads through symlinks, classify broken symlinks as non-files, and ignore symlinked Node.js marker files; add security regression tests for external and broken targets.
 - Distinguish missing, non-file, and uninspectable documentation paths so evidence does not incorrectly claim that an existing directory was not found.
 - Centralize all emitted finding IDs in a TypeScript literal registry, type findings against it, publish a severity/condition catalog, and test ID uniqueness and schema-pattern compatibility.
-- Add `relay --version` and `-V` output, with a regression test keeping the CLI version synchronized with package metadata.
+- Add \`relay --version\` and \`-V\` output, with a regression test keeping the CLI version synchronized with package metadata.
 - Publish a versioned Draft 2020-12 JSON Schema for audit reports; centralize the TypeScript schema version and test report structure, stable IDs, severity counts, and serialization invariants.
-- Define a `relay` executable for the built CLI, keep test files out of package output, and verify the packed artifact in CI.
+- Define a \`relay\` executable for the built CLI, keep test files out of package output, and verify the packed artifact in CI.
 - Distinguish missing, non-file, unreadable, and malformed package.json states so audit evidence identifies the actual filesystem condition.
-- Require supported Node.js 22+ runtimes and test Node.js 22, 24, and 26 in CI; add an `.nvmrc` default for local development.
+- Require supported Node.js 22+ runtimes and test Node.js 22, 24, and 26 in CI; add an \`.nvmrc\` default for local development.
 - Configure weekly Dependabot pull requests for npm and GitHub Actions, grouping routine patch/minor updates while leaving major upgrades individually reviewable.
 - Upgrade Vitest to patched 4.1.12, commit the npm dependency lockfile, use reproducible npm ci installs, and fail CI on high or critical npm advisories.
 - Detect missing root license files using a conservative set of common license filenames; report evidence without claiming to validate license terms.

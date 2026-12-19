@@ -23,7 +23,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: \${{ matrix.node-version }}
 
       - name: Install dependencies
         run: npm ci
@@ -43,36 +43,44 @@ jobs:
       - name: Verify installed CLI package
         run: |
           npm pack --json --pack-destination "$RUNNER_TEMP" > npm-pack.json
-          node -e "const fs = require('node:fs'); const pack = JSON.parse(fs.readFileSync('npm-pack.json', 'utf8'))[0]; const files = new Set(pack.files.map((file) => file.path)); for (const required of ['dist/cli.js', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE', 'spec/audit-report.schema.json', 'spec/audit-report-contract.md', 'spec/finding-ids.md']) { if (!files.has(required)) throw new Error('Package is missing ' + required); } if (pack.files.some((file) => file.path.endsWith('.test.js'))) throw new Error('Package must not contain compiled test files'); const cli = fs.readFileSync('dist/cli.js', 'utf8'); if (!cli.startsWith('#!/usr/bin/env node')) throw new Error('Built CLI is missing its Node.js shebang'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.bin?.relay !== './dist/cli.js') throw new Error('The relay executable is not mapped to dist/cli.js'); if (pkg.main !== './dist/index.js' || pkg.types !== './dist/index.d.ts' || pkg.exports?.['.']?.require !== './dist/index.js') throw new Error('The public library entrypoint is not mapped correctly');"
+          node -e "const fs = require('node:fs'); const pack = JSON.parse(fs.readFileSync('npm-pack.json', 'utf8'))[0]; const files = new Set(pack.files.map((file) => file.path)); for (const required of ['dist/cli.js', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE', 'spec/audit-report.schema.json', 'spec/audit-report-contract.md', 'spec/finding-ids.md', 'spec/handoff-report.schema.json', 'spec/handoff-report-contract.md']) { if (!files.has(required)) throw new Error('Package is missing ' + required); } if (pack.files.some((file) => file.path.endsWith('.test.js'))) throw new Error('Package must not contain compiled test files'); const cli = fs.readFileSync('dist/cli.js', 'utf8'); if (!cli.startsWith('#!/usr/bin/env node')) throw new Error('Built CLI is missing its Node.js shebang'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.bin?.relay !== './dist/cli.js') throw new Error('The relay executable is not mapped to dist/cli.js'); if (pkg.main !== './dist/index.js' || pkg.types !== './dist/index.d.ts' || pkg.exports?.['.']?.require !== './dist/index.js') throw new Error('The public library entrypoint is not mapped correctly');"
           tarball="$(node -p "JSON.parse(require('node:fs').readFileSync('npm-pack.json', 'utf8'))[0].filename")"
           npm install --prefix "$RUNNER_TEMP/relay-install-test" --no-save --no-audit --no-fund "$RUNNER_TEMP/$tarball"
           "$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --help
           installed_version="$("$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --version)"
           expected_version="$(node -p "require('./package.json').version")"
           test "$installed_version" = "$expected_version"
-          RELAY_PACKAGE_PATH="$RUNNER_TEMP/relay-install-test/node_modules/relay-continuity-audit" node -e "const api = require(process.env.RELAY_PACKAGE_PATH); const pkg = JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); if (typeof api.auditRepository !== 'function') throw new Error('auditRepository is not exported'); if (api.REPORT_SCHEMA_VERSION !== '1.0') throw new Error('Report schema version is not exported'); if (api.RELAY_VERSION !== pkg.version) throw new Error('Library version does not match package metadata'); if (!api.FINDING_IDS || api.FINDING_IDS.docsReadme !== 'docs.readme') throw new Error('Finding ID registry is not exported'); const report = api.auditRepository(process.cwd()); if (report.schemaVersion !== api.REPORT_SCHEMA_VERSION || !Array.isArray(report.findings) || report.summary.total !== report.findings.length) throw new Error('Imported audit API returned an invalid report');"
+          RELAY_PACKAGE_PATH="$RUNNER_TEMP/relay-install-test/node_modules/relay-continuity-audit" node -e "const api = require(process.env.RELAY_PACKAGE_PATH); const pkg = JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); if (typeof api.auditRepository !== 'function') throw new Error('auditRepository is not exported'); if (typeof api.buildHandoffReport !== 'function') throw new Error('buildHandoffReport is not exported'); if (api.REPORT_SCHEMA_VERSION !== '1.0') throw new Error('Audit schema version is not exported'); if (api.HANDOFF_REPORT_SCHEMA_VERSION !== '1.0') throw new Error('Handoff schema version is not exported'); if (api.RELAY_VERSION !== pkg.version) throw new Error('Library version does not match package metadata'); if (!api.FINDING_IDS || api.FINDING_IDS.docsReadme !== 'docs.readme') throw new Error('Finding ID registry is not exported'); const report = api.auditRepository(process.cwd()); const handoff = api.buildHandoffReport(process.cwd()); if (report.schemaVersion !== api.REPORT_SCHEMA_VERSION || !Array.isArray(report.findings) || report.summary.total !== report.findings.length) throw new Error('Imported audit API returned an invalid report'); if (handoff.schemaVersion !== api.HANDOFF_REPORT_SCHEMA_VERSION || !Array.isArray(handoff.operations.workflows)) throw new Error('Imported handoff API returned an invalid report');"
           consumer_dir="$RUNNER_TEMP/relay-install-test/consumer"
           mkdir -p "$consumer_dir"
           cat > "$consumer_dir/consumer.mts" <<'EOF'
           import {
             auditRepository,
+            buildHandoffReport,
             FINDING_IDS,
-            REPORT_SCHEMA_VERSION
+            REPORT_SCHEMA_VERSION,
+            HANDOFF_REPORT_SCHEMA_VERSION
           } from "relay-continuity-audit";
           import type {
             AuditFinding,
             AuditReport,
             FindingId,
-            FindingSeverity
+            FindingSeverity,
+            HandoffReport
           } from "relay-continuity-audit";
 
           const report: AuditReport = auditRepository(".");
+          const handoff: HandoffReport = buildHandoffReport(".");
           const findingId: FindingId = FINDING_IDS.docsReadme;
           const severity: FindingSeverity = "high";
           const finding: AuditFinding | undefined = report.findings.find((item) => item.id === findingId);
 
           if (report.schemaVersion !== REPORT_SCHEMA_VERSION) {
-            throw new Error("The consumer report type does not match the exported schema version.");
+            throw new Error("The consumer audit type does not match the exported schema version.");
+          }
+
+          if (handoff.schemaVersion !== HANDOFF_REPORT_SCHEMA_VERSION) {
+            throw new Error("The consumer handoff type does not match the exported schema version.");
           }
 
           void severity;
@@ -94,7 +102,7 @@ jobs:
 
       - name: Validate generated report
         env:
-          RELAY_REPORT_PATH: ${{ steps.relay.outputs.report-path }}
+          RELAY_REPORT_PATH: \${{ steps.relay.outputs.report-path }}
         run: |
           test -s "$RELAY_REPORT_PATH"
           node -e "const fs = require('node:fs'); const report = JSON.parse(fs.readFileSync(process.env.RELAY_REPORT_PATH, 'utf8')); if (report.schemaVersion !== '1.0') throw new Error('Unexpected report schema version'); if (!Array.isArray(report.findings)) throw new Error('Report findings must be an array'); if (!report.summary || report.summary.total !== report.findings.length) throw new Error('Report summary is inconsistent'); if (report.summary.high > 0) throw new Error('The RELAY repository must not have high-severity findings in the action smoke test');"

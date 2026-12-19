@@ -1,9 +1,19 @@
 export { auditRepository } from "./audit.js";
+export { buildHandoffReport } from "./handoff.js";
 export { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
+export { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 export type {
   AuditFinding,
   AuditReport,
   FindingId,
   FindingSeverity
 } from "./types.js";
+export type {
+  HandoffDirectoryStatus,
+  HandoffDocumentName,
+  HandoffFileStatus,
+  HandoffPackageStatus,
+  HandoffReport,
+  HandoffScriptName
+} from "./handoff-types.js";
 export { RELAY_VERSION } from "./version.js";
