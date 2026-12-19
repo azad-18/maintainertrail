@@ -81,6 +81,32 @@ The current stable finding IDs and their trigger conditions are listed in the [f
 
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
+## GitHub Action (preview)
+
+RELAY includes a composite GitHub Action in [`action.yml`](action.yml). It audits the checked-out workspace and exposes the generated JSON report path:
+
+```yaml
+name: Repository continuity
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Audit repository continuity
+        id: relay
+        uses: azad-18/relay@main
+        with:
+          fail-on: high
+```
+
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns `steps.relay.outputs.report-path`, an absolute path to the JSON report under the runner's temporary directory. Use that output in a later step to publish or upload the report.
+
+The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
+
 ## Current audit checks
 
 | Area | What RELAY checks |
