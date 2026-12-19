@@ -53,8 +53,8 @@ describe("auditRepository", () => {
 
   it("does not require package.json for a repository without Node.js evidence", () => {
     const directory = makeRepository();
-    writeFileSync(join(directory, "requirements.txt"), "requests==2.32.0\\n");
-    writeFileSync(join(directory, "main.py"), "print('hello')\\n");
+    writeFileSync(join(directory, "requirements.txt"), "requests==2.32.0\n");
+    writeFileSync(join(directory, "main.py"), "print('hello')\n");
 
     const report = auditRepository(directory);
 
