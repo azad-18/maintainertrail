@@ -29,16 +29,36 @@ describe("auditRepository", () => {
     expect(report.summary.total).toBe(report.findings.length);
   });
 
-  it("reports a missing package.json with high severity and evidence", () => {
+  it.each([
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "bun.lock",
+    "bun.lockb",
+    ".nvmrc",
+    ".node-version"
+  ])("reports a missing package.json when the Node.js marker %s exists", (marker) => {
     const directory = makeRepository();
+    writeFileSync(join(directory, marker), "");
     const report = auditRepository(directory);
     const finding = report.findings.find((item) => item.id === "node.package-json-missing");
 
     expect(finding).toBeDefined();
-    expect(finding?.severity).toBe("high");
-    expect(finding?.evidence).toContain("package.json");
-    expect(finding?.recommendation).toContain("Add package.json");
+    expect(finding?.severity).toBe("medium");
+    expect(finding?.evidence).toContain(marker);
+    expect(finding?.recommendation).toContain("package.json");
     expect(report.summary.high).toBeGreaterThan(0);
+  });
+
+  it("does not require package.json for a repository without Node.js evidence", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "requirements.txt"), "requests==2.32.0\n");
+    writeFileSync(join(directory, "main.py"), "print('hello')\n");
+
+    const report = auditRepository(directory);
+
+    expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
   });
 
   it("does not report missing test and build scripts when both exist", () => {
