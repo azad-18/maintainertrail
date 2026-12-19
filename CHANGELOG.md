@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Publish a versioned Draft 2020-12 JSON Schema for audit reports; centralize the TypeScript schema version and test report structure, stable IDs, severity counts, and serialization invariants.
 - Define a `relay` executable for the built CLI, keep test files out of package output, and verify the packed artifact in CI.
 - Distinguish missing, non-file, unreadable, and malformed package.json states so audit evidence identifies the actual filesystem condition.
 - Require supported Node.js 22+ runtimes and test Node.js 22, 24, and 26 in CI; add an `.nvmrc` default for local development.
