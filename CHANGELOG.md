@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Require supported Node.js 22+ runtimes and test Node.js 22, 24, and 26 in CI; add an `.nvmrc` default for local development.
 - Configure weekly Dependabot pull requests for npm and GitHub Actions, grouping routine patch/minor updates while leaving major upgrades individually reviewable.
 - Upgrade Vitest to patched 4.1.12, commit the npm dependency lockfile, use reproducible npm ci installs, and fail CI on high or critical npm advisories.
 - Detect missing root license files using a conservative set of common license filenames; report evidence without claiming to validate license terms.
