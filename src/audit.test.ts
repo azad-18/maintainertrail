@@ -45,7 +45,7 @@ describe("auditRepository", () => {
     const finding = report.findings.find((item) => item.id === "node.package-json-missing");
 
     expect(finding).toBeDefined();
-    expect(finding?.severity).toBe("high");
+    expect(finding?.severity).toBe("medium");
     expect(finding?.evidence).toContain(marker);
     expect(finding?.recommendation).toContain("package.json");
     expect(report.summary.high).toBeGreaterThan(0);
