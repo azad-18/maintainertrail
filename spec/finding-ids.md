@@ -12,7 +12,7 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `docs.changelog` | low | Root `CHANGELOG.md` is missing, is not a regular file, or cannot be inspected. |
 | `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
 | `node.package-json-missing` | medium | A Node.js marker exists but root `package.json` does not. |
-| `node.package-json-not-file` | high | Root `package.json` exists but is not a regular file. |
+| `node.package-json-not-file` | high | Root `package.json` is a directory, symlink, or other non-regular filesystem object. |
 | `node.package-json-unreadable` | high | Root `package.json` is a regular file but the process cannot read it. |
 | `node.package-json-invalid` | high | Root `package.json` contains malformed JSON or a non-object top-level JSON value. |
 | `node.scripts` | medium | `package.json` does not define a usable `scripts` object. |
