@@ -78,7 +78,7 @@ export function auditRepository(directory: string): AuditReport {
     if (detectedNodeMarkers.length > 0) {
       findings.push({
         id: "node.package-json-missing",
-        severity: "high",
+        severity: "medium",
         title: "package.json is missing from a Node.js project",
         evidence: `Found Node.js project marker(s) without package.json: ${detectedNodeMarkers.join(", ")}.`,
         recommendation: "Add and commit a root package.json, or remove obsolete Node.js project markers if this is no longer a Node.js project."
