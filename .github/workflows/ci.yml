@@ -39,3 +39,8 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Verify CLI package contents
+        run: |
+          npm pack --dry-run --json > npm-pack.json
+          node -e "const fs = require('node:fs'); const pack = JSON.parse(fs.readFileSync('npm-pack.json', 'utf8'))[0]; const files = new Set(pack.files.map((file) => file.path)); for (const required of ['dist/cli.js', 'README.md', 'LICENSE']) { if (!files.has(required)) throw new Error('Package is missing ' + required); } const cli = fs.readFileSync('dist/cli.js', 'utf8'); if (!cli.startsWith('#!/usr/bin/env node')) throw new Error('Built CLI is missing its Node.js shebang'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.bin?.relay !== './dist/cli.js') throw new Error('The relay executable is not mapped to dist/cli.js');"
