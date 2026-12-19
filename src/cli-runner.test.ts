@@ -130,9 +130,13 @@ describe("runCli", () => {
     addWorkflow(mediumDirectory);
 
     const mediumOutput = makeOutput();
+    const mediumJsonOutput = makeOutput();
     const highOnlyOutput = makeOutput();
 
     expect(runCli(["audit", mediumDirectory, "--fail-on", "medium"], mediumOutput.output)).toBe(1);
+    expect(runCli(["audit", mediumDirectory, "--json", "--fail-on", "medium"], mediumJsonOutput.output)).toBe(1);
+    const mediumReport = JSON.parse(mediumJsonOutput.logs[0] ?? "{}") as { findings: unknown[] };
+    expect(mediumReport.findings.length).toBeGreaterThan(0);
     expect(runCli(["audit", mediumDirectory, "--fail-on", "high"], highOnlyOutput.output)).toBe(0);
 
     const lowDirectory = makeRepository();
