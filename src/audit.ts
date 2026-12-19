@@ -166,7 +166,8 @@ export function auditRepository(directory: string): AuditReport {
           ] as const;
 
           for (const required of requiredScripts) {
-            if (typeof scriptMap[required.name] !== "string" || scriptMap[required.name].trim() === "") {
+            const scriptValue = scriptMap[required.name];
+            if (typeof scriptValue !== "string" || scriptValue.trim() === "") {
               findings.push({
                 id: required.id,
                 severity: "medium",
