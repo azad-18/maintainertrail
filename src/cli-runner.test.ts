@@ -45,13 +45,14 @@ afterEach(() => {
 
 describe("runCli", () => {
   it("prints usage for supported help arguments", () => {
-    const helpArguments = [["--help"], ["-h"], ["audit", "--help"]];
+    const helpArguments = [["--help"], ["-h"], ["audit", "--help"], ["handoff", "--help"]];
 
     for (const args of helpArguments) {
       const io = makeOutput();
 
       expect(runCli(args, io.output)).toBe(0);
       expect(io.logs[0]).toContain("Usage:");
+      expect(io.logs.join("\n")).toContain("relay handoff <directory> [--json]");
       expect(io.errors).toHaveLength(0);
     }
   });
@@ -89,7 +90,7 @@ describe("runCli", () => {
     expect(io.errors[0]).toContain("target directory");
   });
 
-  it("rejects unknown, duplicate, and invalid options", () => {
+  it("rejects unknown, duplicate, and invalid audit options", () => {
     const directory = makeRepository();
     const unknown = makeOutput();
     const duplicateJson = makeOutput();
@@ -135,6 +136,63 @@ describe("runCli", () => {
     expect(io.logs.join("\n")).toContain("Findings:");
   });
 
+  it("renders a Markdown handoff report by default", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "README.md"), "# Example\n");
+    const io = makeOutput();
+
+    expect(runCli(["handoff", directory], io.output)).toBe(0);
+    expect(io.logs).toHaveLength(1);
+    expect(io.logs[0]).toContain("# RELAY maintainer handoff report");
+    expect(io.logs[0]).toContain("README: present");
+    expect(io.errors).toHaveLength(0);
+  });
+
+  it("prints the versioned handoff report as JSON when --json is supplied", () => {
+    const directory = makeRepository();
+    const io = makeOutput();
+
+    expect(runCli(["handoff", directory, "--json"], io.output)).toBe(0);
+    const report = JSON.parse(io.logs[0] ?? "{}") as {
+      schemaVersion: string;
+      target: string;
+      operations: { workflows: string[] };
+    };
+
+    expect(report.schemaVersion).toBe("1.0");
+    expect(report.target).toBe(directory);
+    expect(Array.isArray(report.operations.workflows)).toBe(true);
+    expect(io.errors).toHaveLength(0);
+  });
+
+  it("rejects missing handoff targets, duplicate JSON flags, and unsupported flags", () => {
+    const directory = makeRepository();
+    const missing = makeOutput();
+    const duplicate = makeOutput();
+    const unsupported = makeOutput();
+    const failOn = makeOutput();
+
+    expect(runCli(["handoff"], missing.output)).toBe(1);
+    expect(missing.errors[0]).toContain("target directory");
+
+    expect(runCli(["handoff", directory, "--json", "--json"], duplicate.output)).toBe(1);
+    expect(duplicate.errors[0]).toContain("only one optional --json");
+
+    expect(runCli(["handoff", directory, "--yaml"], unsupported.output)).toBe(1);
+    expect(unsupported.errors[0]).toContain("only one optional --json");
+
+    expect(runCli(["handoff", directory, "--fail-on", "high"], failOn.output)).toBe(1);
+    expect(failOn.errors[0]).toContain("only one optional --json");
+  });
+
+  it("returns a nonzero exit code when a handoff target directory is invalid", () => {
+    const io = makeOutput();
+    const missingDirectory = join(tmpdir(), "relay-cli-handoff-directory-that-does-not-exist");
+
+    expect(runCli(["handoff", missingDirectory], io.output)).toBe(1);
+    expect(io.errors[0]).toContain("Target directory does not exist");
+  });
+
   it("applies high, medium, and low failure thresholds", () => {
     const highDirectory = makeRepository();
     const defaultOutput = makeOutput();
@@ -168,7 +226,7 @@ describe("runCli", () => {
       scripts: { test: "vitest run", build: "tsc" }
     }));
     addWorkflow(lowDirectory);
-    writeFileSync(join(lowDirectory, ".github", "CODEOWNERS"), "* @maintainers\\n");
+    writeFileSync(join(lowDirectory, ".github", "CODEOWNERS"), "* @maintainers\n");
 
     const lowOutput = makeOutput();
     const mediumOnlyOutput = makeOutput();

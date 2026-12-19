@@ -1,5 +1,6 @@
 export { auditRepository } from "./audit.js";
 export { buildHandoffReport } from "./handoff.js";
+export { renderHandoffMarkdown } from "./handoff-markdown.js";
 export { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 export { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 export type {

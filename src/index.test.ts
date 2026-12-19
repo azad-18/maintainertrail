@@ -8,6 +8,7 @@ import {
   FINDING_IDS,
   HANDOFF_REPORT_SCHEMA_VERSION,
   RELAY_VERSION,
+  renderHandoffMarkdown,
   REPORT_SCHEMA_VERSION
 } from "./index.js";
 import type { AuditReport, FindingId, FindingSeverity, HandoffReport } from "./index.js";
@@ -27,9 +28,10 @@ afterEach(() => {
 });
 
 describe("public RELAY core API", () => {
-  it("exports the audit and handoff functions with version metadata", () => {
+  it("exports audit and handoff functions with version metadata", () => {
     expect(typeof auditRepository).toBe("function");
     expect(typeof buildHandoffReport).toBe("function");
+    expect(typeof renderHandoffMarkdown).toBe("function");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
     expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("1.0");
     expect(RELAY_VERSION).toBe("0.1.0");
@@ -50,6 +52,7 @@ describe("public RELAY core API", () => {
     expect(report.summary.total).toBe(report.findings.length);
     expect(handoff.target).toBe(directory);
     expect(handoff.schemaVersion).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
+    expect(renderHandoffMarkdown(handoff)).toContain("# RELAY maintainer handoff report");
   });
 
   it("throws a clear error for a missing target directory", () => {

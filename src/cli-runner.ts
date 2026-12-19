@@ -1,4 +1,6 @@
 import { auditRepository } from "./audit.js";
+import { buildHandoffReport } from "./handoff.js";
+import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import { RELAY_VERSION } from "./version.js";
 import type { FindingSeverity } from "./types.js";
 
@@ -7,12 +9,47 @@ interface CliOutput {
   error: (message: string) => void;
 }
 
-const usage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
+const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
+const handoffUsage = "Usage: relay handoff <directory> [--json]";
+const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
   medium: 2,
   high: 3
 };
+
+function printHelp(output: CliOutput): void {
+  output.log(auditUsage);
+  output.log(handoffUsage);
+  output.log("Audit a local repository and print evidence-backed continuity findings.");
+  output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
+  output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
+  output.log("Use --version to print the installed RELAY version.");
+}
+
+function runHandoff(directory: string, args: string[], output: CliOutput): number {
+  let json = false;
+
+  for (const option of args) {
+    if (option === "--json" && !json) {
+      json = true;
+      continue;
+    }
+
+    output.error("Error: handoff accepts only one optional --json flag.");
+    output.log(handoffUsage);
+    return 1;
+  }
+
+  try {
+    const report = buildHandoffReport(directory);
+    output.log(json ? JSON.stringify(report, null, 2) : renderHandoffMarkdown(report));
+    return 0;
+  } catch (error) {
+    output.error(error instanceof Error ? error.message : "Handoff report generation failed.");
+    return 1;
+  }
+}
 
 export function runCli(args: string[], output: CliOutput = {
   log: (message) => console.log(message),
@@ -25,19 +62,29 @@ export function runCli(args: string[], output: CliOutput = {
   }
 
   const helpRequested = (args.length === 1 && ["--help", "-h"].includes(args[0] ?? ""))
-    || (args.length === 2 && args[0] === "audit" && ["--help", "-h"].includes(args[1] ?? ""));
+    || (args.length === 2
+      && ["audit", "handoff"].includes(args[0] ?? "")
+      && ["--help", "-h"].includes(args[1] ?? ""));
 
   if (helpRequested) {
-    output.log(usage);
-    output.log("Audit a local repository and print evidence-backed continuity findings.");
-    output.log("Use --fail-on <severity> to exit nonzero when findings meet or exceed low, medium, or high.");
-    output.log("Use --version to print the installed RELAY version.");
+    printHelp(output);
     return 0;
   }
 
+  if (args[0] === "handoff") {
+    const directory = args[1];
+    if (!directory || directory.startsWith("--")) {
+      output.error("Error: provide a target directory.");
+      output.log(handoffUsage);
+      return 1;
+    }
+    return runHandoff(directory, args.slice(2), output);
+  }
+
   if (args[0] !== "audit") {
-    output.error('Error: expected the "audit" command.');
+    output.error('Error: expected the "audit" or "handoff" command.');
     output.log(usage);
+    output.log(handoffUsage);
     return 1;
   }
 
@@ -91,12 +138,13 @@ export function runCli(args: string[], output: CliOutput = {
     if (json) {
       output.log(JSON.stringify(report, null, 2));
     } else {
-      output.log(`RELAY audit: ${report.target}`);
-      output.log(`Findings: ${report.summary.total} (high ${report.summary.high}, medium ${report.summary.medium}, low ${report.summary.low})`);
+      output.log("RELAY audit: " + report.target);
+      output.log("Findings: " + report.summary.total + " (high " + report.summary.high
+        + ", medium " + report.summary.medium + ", low " + report.summary.low + ")");
       for (const finding of report.findings) {
-        output.log(`\n[${finding.severity.toUpperCase()}] ${finding.title}`);
-        output.log(`Evidence: ${finding.evidence}`);
-        output.log(`Recommendation: ${finding.recommendation}`);
+        output.log("\n[" + finding.severity.toUpperCase() + "] " + finding.title);
+        output.log("Evidence: " + finding.evidence);
+        output.log("Recommendation: " + finding.recommendation);
       }
     }
 

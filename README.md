@@ -46,6 +46,15 @@ Use `--json` to print the structured report instead of the human-readable summar
 npm run dev -- audit /path/to/your-project --json
 ```
 
+Generate a readable maintainer handoff report:
+
+```sh
+npm run dev -- handoff /path/to/your-project
+
+# Print the same inventory as JSON
+npm run dev -- handoff /path/to/your-project --json
+```
+
 Display command usage with:
 
 ```sh
@@ -129,7 +138,7 @@ The library exposes `buildHandoffReport` as a first step toward maintainer hando
 - The detected CODEOWNERS path, using GitHub's supported location priority.
 - Root documentation file statuses and a recognized root license filename.
 
-The handoff report records names and paths rather than arbitrary command bodies or workflow contents. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
 
 ## Understanding the results
 

@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { renderHandoffMarkdown } from "./handoff-markdown.js";
+import type { HandoffReport } from "./handoff-types.js";
+
+function makeReport(overrides: Partial<HandoffReport> = {}): HandoffReport {
+  return {
+    schemaVersion: "1.0",
+    target: "/workspace/sample",
+    project: {
+      ecosystem: "nodejs",
+      packageJson: "present",
+      scripts: ["build", "test"]
+    },
+    operations: {
+      workflowsDirectory: "available",
+      workflows: [".github/workflows/ci.yml"]
+    },
+    maintainers: {
+      codeownersPath: ".github/CODEOWNERS",
+      codeownersStatus: "present"
+    },
+    continuity: {
+      documents: {
+        readme: "present",
+        contributing: "missing",
+        security: "present",
+        changelog: "present"
+      },
+      licenseDirectory: "available",
+      licensePath: "LICENSE"
+    },
+    ...overrides
+  };
+}
+
+describe("renderHandoffMarkdown", () => {
+  it("renders the discovered repository inventory and its limitations", () => {
+    const markdown = renderHandoffMarkdown(makeReport());
+
+    expect(markdown).toContain("# RELAY maintainer handoff report");
+    expect(markdown).toContain("Report schema: 1.0");
+    expect(markdown).toContain("Ecosystem: nodejs");
+    expect(markdown).toContain("Recognized scripts: build, test");
+    expect(markdown).toContain(".github/workflows/ci.yml");
+    expect(markdown).toContain("CODEOWNERS path: .github/CODEOWNERS");
+    expect(markdown).toContain("CONTRIBUTING: missing");
+    expect(markdown).toContain("This report inventories local repository paths");
+    expect(markdown.endsWith("\n")).toBe(true);
+  });
+
+  it("escapes hostile paths and flattens newline characters before rendering", () => {
+    const hostileName = "evil" + String.fromCharCode(96) + "[x]|<img>.yml";
+    const report = makeReport({
+      target: "/tmp/project\n# injected heading <script>alert(1)</script>",
+      operations: {
+        workflowsDirectory: "available",
+        workflows: [".github/workflows/" + hostileName]
+      }
+    });
+
+    const markdown = renderHandoffMarkdown(report);
+
+    expect(markdown).toContain("&#96;&#91;x&#93;&#124;&lt;img&gt;.yml");
+    expect(markdown).toContain("&#35; injected heading &lt;script&gt;");
+    expect(markdown).not.toContain("<script>");
+    expect(markdown).not.toContain("<img>");
+    expect(markdown).not.toContain("\n# injected heading");
+  });
+
+  it("renders empty inventories without inventing evidence", () => {
+    const report = makeReport({
+      project: {
+        ecosystem: "unknown",
+        packageJson: "missing",
+        scripts: []
+      },
+      operations: {
+        workflowsDirectory: "missing",
+        workflows: []
+      },
+      maintainers: {
+        codeownersPath: null,
+        codeownersStatus: "missing"
+      },
+      continuity: {
+        documents: {
+          readme: "missing",
+          contributing: "missing",
+          security: "missing",
+          changelog: "missing"
+        },
+        licenseDirectory: "available",
+        licensePath: null
+      }
+    });
+
+    const markdown = renderHandoffMarkdown(report);
+
+    expect(markdown).toContain("Recognized scripts: None detected");
+    expect(markdown).toContain("None detected");
+    expect(markdown).toContain("CODEOWNERS path: Not detected");
+    expect(markdown).toContain("License file: Not detected");
+  });
+});
