@@ -18,7 +18,7 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `node.scripts` | medium | `package.json` does not define a usable `scripts` object. |
 | `node.script.test` | medium | The `test` script is missing, not a string, or empty. |
 | `node.script.build` | medium | The `build` script is missing, not a string, or empty. |
-| `github.actions-missing` | low | No direct `.yml` or `.yaml` workflow file was detected inside a real, non-symlink `.github/workflows` directory. |
+| `github.actions-missing` | low | No direct `.yml` or `.yaml` workflow file was detected inside real, non-symlink `.github` and `.github/workflows` directories. |
 
 ## Stability rules
 
