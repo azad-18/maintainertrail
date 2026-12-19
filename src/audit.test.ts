@@ -26,12 +26,32 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("docs.readme");
     expect(report.findings.map((finding) => finding.id)).toContain("docs.contributing");
     expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
+    expect(report.findings.find((finding) => finding.id === "docs.readme")?.evidence)
+      .toContain("Expected root file was not found: README.md");
     const licenseFinding = report.findings.find((finding) => finding.id === "license.missing");
     expect(licenseFinding).toBeDefined();
     expect(licenseFinding?.severity).toBe("high");
     expect(licenseFinding?.evidence).toContain("LICENSE");
     expect(licenseFinding?.recommendation).toContain("Add a root license file");
     expect(report.summary.total).toBe(report.findings.length);
+  });
+
+  it.each([
+    ["README.md", "docs.readme"],
+    ["CONTRIBUTING.md", "docs.contributing"],
+    ["SECURITY.md", "docs.security"],
+    ["CHANGELOG.md", "docs.changelog"]
+  ])("reports %s as a non-file path when it is a directory", (filename, findingId) => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, filename));
+
+    const report = auditRepository(directory);
+    const finding = report.findings.find((item) => item.id === findingId);
+
+    expect(finding).toBeDefined();
+    expect(finding?.title).toContain("not a regular file");
+    expect(finding?.evidence).toContain(`Expected a regular root file but found a non-file path: ${filename}`);
+    expect(finding?.evidence).not.toContain("was not found");
   });
 
   it.each([

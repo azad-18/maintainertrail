@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Distinguish missing, non-file, and uninspectable documentation paths so evidence does not incorrectly claim that an existing directory was not found.
 - Centralize all emitted finding IDs in a TypeScript literal registry, type findings against it, publish a severity/condition catalog, and test ID uniqueness and schema-pattern compatibility.
 - Add `relay --version` and `-V` output, with a regression test keeping the CLI version synchronized with package metadata.
 - Publish a versioned Draft 2020-12 JSON Schema for audit reports; centralize the TypeScript schema version and test report structure, stable IDs, severity counts, and serialization invariants.
