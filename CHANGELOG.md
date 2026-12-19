@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Prevent package metadata reads through symlinks, classify broken symlinks as non-files, and ignore symlinked Node.js marker files; add security regression tests for external and broken targets.
 - Distinguish missing, non-file, and uninspectable documentation paths so evidence does not incorrectly claim that an existing directory was not found.
 - Centralize all emitted finding IDs in a TypeScript literal registry, type findings against it, publish a severity/condition catalog, and test ID uniqueness and schema-pattern compatibility.
 - Add `relay --version` and `-V` output, with a regression test keeping the CLI version synchronized with package metadata.
