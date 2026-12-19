@@ -62,7 +62,15 @@ export function auditRepository(directory: string): AuditReport {
   }
 
   const packagePath = join(root, "package.json");
-  if (isFile(packagePath)) {
+  if (!isFile(packagePath)) {
+    findings.push({
+      id: "node.package-json-missing",
+      severity: "high",
+      title: "package.json is missing",
+      evidence: "Expected root file was not found: package.json",
+      recommendation: "Add package.json with project metadata and the scripts required to install, test, and build the project."
+    });
+  } else {
     try {
       const parsed: unknown = JSON.parse(readFileSync(packagePath, "utf8"));
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
