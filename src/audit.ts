@@ -61,6 +61,40 @@ export function auditRepository(directory: string): AuditReport {
     }
   }
 
+  const recognizedLicenseFiles = new Set([
+    "license",
+    "license.md",
+    "license.txt",
+    "licence",
+    "licence.md",
+    "licence.txt",
+    "copying",
+    "copying.md",
+    "copying.txt",
+    "copying.lesser",
+    "unlicense",
+    "unlicense.md",
+    "unlicense.txt",
+    "license-mit",
+    "license-mit.txt",
+    "license-apache",
+    "license-apache-2.0",
+    "license-apache.txt",
+    "license-apache-2.0.txt"
+  ]);
+  const hasLicenseFile = readdirSync(root, { withFileTypes: true })
+    .some((entry) => entry.isFile() && recognizedLicenseFiles.has(entry.name.toLowerCase()));
+
+  if (!hasLicenseFile) {
+    findings.push({
+      id: "license.missing",
+      severity: "high",
+      title: "A root license file was not detected",
+      evidence: "No recognized root license file was found (LICENSE, LICENCE, COPYING, or UNLICENSE variants).",
+      recommendation: "Add a root license file using a recognized name and verify that its terms match the license declared by the project."
+    });
+  }
+
   const packagePath = join(root, "package.json");
   const nodeProjectMarkers = [
     "package-lock.json",

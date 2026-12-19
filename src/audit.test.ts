@@ -26,7 +26,41 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("docs.readme");
     expect(report.findings.map((finding) => finding.id)).toContain("docs.contributing");
     expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
+    const licenseFinding = report.findings.find((finding) => finding.id === "license.missing");
+    expect(licenseFinding).toBeDefined();
+    expect(licenseFinding?.severity).toBe("high");
+    expect(licenseFinding?.evidence).toContain("LICENSE");
+    expect(licenseFinding?.recommendation).toContain("Add a root license file");
     expect(report.summary.total).toBe(report.findings.length);
+  });
+
+  it.each([
+    "LICENSE",
+    "LICENSE.md",
+    "LICENSE.txt",
+    "LICENCE",
+    "COPYING",
+    "COPYING.LESSER",
+    "UNLICENSE",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "LICENSE-APACHE-2.0",
+    "LICENSE-MIT.txt"
+  ])("accepts a recognized root license filename: %s", (filename) => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, filename), "License terms");
+    const report = auditRepository(directory);
+
+    expect(report.findings.map((finding) => finding.id)).not.toContain("license.missing");
+  });
+
+  it("does not treat a license template as a license file", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "LICENSE.template"), "Choose a license");
+
+    const report = auditRepository(directory);
+
+    expect(report.findings.map((finding) => finding.id)).toContain("license.missing");
   });
 
   it.each([

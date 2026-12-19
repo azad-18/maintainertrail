@@ -127,6 +127,7 @@ describe("runCli", () => {
     const mediumDirectory = makeRepository();
     writeFileSync(join(mediumDirectory, "README.md"), "# Project\n");
     writeFileSync(join(mediumDirectory, "CHANGELOG.md"), "# Changelog\n");
+    writeFileSync(join(mediumDirectory, "LICENSE"), "License terms\n");
     addWorkflow(mediumDirectory);
 
     const mediumOutput = makeOutput();
@@ -143,6 +144,7 @@ describe("runCli", () => {
     writeFileSync(join(lowDirectory, "README.md"), "# Project\n");
     writeFileSync(join(lowDirectory, "CONTRIBUTING.md"), "# Contributing\n");
     writeFileSync(join(lowDirectory, "SECURITY.md"), "# Security\n");
+    writeFileSync(join(lowDirectory, "LICENSE"), "License terms\n");
     writeFileSync(join(lowDirectory, "package.json"), JSON.stringify({
       scripts: { test: "vitest run", build: "tsc" }
     }));

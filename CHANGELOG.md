@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Detect missing root license files using a conservative set of common license filenames; report evidence without claiming to validate license terms.
 - Add configurable CLI failure thresholds using --fail-on low|medium|high, with severity ordering and regression tests.
 - Add tested CLI help output and reject unknown or duplicate command-line options.
 - Return explicit exit codes from the CLI and cover JSON, human-readable, invalid-argument, and invalid-directory behavior.
