@@ -14,7 +14,7 @@ The current implementation focuses on deterministic checks. It does not require 
 
 ## Requirements
 
-- Node.js 20 or later
+- Node.js 22 or later (current LTS releases are tested in CI)
 - npm
 - A local checkout of the repository you want to audit
 

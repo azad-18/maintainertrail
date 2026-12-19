@@ -5,7 +5,7 @@
   "description": "Evidence-based repository continuity checks for open-source projects.",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
