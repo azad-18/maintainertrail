@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Reject symlinked root documentation, Node.js markers, and `.github` workflow directory paths; return evidence for unreadable workflow directories instead of aborting.
 - Refuse to follow symlinked root documentation, Node.js markers, and `.github/workflows` directories; report unreadable workflow directories instead of aborting the entire audit.
 - Prevent package metadata reads through symlinks, classify broken symlinks as non-files, and ignore symlinked Node.js marker files; add security regression tests for external and broken targets.
 - Distinguish missing, non-file, and uninspectable documentation paths so evidence does not incorrectly claim that an existing directory was not found.
