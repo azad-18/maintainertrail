@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Add configurable CLI failure thresholds using --fail-on low|medium|high, with severity ordering and regression tests.
 - Add tested CLI help output and reject unknown or duplicate command-line options.
 - Return explicit exit codes from the CLI and cover JSON, human-readable, invalid-argument, and invalid-directory behavior.
 - Replaced the placeholder README with installation, usage, supported checks, and limitation documentation; added the Apache License 2.0 text to match package metadata.
