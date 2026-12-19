@@ -168,6 +168,7 @@ describe("runCli", () => {
       scripts: { test: "vitest run", build: "tsc" }
     }));
     addWorkflow(lowDirectory);
+    writeFileSync(join(lowDirectory, ".github", "CODEOWNERS"), "* @maintainers\\n");
 
     const lowOutput = makeOutput();
     const mediumOnlyOutput = makeOutput();

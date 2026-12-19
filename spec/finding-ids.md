@@ -10,6 +10,8 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `docs.contributing` | medium | Root `CONTRIBUTING.md` is missing, is not a regular file, or cannot be inspected. |
 | `docs.security` | medium | Root `SECURITY.md` is missing, is not a regular file, or cannot be inspected. |
 | `docs.changelog` | low | Root `CHANGELOG.md` is missing, is not a regular file, or cannot be inspected. |
+| `maintainers.codeowners-missing` | medium | No regular CODEOWNERS file was found in `.github/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`. |
+| `maintainers.codeowners-unreadable` | medium | No CODEOWNERS file could be confirmed because one or more supported locations could not be inspected. |
 | `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
 | `license.directory-unreadable` | high | RELAY could not list the repository root to inspect license filenames. |
 | `node.package-json-missing` | medium | A real, non-symlink Node.js marker exists but root `package.json` does not. |

@@ -1,0 +1,5 @@
+# Default review owner for the RELAY repository.
+* @azad-18
+
+# Keep changes to the ownership policy under explicit ownership.
+/.github/CODEOWNERS @azad-18

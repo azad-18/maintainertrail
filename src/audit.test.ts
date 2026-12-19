@@ -1,6 +1,6 @@
 import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { auditRepository } from "./audit.js";
 
@@ -26,6 +26,9 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).toContain("docs.readme");
     expect(report.findings.map((finding) => finding.id)).toContain("docs.contributing");
     expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
+    expect(report.findings.map((finding) => finding.id)).toContain("maintainers.codeowners-missing");
+    const codeOwnersFinding = report.findings.find((finding) => finding.id === "maintainers.codeowners-missing");
+    expect(codeOwnersFinding?.evidence).toContain(".github/CODEOWNERS, CODEOWNERS, or docs/CODEOWNERS");
     expect(report.findings.find((finding) => finding.id === "docs.readme")?.evidence)
       .toContain("Expected root file was not found: README.md");
     const licenseFinding = report.findings.find((finding) => finding.id === "license.missing");
@@ -53,6 +56,92 @@ describe("auditRepository", () => {
     expect(finding?.evidence).toContain(`Expected a regular root file but found a non-file path: ${filename}`);
     expect(finding?.evidence).not.toContain("was not found");
   });
+
+  it.each([
+    ".github/CODEOWNERS",
+    "CODEOWNERS",
+    "docs/CODEOWNERS"
+  ])("accepts CODEOWNERS in the supported location %s", (relativePath) => {
+    const directory = makeRepository();
+    const codeOwnersPath = join(directory, relativePath);
+    mkdirSync(dirname(codeOwnersPath), { recursive: true });
+    writeFileSync(codeOwnersPath, "* @maintainers\\n");
+
+    const report = auditRepository(directory);
+    const ids = report.findings.map((finding) => finding.id);
+
+    expect(ids).not.toContain("maintainers.codeowners-missing");
+    expect(ids).not.toContain("maintainers.codeowners-unreadable");
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "does not count a symlinked CODEOWNERS file",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-codeowners-"));
+      temporaryDirectories.push(externalDirectory);
+      const externalFile = join(externalDirectory, "CODEOWNERS");
+      writeFileSync(externalFile, "* @external\\n");
+      symlinkSync(externalFile, join(directory, "CODEOWNERS"));
+
+      const report = auditRepository(directory);
+      const finding = report.findings.find((item) => item.id === "maintainers.codeowners-missing");
+
+      expect(finding).toBeDefined();
+      expect(finding?.evidence).toContain("No regular CODEOWNERS file");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not count CODEOWNERS reached through a symlinked .github directory",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-codeowners-dir-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "CODEOWNERS"), "* @external\\n");
+      symlinkSync(externalDirectory, join(directory, ".github"), "dir");
+
+      const report = auditRepository(directory);
+      expect(report.findings.map((finding) => finding.id)).toContain("maintainers.codeowners-missing");
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "does not count CODEOWNERS reached through a symlinked docs directory",
+    () => {
+      const directory = makeRepository();
+      const externalDirectory = mkdtempSync(join(tmpdir(), "relay-external-docs-codeowners-"));
+      temporaryDirectories.push(externalDirectory);
+      writeFileSync(join(externalDirectory, "CODEOWNERS"), "* @external\\n");
+      symlinkSync(externalDirectory, join(directory, "docs"), "dir");
+
+      const report = auditRepository(directory);
+      expect(report.findings.map((finding) => finding.id)).toContain("maintainers.codeowners-missing");
+    }
+  );
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "reports unreadable CODEOWNERS locations separately from missing ownership",
+    () => {
+      const directory = makeRepository();
+      const githubDirectory = join(directory, ".github");
+      mkdirSync(githubDirectory);
+      chmodSync(githubDirectory, 0o200);
+
+      try {
+        const report = auditRepository(directory);
+        const ids = report.findings.map((finding) => finding.id);
+        const finding = report.findings.find((item) => item.id === "maintainers.codeowners-unreadable");
+
+        expect(finding).toBeDefined();
+        expect(finding?.severity).toBe("medium");
+        expect(finding?.evidence).toContain(".github/CODEOWNERS");
+        expect(ids).not.toContain("maintainers.codeowners-missing");
+      } finally {
+        chmodSync(githubDirectory, 0o700);
+      }
+    }
+  );
 
   it.each([
     "LICENSE",

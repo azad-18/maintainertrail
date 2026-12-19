@@ -112,6 +112,7 @@ The action is in preview while RELAY remains unpublished. The example uses the m
 | Area | What RELAY checks |
 |---|---|
 | Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files |
+| Maintainer ownership | Checks for a regular `.github/CODEOWNERS`, root `CODEOWNERS`, or `docs/CODEOWNERS` file |
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE`; reports when the root cannot be listed |
 | Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
@@ -129,6 +130,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
 - If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
 - RELAY does not follow symlinks for root documentation files, Node.js marker files, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
+- CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
 RELAY does not currently inspect GitHub-hosted workflow runs, infer maintainer ownership, or generate handoff packages.
 
