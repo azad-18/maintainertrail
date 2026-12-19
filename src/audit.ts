@@ -76,6 +76,7 @@ export function auditRepository(directory: string): AuditReport {
     "unlicense.md",
     "unlicense.txt",
     "license-mit",
+    "license-mit.txt",
     "license-apache",
     "license-apache-2.0",
     "license-mit.txt",
