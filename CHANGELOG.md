@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Add `relay --version` and `-V` output, with a regression test keeping the CLI version synchronized with package metadata.
 - Publish a versioned Draft 2020-12 JSON Schema for audit reports; centralize the TypeScript schema version and test report structure, stable IDs, severity counts, and serialization invariants.
 - Define a `relay` executable for the built CLI, keep test files out of package output, and verify the packed artifact in CI.
 - Distinguish missing, non-file, unreadable, and malformed package.json states so audit evidence identifies the actual filesystem condition.
