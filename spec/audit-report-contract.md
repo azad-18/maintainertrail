@@ -25,7 +25,7 @@ Every finding contains:
 | `evidence` | string | Observable repository evidence supporting the finding. |
 | `recommendation` | string | Action a maintainer can consider. |
 
-Finding identifiers are the programmatic keys. Consumers must not derive logic from titles, recommendation wording, array positions, or the ordering of findings. A finding ID must not be repurposed to describe a different condition.
+Finding identifiers are the programmatic keys. Consumers must not derive logic from titles, recommendation wording, array positions, or the ordering of findings. A finding ID must not be repurposed to describe a different condition. The current stable ID registry and each condition's default severity are listed in the [finding ID catalog](finding-ids.md).
 
 ## Summary invariants
 

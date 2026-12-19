@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { auditRepository } from "./audit.js";
-import { REPORT_SCHEMA_VERSION } from "./types.js";
+import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditReport } from "./types.js";
 
 interface SchemaNode {
@@ -40,12 +40,22 @@ describe("RELAY audit report contract", () => {
       "recommendation"
     ]);
     expect(findings?.items?.properties?.severity?.enum).toEqual(["low", "medium", "high"]);
+    expect(findings?.items?.properties?.id?.pattern).toBe("^[a-z0-9]+(?:[.-][a-z0-9]+)*$");
 
     const summary = properties?.summary;
     expect(summary?.required).toEqual(["total", "high", "medium", "low"]);
     for (const key of ["total", "high", "medium", "low"]) {
       expect(summary?.properties?.[key]?.type).toBe("integer");
       expect(summary?.properties?.[key]?.minimum).toBe(0);
+    }
+  });
+
+  it("registers unique stable finding IDs that conform to the schema pattern", () => {
+    const ids = Object.values(FINDING_IDS);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/);
     }
   });
 
@@ -57,9 +67,11 @@ describe("RELAY audit report contract", () => {
 
       expect(report.schemaVersion).toBe(REPORT_SCHEMA_VERSION);
       expect(isAbsolute(report.target)).toBe(true);
+      const registeredIds = Object.values(FINDING_IDS);
       expect(new Set(report.findings.map((finding) => finding.id)).size).toBe(report.findings.length);
 
       for (const finding of report.findings) {
+        expect(registeredIds).toContain(finding.id);
         expect(finding.id).toMatch(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/);
         expect(["low", "medium", "high"]).toContain(finding.severity);
         expect(finding.title.trim().length).toBeGreaterThan(0);

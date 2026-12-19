@@ -1,0 +1,31 @@
+# RELAY Finding ID Catalog
+
+This catalog is the stable set of finding identifiers emitted by the current audit engine. The source registry is `FINDING_IDS` in `src/types.ts`; `AuditFinding.id` is typed from that registry so the scanner cannot introduce an unregistered identifier accidentally.
+
+Consumers should branch on these identifiers, not on finding titles, evidence wording, recommendation text, or array position.
+
+| Finding ID | Default severity | Condition |
+|---|---|---|
+| `docs.readme` | high | Root `README.md` is missing or is not a regular file. |
+| `docs.contributing` | medium | Root `CONTRIBUTING.md` is missing or is not a regular file. |
+| `docs.security` | medium | Root `SECURITY.md` is missing or is not a regular file. |
+| `docs.changelog` | low | Root `CHANGELOG.md` is missing or is not a regular file. |
+| `license.missing` | high | No recognized root license filename was detected. This is filename detection only. |
+| `node.package-json-missing` | medium | A Node.js marker exists but root `package.json` does not. |
+| `node.package-json-not-file` | high | Root `package.json` exists but is not a regular file. |
+| `node.package-json-unreadable` | high | Root `package.json` is a regular file but the process cannot read it. |
+| `node.package-json-invalid` | high | Root `package.json` contains malformed JSON or a non-object top-level JSON value. |
+| `node.scripts` | medium | `package.json` does not define a usable `scripts` object. |
+| `node.script.test` | medium | The `test` script is missing, not a string, or empty. |
+| `node.script.build` | medium | The `build` script is missing, not a string, or empty. |
+| `github.actions-missing` | low | No direct `.yml` or `.yaml` workflow file was detected under `.github/workflows`. |
+
+## Stability rules
+
+- Once released, an ID must never be repurposed to describe a different condition.
+- Improving title, evidence, or recommendation wording does not change the ID.
+- A materially different condition requires a new ID.
+- Deprecated IDs remain reserved and must not be reused.
+- Every emitted ID must be declared in `FINDING_IDS`, satisfy the report schema's ID pattern, and have a regression test for its triggering condition.
+
+Severity describes default review priority. It is not a probability, legal judgement, or guarantee that a project is unsafe.

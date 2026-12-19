@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { REPORT_SCHEMA_VERSION } from "./types.js";
+import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
 
 function isFile(path: string): boolean {
@@ -22,28 +22,28 @@ export function auditRepository(directory: string): AuditReport {
   const documentation = [
     {
       file: "README.md",
-      id: "docs.readme",
+      id: FINDING_IDS.docsReadme,
       title: "README is missing",
       recommendation: "Add a README describing the project, setup, and basic usage.",
       severity: "high" as const
     },
     {
       file: "CONTRIBUTING.md",
-      id: "docs.contributing",
+      id: FINDING_IDS.docsContributing,
       title: "Contribution guidance is missing",
       recommendation: "Add contribution instructions covering setup, tests, and pull requests.",
       severity: "medium" as const
     },
     {
       file: "SECURITY.md",
-      id: "docs.security",
+      id: FINDING_IDS.docsSecurity,
       title: "Security policy is missing",
       recommendation: "Add a security policy explaining how vulnerabilities should be reported.",
       severity: "medium" as const
     },
     {
       file: "CHANGELOG.md",
-      id: "docs.changelog",
+      id: FINDING_IDS.docsChangelog,
       title: "Changelog is missing",
       recommendation: "Add a changelog or document the project's release-note process.",
       severity: "low" as const
@@ -88,7 +88,7 @@ export function auditRepository(directory: string): AuditReport {
 
   if (!hasLicenseFile) {
     findings.push({
-      id: "license.missing",
+      id: FINDING_IDS.licenseMissing,
       severity: "high",
       title: "A root license file was not detected",
       evidence: "No recognized root license file was found (LICENSE, LICENCE, COPYING, or UNLICENSE variants).",
@@ -112,7 +112,7 @@ export function auditRepository(directory: string): AuditReport {
   if (!existsSync(packagePath)) {
     if (detectedNodeMarkers.length > 0) {
       findings.push({
-        id: "node.package-json-missing",
+        id: FINDING_IDS.nodePackageJsonMissing,
         severity: "medium",
         title: "package.json is missing from a Node.js project",
         evidence: `Found Node.js project marker(s) without package.json: ${detectedNodeMarkers.join(", ")}.`,
@@ -121,7 +121,7 @@ export function auditRepository(directory: string): AuditReport {
     }
   } else if (!isFile(packagePath)) {
     findings.push({
-      id: "node.package-json-not-file",
+      id: FINDING_IDS.nodePackageJsonNotFile,
       severity: "high",
       title: "package.json is not a regular file",
       evidence: "The root package.json path exists but is not a regular file.",
@@ -134,7 +134,7 @@ export function auditRepository(directory: string): AuditReport {
       packageContent = readFileSync(packagePath, "utf8");
     } catch (error) {
       findings.push({
-        id: "node.package-json-unreadable",
+        id: FINDING_IDS.nodePackageJsonUnreadable,
         severity: "high",
         title: "package.json could not be read",
         evidence: error instanceof Error ? error.message : "Unknown file read error.",
@@ -152,7 +152,7 @@ export function auditRepository(directory: string): AuditReport {
         const scripts = (parsed as { scripts?: unknown }).scripts;
         if (typeof scripts !== "object" || scripts === null || Array.isArray(scripts)) {
           findings.push({
-            id: "node.scripts",
+            id: FINDING_IDS.nodeScriptsMissing,
             severity: "medium",
             title: "Package scripts are missing",
             evidence: "package.json does not define a scripts object.",
@@ -160,21 +160,27 @@ export function auditRepository(directory: string): AuditReport {
           });
         } else {
           const scriptMap = scripts as Record<string, unknown>;
-          for (const required of ["test", "build"]) {
-            if (typeof scriptMap[required] !== "string" || scriptMap[required].trim() === "") {
+          const requiredScripts = [
+            { name: "test", id: FINDING_IDS.nodeTestScriptMissing },
+            { name: "build", id: FINDING_IDS.nodeBuildScriptMissing }
+          ] as const;
+
+          for (const required of requiredScripts) {
+            const scriptValue = scriptMap[required.name];
+            if (typeof scriptValue !== "string" || scriptValue.trim() === "") {
               findings.push({
-                id: `node.script.${required}`,
+                id: required.id,
                 severity: "medium",
-                title: `The ${required} script is missing`,
-                evidence: `package.json does not define a usable "${required}" script.`,
-                recommendation: `Add a documented npm run ${required} command or explain the project's alternative workflow.`
+                title: `The ${required.name} script is missing`,
+                evidence: `package.json does not define a usable "${required.name}" script.`,
+                recommendation: `Add a documented npm run ${required.name} command or explain the project's alternative workflow.`
               });
             }
           }
         }
       } catch (error) {
         findings.push({
-          id: "node.package-json-invalid",
+          id: FINDING_IDS.nodePackageJsonInvalid,
           severity: "high",
           title: "package.json contains invalid JSON or an invalid top-level value",
           evidence: error instanceof Error ? error.message : "Unknown JSON parsing error.",
@@ -191,7 +197,7 @@ export function auditRepository(directory: string): AuditReport {
 
   if (!hasWorkflowFile) {
     findings.push({
-      id: "github.actions-missing",
+      id: FINDING_IDS.githubActionsMissing,
       severity: "low",
       title: "GitHub Actions workflow files were not detected",
       evidence: workflowDirectoryExists
