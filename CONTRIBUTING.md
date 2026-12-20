@@ -36,3 +36,7 @@ The independent web application lives in `apps/relay-web`. Install its locked de
 - `npm run build --prefix apps/relay-web`
 
 The root `npm test` command also runs the web report parser tests. The viewer is a static client application; do not add a backend upload endpoint or persistent browser storage for repository reports without an explicit privacy and security review.
+
+## GitHub Actions dependency updates
+
+Third-party GitHub Actions in repository workflows and the composite Action are pinned to full commit SHAs. Keep the human-readable upstream release in a YAML comment (for example, `# v7`). Dependabot is configured to check GitHub Actions weekly; review the upstream release, resolved commit, and changelog before accepting a SHA update. Do not replace a full commit SHA with a mutable version tag in security-sensitive workflows.
