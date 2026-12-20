@@ -26,8 +26,6 @@ import type {
 } from "./plugin-types.js";
 
 const MAX_PLUGIN_FILE_BYTES = 1024 * 1024;
-const pluginIdPattern = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
-
 interface ParsedVersion {
   major: number;
   minor: number;
@@ -165,6 +163,7 @@ function createContext(target: string): RelayPluginContext {
 }
 
 function validatePlugin(plugin: RelayPlugin): ReturnType<typeof RelayPluginManifestSchema.parse> {
+  if (!plugin || typeof plugin !== "object") throw new Error("Plugin must be an object.");
   const parsed = RelayPluginManifestSchema.safeParse(plugin.manifest);
   if (!parsed.success) {
     throw new Error("Invalid RELAY plugin manifest.");
@@ -208,7 +207,7 @@ export function runPlugins(target: string, plugins: readonly RelayPlugin[]): Plu
     for (const check of checks) {
       try {
         const raw = check.run(context);
-        const parsed = RelayPluginFindingSchema.array().safeParse(raw);
+        const parsed = z.array(RelayPluginFindingSchema).safeParse(raw);
         if (!parsed.success) {
           errors.push({
             pluginId: manifest.id,
