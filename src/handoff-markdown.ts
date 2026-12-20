@@ -39,6 +39,26 @@ export function renderHandoffMarkdown(report: HandoffReport): string {
     ["CHANGELOG", report.continuity.documents.changelog]
   ] as const;
 
+  const gapLines = report.schemaVersion === "1.1"
+    ? [
+      "## Continuity gaps and recommended actions",
+      "",
+      " - Total gaps: " + report.gapSummary.total + " (high " + report.gapSummary.high
+        + ", medium " + report.gapSummary.medium + ", low " + report.gapSummary.low + ")",
+      ...(report.gaps.length > 0
+        ? report.gaps.flatMap((gap) => [
+          "",
+          "### [" + safeText(gap.severity.toUpperCase()) + "] " + safeText(gap.title),
+          "",
+          " - Finding ID: " + safeText(gap.id),
+          " - Evidence: " + safeText(gap.evidence),
+          " - Recommendation: " + safeText(gap.recommendation)
+        ])
+        : ["", "No continuity gaps were detected by the current audit checks."]),
+      ""
+    ]
+    : ["## Continuity gaps", "", "Gap analysis is not available in handoff report schema 1.0.", ""];
+
   const lines = [
     "# RELAY maintainer handoff report",
     "",
@@ -74,6 +94,7 @@ export function renderHandoffMarkdown(report: HandoffReport): string {
       ? "Not detected"
       : safeText(report.continuity.licensePath)),
     "",
+    ...gapLines,
     "## Interpretation and limitations",
     "",
     "- This report inventories local repository paths and recognized package script names; it does not execute commands.",
