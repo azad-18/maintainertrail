@@ -1,6 +1,6 @@
 import type { FindingSeverity } from "./types.js";
 
-export const PLUGIN_FINDING_LIMITS = {
+export const PLUGIN_FINDING_LIMITS = Object.freeze({
   maxFindingsPerCheck: 100,
   maxPluginIdLength: 96,
   maxCheckIdLength: 64,
@@ -9,18 +9,18 @@ export const PLUGIN_FINDING_LIMITS = {
   maxEvidenceLength: 2048,
   maxRecommendationLength: 2048,
   maxPathLength: 1024
-} as const;
+} as const);
 
 export interface PluginFinding {
   /** Host-generated stable ID: plugin.<plugin-id>.<check-id>.<finding-id>. */
-  id: string;
-  pluginId: string;
-  checkId: string;
-  severity: FindingSeverity;
-  title: string;
-  evidence: string;
-  recommendation: string;
-  path?: string;
+  readonly id: string;
+  readonly pluginId: string;
+  readonly checkId: string;
+  readonly severity: FindingSeverity;
+  readonly title: string;
+  readonly evidence: string;
+  readonly recommendation: string;
+  readonly path?: string;
 }
 
 const pluginIdPattern = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -75,7 +75,7 @@ export function normalizePluginFindings(
   pluginId: string,
   checkId: string,
   value: unknown
-): PluginFinding[] {
+): readonly PluginFinding[] {
   if (!isNonEmptyString(pluginId, PLUGIN_FINDING_LIMITS.maxPluginIdLength)
     || pluginId.length < 3
     || !pluginIdPattern.test(pluginId)) {
@@ -155,5 +155,6 @@ export function normalizePluginFindings(
     left.id < right.id ? -1 : left.id > right.id ? 1 : 0
   );
 
-  return findings;
+  // Freeze the outer collection and each host-created finding so callers cannot rewrite IDs.
+  return Object.freeze(findings.map((finding) => Object.freeze(finding)));
 }

@@ -133,7 +133,7 @@ jobs:
           const pluginDirectoryResult: PluginDirectoryResult = pluginContext.listDirectory();
           void pluginFileResult;
           void pluginDirectoryResult;
-          const pluginFindings: PluginFinding[] = normalizePluginFindings("org.example.consumer", "sample-check", []);
+          const pluginFindings: readonly PluginFinding[] = normalizePluginFindings("org.example.consumer", "sample-check", []);
           const maxPluginFindings: number = PLUGIN_FINDING_LIMITS.maxFindingsPerCheck;
           void pluginFindings;
           void maxPluginFindings;

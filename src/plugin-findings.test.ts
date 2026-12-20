@@ -47,6 +47,14 @@ describe("normalizePluginFindings", () => {
     expect(JSON.stringify(input)).toBe(copy);
   });
 
+  it("freezes exported limits and normalized findings at runtime", () => {
+    const result = normalizePluginFindings("org.example.plugin", "docs", [finding("readme-gap")]);
+
+    expect(Object.isFrozen(PLUGIN_FINDING_LIMITS)).toBe(true);
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(Object.isFrozen(result[0])).toBe(true);
+  });
+
   it("accepts an empty findings array", () => {
     expect(normalizePluginFindings("org.example.plugin", "docs", [])).toEqual([]);
   });
@@ -100,6 +108,24 @@ describe("normalizePluginFindings", () => {
         finding("path-check", { path })
       ])).toThrow("repository-relative POSIX path");
     }
+  });
+
+  it("matches the versioned JSON Schema bounds to the runtime limits", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const schema = JSON.parse(
+      readFileSync(join(process.cwd(), "spec", "plugin-finding.schema.json"), "utf8")
+    ) as {
+      maxItems: number;
+      items: { properties: Record<string, { maxLength?: number; pattern?: string }> };
+    };
+
+    expect(schema.maxItems).toBe(PLUGIN_FINDING_LIMITS.maxFindingsPerCheck);
+    expect(schema.items.properties.id?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxFindingIdLength);
+    expect(schema.items.properties.title?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxTitleLength);
+    expect(schema.items.properties.evidence?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxEvidenceLength);
+    expect(schema.items.properties.recommendation?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxRecommendationLength);
+    expect(schema.items.properties.path?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxPathLength);
   });
 
   it("enforces text and identifier length limits", () => {

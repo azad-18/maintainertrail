@@ -66,12 +66,10 @@ The core provides `createPluginRepositoryContext(target, options?)`, a read-only
 - Raw per-check output follows [`plugin-finding.schema.json`](plugin-finding.schema.json): an array of at most 100 objects with only `id`, `severity`, `title`, `evidence`, `recommendation`, and optional `path`.
 - Finding IDs, title, evidence, recommendation, and path are length-bounded. Severity must be `low`, `medium`, or `high`.
 - The host constructs each final ID as `plugin.<plugin-id>.<check-id>.<finding-id>`; plugins cannot supply or override the namespace.
-- Duplicate local finding IDs within one check are rejected.
-- Optional finding paths must be repository-relative POSIX paths without absolute paths, backslashes, empty segments, or traversal segments.
-- The host namespaces each plugin finding ID as `plugin.<plugin-id>.<check-id>.<finding-id>`.
-- Duplicate plugin IDs, check IDs within a plugin, and fully qualified finding IDs are rejected.
-- Plugin execution and findings are ordered deterministically by plugin ID, check ID, and finding ID.
-- Plugins must not depend on wall-clock time, randomness, network responses, environment-specific secrets, or mutation of the target repository.
+- Duplicate local finding IDs within one plugin check are rejected; normalized output is sorted by final ID.
+- Plugin result arrays and host-normalized finding objects are frozen at runtime to prevent callers from rewriting host-owned identities.
+- Optional finding paths must be repository-relative POSIX paths without absolute paths, drive prefixes, backslashes, NUL bytes, empty segments, or traversal segments.
+- Plugin execution must be deterministic and must not depend on wall-clock time, randomness, network responses, environment-specific secrets, or mutation of the target repository.
 - Plugin output is validated before it can enter an audit report.
 
 ## Loading and trust model

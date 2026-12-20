@@ -106,7 +106,7 @@ describe("public RELAY core API", () => {
       content: "# Project read-only fixture\n"
     });
     expect(listingResult.status).toBe("available");
-    const normalizedFindings: PluginFinding[] = normalizePluginFindings("org.example.test", "readme-check", [
+    const normalizedFindings: readonly PluginFinding[] = normalizePluginFindings("org.example.test", "readme-check", [
       {
         id: "readme-gap",
         severity: "medium",
