@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
 
 function makeReport(overrides: Partial<HandoffReportV1> = {}): HandoffReportV1 {
   return {
@@ -46,6 +46,19 @@ describe("renderHandoffMarkdown", () => {
     expect(markdown).toContain("CONTRIBUTING: missing");
     expect(markdown).toContain("This report inventories local repository paths");
     expect(markdown.endsWith("\n")).toBe(true);
+  });
+
+  it("distinguishes an unavailable ecosystem inventory from an empty one", () => {
+    const report: HandoffReport = {
+      ...makeReport(),
+      schemaVersion: "2.1",
+      gaps: [],
+      gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
+    };
+    const markdown = renderHandoffMarkdown(report);
+
+    expect(markdown).toContain("Inventory unavailable.");
+    expect(markdown).not.toContain("None detected");
   });
 
   it("renders ecosystem marker evidence in schema 2.1 reports", async () => {
