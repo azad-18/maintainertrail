@@ -138,8 +138,8 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
       && ecosystem.markers.every((marker) => typeof marker === "string"
         && marker.length > 0
         && !marker.includes("/")
-        && !marker.includes("\\\\")
-        && !marker.includes("\\0"))
+        && !marker.includes(String.fromCharCode(92))
+        && !marker.includes(String.fromCharCode(0)))
       && new Set(ecosystem.markers).size === ecosystem.markers.length
       && ecosystem.markers.every((marker, index) => index === 0
         || (ecosystem.markers[index - 1] as string) < marker)
