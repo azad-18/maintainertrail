@@ -167,14 +167,13 @@ The handoff report records names and paths rather than arbitrary command bodies 
 
 RELAY can statically validate an explicitly selected plugin package:
 
-\`\`\`sh
+~~~sh
 npm run dev -- plugin validate /path/to/plugin-package
-\`\`\`
+~~~
 
-The directory must contain \`relay-plugin.json\` and the declared entrypoint file. Validation checks manifest fields, strict SemVer syntax, RELAY version compatibility bounds, supported capabilities, unique check IDs, and package-relative paths. Manifest and entrypoint files must be regular files reached through non-symlink package paths. Manifest input is limited to 1 MiB.
+The directory must contain `relay-plugin.json` and the declared entrypoint file. Validation checks manifest fields, strict SemVer syntax, RELAY version compatibility bounds, supported capabilities, unique check IDs, and package-relative paths. Manifest and entrypoint files must be regular files reached through non-symlink package paths. Manifest input is limited to 1 MiB.
 
-This is a static preflight only. RELAY does **not** import or execute the plugin entrypoint, verify its named \`relayPlugin\` export, or claim the plugin is safe. The capability list is metadata, not a sandbox; a future runtime will execute trusted plugin code with the host process privileges. See the [plugin contract](spec/plugin-contract.md).
-
+This is a static preflight only. RELAY does **not** import or execute the plugin entrypoint, verify its named `relayPlugin` export, or claim the plugin is safe. The capability list is metadata, not a sandbox; a future runtime will execute trusted plugin code with the host process privileges. See the [plugin contract](spec/plugin-contract.md).
 ## Understanding the results
 
 Findings are signals for maintainer review, not automatic proof that a project is unhealthy or insecure. In particular:

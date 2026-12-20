@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -73,9 +73,23 @@ describe("public RELAY core API", () => {
       apiVersion: "1.0", description: "A typed public API fixture.", entrypoint: "dist/index.js",
       capabilities: ["repository.read"], checks: [{ id: "readme-check", description: "Checks README." }]
     });
-    const validated: ValidatedPluginPackage | undefined = undefined;
+    const pluginDirectory = join(directory, "plugin");
+    mkdirSync(join(pluginDirectory, "dist"), { recursive: true });
+    writeFileSync(join(pluginDirectory, "relay-plugin.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      id: "org.example.test",
+      name: "Test plugin",
+      version: "0.1.0",
+      apiVersion: "1.0",
+      description: "A typed public API fixture.",
+      entrypoint: "dist/index.js",
+      capabilities: ["repository.read"],
+      checks: [{ id: "readme-check", description: "Checks README." }]
+    }));
+    writeFileSync(join(pluginDirectory, "dist", "index.js"), "throw new Error('must not execute');\\n");
+    const validated: ValidatedPluginPackage = validatePluginPackage(pluginDirectory);
     expect(plugin.id).toBe("org.example.test");
-    expect(validated).toBeUndefined();
+    expect(validated.manifest.id).toBe(plugin.id);
   });
 
   it("throws a clear error for a missing target directory", () => {

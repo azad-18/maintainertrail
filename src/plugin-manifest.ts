@@ -5,6 +5,7 @@ import {
   lstatSync,
   openSync,
   readFileSync,
+  readSync,
   realpathSync
 } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -167,11 +168,14 @@ function validateRepositoryUri(value: unknown): string | undefined {
     fail("repository must be a non-empty absolute URI.");
   }
 
+  let parsed: URL;
   try {
-    const parsed = new URL(value);
-    if (!parsed.protocol) fail("repository must be an absolute URI.");
+    parsed = new URL(value);
   } catch {
-    fail("repository must be a valid absolute URI.");
+    fail("repository must be a valid absolute HTTP or HTTPS URI.");
+  }
+  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !parsed.hostname) {
+    fail("repository must be an absolute HTTP or HTTPS URI.");
   }
 
   return value;
@@ -210,7 +214,7 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
 
   const entrypointSegments = validateEntrypoint(value.entrypoint);
 
-  if (!Array.isArray(value.capabilities) || value.capabilities.length === 0) {
+  if (!Array.isArray(value.capabilities) || value.capabilities.length === 0 || value.capabilities.length > 2) {
     fail("capabilities must be a non-empty array.");
   }
   const capabilities: PluginCapability[] = [];
@@ -226,7 +230,7 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
     capabilities.push(capability as PluginCapability);
   }
 
-  if (!Array.isArray(value.checks) || value.checks.length === 0) {
+  if (!Array.isArray(value.checks) || value.checks.length === 0 || value.checks.length > 256) {
     fail("checks must be a non-empty array.");
   }
   const checks: RelayPluginCheckManifest[] = [];
@@ -280,7 +284,7 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
 
   let tags: string[] | undefined;
   if (value.tags !== undefined) {
-    if (!Array.isArray(value.tags)) fail("tags must be an array.");
+    if (!Array.isArray(value.tags) || value.tags.length > 64) fail("tags must be an array of at most 64 items.");
     const seenTags = new Set<string>();
     tags = [];
     for (const tag of value.tags) {
@@ -323,7 +327,22 @@ function readRegularFile(path: string, maximumBytes: number): string {
     if (stats.size > maximumBytes) {
       throw new Error("File exceeds the " + maximumBytes + " byte validation limit: " + path);
     }
-    return readFileSync(descriptor, "utf8");
+
+    // Bound the actual read too: a concurrent file growth must not bypass the size limit.
+    const chunks: Buffer[] = [];
+    const buffer = Buffer.allocUnsafe(64 * 1024);
+    let totalBytes = 0;
+    while (true) {
+      const remaining = maximumBytes - totalBytes + 1;
+      const bytesRead = readSync(descriptor, buffer, 0, Math.min(buffer.length, remaining), null);
+      if (bytesRead === 0) break;
+      totalBytes += bytesRead;
+      if (totalBytes > maximumBytes) {
+        throw new Error("File exceeds the " + maximumBytes + " byte validation limit: " + path);
+      }
+      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+    }
+    return Buffer.concat(chunks, totalBytes).toString("utf8");
   } finally {
     if (descriptor !== undefined) closeSync(descriptor);
   }

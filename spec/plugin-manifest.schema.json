@@ -61,7 +61,8 @@
           "repository.read",
           "report.findings"
         ]
-      }
+      },
+      "maxItems": 2
     },
     "checks": {
       "type": "array",
@@ -87,7 +88,8 @@
           }
         }
       },
-      "description": "Non-empty check list. Check IDs must be unique within a plugin; the host validator enforces uniqueness."
+      "description": "Non-empty check list. Check IDs must be unique within a plugin; the host validator enforces uniqueness.",
+      "maxItems": 256
     },
     "minRelayVersion": {
       "type": "string",
@@ -104,7 +106,10 @@
     },
     "repository": {
       "type": "string",
-      "format": "uri"
+      "format": "uri",
+      "maxLength": 2048,
+      "pattern": "^https?://",
+      "description": "Absolute HTTP or HTTPS repository URL; RELAY does not fetch this URI."
     },
     "tags": {
       "type": "array",
@@ -113,7 +118,8 @@
         "minLength": 1,
         "maxLength": 32
       },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "maxItems": 64
     }
   }
 }

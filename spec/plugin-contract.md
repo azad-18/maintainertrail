@@ -87,7 +87,7 @@ The host will provide repository access through a read-only context. Paths are r
 
 ## Implementation status
 
-The manifest preflight is implemented through `parsePluginManifest`, `validatePluginPackage`, and `relay plugin validate <directory>`. It validates the v1 manifest fields, strict SemVer syntax and host-version bounds, supported capabilities, unique check IDs, package-relative entrypoint syntax, and the existence of the entrypoint as a regular file. It rejects symlinked manifest files and symlinked entrypoint path components. Manifest input is limited to 1 MiB.
+The manifest preflight is implemented through `parsePluginManifest`, `validatePluginPackage`, and `relay plugin validate <directory>`. It validates the v1 manifest fields, strict SemVer syntax and host-version bounds, supported capabilities, unique check IDs, package-relative entrypoint syntax, and the existence of the entrypoint as a regular file. It rejects symlinked manifest files and symlinked entrypoint path components. Manifest input is limited to 1 MiB. Optional repository metadata accepts absolute HTTP and HTTPS URLs only; RELAY does not fetch them.
 
 The validator does not import plugin code, check the named `relayPlugin` export, or run plugin checks. It is not a sandbox. The runtime loader, read-only repository context, finding validation/namespacing, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
 

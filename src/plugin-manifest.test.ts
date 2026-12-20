@@ -122,6 +122,11 @@ describe("parsePluginManifest", () => {
     })).toThrow("must not be greater");
   });
 
+  it("rejects unsupported repository URI schemes", () => {
+    expect(() => parsePluginManifest({ ...sampleManifest(), repository: "javascript:alert(1)" }))
+      .toThrow("absolute HTTP or HTTPS URI");
+  });
+
   it("rejects invalid optional metadata and duplicate tags", () => {
     expect(() => parsePluginManifest({ ...sampleManifest(), license: "" })).toThrow("license must");
     expect(() => parsePluginManifest({ ...sampleManifest(), repository: "not-a-uri" })).toThrow("repository must");
@@ -157,7 +162,7 @@ describe("validatePluginPackage", () => {
     expect(() => validatePluginPackage(directory)).toThrow("entrypoint does not exist");
   });
 
-  it("rejects symlinked manifests and symlinked entrypoint path components", () => {
+  it.skipIf(process.platform === "win32")("rejects symlinked manifests and symlinked entrypoint path components", () => {
     const directory = makePluginPackage();
     const external = join(directory, "outside.js");
     writeFileSync(external, "export const relayPlugin = {};\n");
@@ -173,6 +178,15 @@ describe("validatePluginPackage", () => {
     rmSync(join(withSymlink, "dist"), { recursive: true });
     symlinkSync(externalDir, join(withSymlink, "dist"), "dir");
     expect(() => validatePluginPackage(withSymlink)).toThrow("regular files and non-symlink directories");
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a symlinked entrypoint file", () => {
+    const directory = makePluginPackage();
+    const external = join(directory, "external.js");
+    writeFileSync(external, "export const relayPlugin = {};\n");
+    rmSync(join(directory, "dist", "index.js"));
+    symlinkSync(external, join(directory, "dist", "index.js"));
+    expect(() => validatePluginPackage(directory)).toThrow("regular files and non-symlink directories");
   });
 
   it("rejects a plugin package directory that is missing or not a directory", () => {

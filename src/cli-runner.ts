@@ -175,7 +175,7 @@ export function runCli(args: string[], output: CliOutput = {
   }
 
   if (args[0] !== "audit") {
-    output.error('Error: expected the "audit" or "handoff" command.');
+    output.error('Error: expected the "audit", "handoff", or "plugin" command.');
     output.log(usage);
     output.log(handoffUsage);
     output.log(pluginUsage);
