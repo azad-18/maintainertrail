@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  realpathSync,
   symlinkSync,
   writeFileSync
 } from "node:fs";
@@ -47,7 +48,7 @@ describe("createHandoffPackage", () => {
       files: Array<{ path: string; sha256: string }>;
     };
 
-    expect(result.outputDirectory).toBe(output);
+    expect(result.outputDirectory).toBe(realpathSync(output));
     expect(result.files).toEqual(["handoff.json", "handoff.md", "manifest.json"]);
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
     expect(manifest.handoffReportSchemaVersion).toBe("2.0");

@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  realpathSync,
   symlinkSync,
   writeFileSync
 } from "node:fs";
@@ -153,7 +154,7 @@ describe("validatePluginPackage", () => {
     const directory = makePluginPackage();
     const result = validatePluginPackage(directory);
     expect(result.manifest.id).toBe("org.example.maintainer-checks");
-    expect(result.entrypointPath).toBe(join(directory, "dist", "index.js"));
+    expect(result.entrypointPath).toBe(realpathSync(join(directory, "dist", "index.js")));
   });
 
   it("rejects a missing manifest, malformed JSON, and an oversized manifest", () => {

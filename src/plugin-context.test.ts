@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  realpathSync,
   symlinkSync,
   writeFileSync
 } from "node:fs";
@@ -34,7 +35,7 @@ describe("createPluginRepositoryContext", () => {
     writeFileSync(join(root, ".github", "workflows", "a.yml"), "name: A\n");
 
     const context = createPluginRepositoryContext(root);
-    expect(context.target).toBe(root);
+    expect(context.target).toBe(realpathSync(root));
     expect(context.readFile("README.md")).toEqual({
       status: "present",
       path: "README.md",
@@ -105,7 +106,7 @@ describe("createPluginRepositoryContext", () => {
     symlinkSync(root, alias, "dir");
 
     const context = createPluginRepositoryContext(alias);
-    expect(context.target).toBe(root);
+    expect(context.target).toBe(realpathSync(root));
     expect(context.readFile("README.md")).toMatchObject({
       status: "present",
       content: "# Selected root\n"
