@@ -1,7 +1,8 @@
-import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
+import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 
 function isTargetDirectory(path: string): boolean {
   // The selected target itself may be a symlink; the caller explicitly chose it.
@@ -94,7 +95,7 @@ export function auditRepository(directory: string): AuditReport {
   ];
 
   for (const item of documentation) {
-    const inspection = inspectFile(join(root, item.file));
+    const inspection = inspectRootFile(root, item.file);
 
     if (inspection.status !== "file") {
       const title = inspection.status === "not-file"
@@ -149,7 +150,7 @@ export function auditRepository(directory: string): AuditReport {
       }
       if (parentInspection.status === "unreadable") {
         unreadableCodeOwnersPaths.push(location.label);
-        continue;
+        break;
       }
     }
 
@@ -160,6 +161,7 @@ export function auditRepository(directory: string): AuditReport {
     }
     if (inspection.status === "unreadable") {
       unreadableCodeOwnersPaths.push(location.label);
+      break;
     }
   }
 
@@ -241,8 +243,11 @@ export function auditRepository(directory: string): AuditReport {
     ".nvmrc",
     ".node-version"
   ];
-  const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file");
-  const packageInspection = inspectFile(packagePath);
+  const rootSearchable = canSearchDirectory(root);
+  const detectedNodeMarkers = rootSearchable
+    ? nodeProjectMarkers.filter((marker) => inspectRootFile(root, marker).status === "file")
+    : [];
+  const packageInspection = inspectRootFile(root, "package.json");
 
   if (packageInspection.status === "missing") {
     if (detectedNodeMarkers.length > 0) {
@@ -262,7 +267,7 @@ export function auditRepository(directory: string): AuditReport {
       evidence: "The root package.json path exists but is not a regular, non-symlink file.",
       recommendation: "Replace the package.json directory, symlink, or special file with a regular JSON file inside the repository."
     });
-  } else if (packageInspection.status === "unreadable") {
+  } else if (packageInspection.status === "unreadable" && rootSearchable) {
     findings.push({
       id: FINDING_IDS.nodePackageJsonUnreadable,
       severity: "high",
@@ -270,24 +275,21 @@ export function auditRepository(directory: string): AuditReport {
       evidence: packageInspection.error,
       recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
     });
-  } else {
-    let packageContent: string | undefined;
+  } else if (packageInspection.status === "file" && rootSearchable) {
+    const readResult = readRegularFileNoFollow(packagePath);
 
-    try {
-      packageContent = readFileSync(packagePath, "utf8");
-    } catch (error) {
+    if (readResult.status !== "present") {
+      const isNotFile = readResult.status === "not-file";
       findings.push({
-        id: FINDING_IDS.nodePackageJsonUnreadable,
+        id: isNotFile ? FINDING_IDS.nodePackageJsonNotFile : FINDING_IDS.nodePackageJsonUnreadable,
         severity: "high",
-        title: "package.json could not be read",
-        evidence: error instanceof Error ? error.message : "Unknown file read error.",
-        recommendation: "Check file permissions and ensure the audit process can read the root package.json."
+        title: isNotFile ? "package.json is not a regular file" : "package.json could not be read",
+        evidence: "The package.json path changed or became unreadable during no-follow file inspection.",
+        recommendation: "Ensure package.json is a readable regular file inside the repository."
       });
-    }
-
-    if (packageContent !== undefined) {
+    } else {
       try {
-        const parsed: unknown = JSON.parse(packageContent);
+        const parsed: unknown = JSON.parse(readResult.content);
         if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
           throw new Error("package.json must contain a JSON object");
         }
@@ -345,7 +347,7 @@ export function auditRepository(directory: string): AuditReport {
   if (workflowsInspection?.status === "directory") {
     try {
       hasWorkflowFile = readdirSync(workflowsPath, { withFileTypes: true })
-        .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+        .some((entry) => entry.isFile() && /^.+\.ya?ml$/i.test(entry.name));
     } catch (error) {
       workflowReadError = filesystemErrorMessage(error);
     }
