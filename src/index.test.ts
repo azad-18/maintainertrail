@@ -9,6 +9,8 @@ import {
   HANDOFF_REPORT_SCHEMA_VERSION,
   RELAY_VERSION,
   renderHandoffMarkdown,
+  createHandoffPackage,
+  HANDOFF_PACKAGE_SCHEMA_VERSION,
   REPORT_SCHEMA_VERSION
 } from "./index.js";
 import type { AuditReport, FindingId, FindingSeverity, HandoffReport } from "./index.js";
@@ -32,6 +34,8 @@ describe("public RELAY core API", () => {
     expect(typeof auditRepository).toBe("function");
     expect(typeof buildHandoffReport).toBe("function");
     expect(typeof renderHandoffMarkdown).toBe("function");
+    expect(typeof createHandoffPackage).toBe("function");
+    expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
     expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("1.0");
     expect(RELAY_VERSION).toBe("0.1.0");

@@ -53,6 +53,9 @@ npm run dev -- handoff /path/to/your-project
 
 # Print the same inventory as JSON
 npm run dev -- handoff /path/to/your-project --json
+
+# Create a new portable report package directory (must not already exist)
+npm run dev -- handoff /path/to/your-project --output ./handoff-package
 ```
 
 Display command usage with:
@@ -138,6 +141,8 @@ The library exposes `buildHandoffReport` as a first step toward maintainer hando
 - The detected CODEOWNERS path, using GitHub's supported location priority.
 - Root documentation file statuses and a recognized root license filename.
 
+Use `--output <directory>` to create a new package directory containing `handoff.md`, `handoff.json`, and a SHA-256 `manifest.json`. The destination must not exist and must be outside the inspected repository; RELAY refuses to overwrite existing data. The absolute target path in the report can reveal local directory information, so review it before sharing.
+
 The handoff report records names and paths rather than arbitrary command bodies or workflow contents. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
 
 ## Understanding the results
@@ -151,7 +156,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
 - RELAY does not follow symlinks for root documentation files, Node.js marker files, package metadata, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
 - CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
-- The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, verify owner permissions, or generate an archive handoff package.
+- The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, or verify owner permissions. The output package is a directory containing reports and a checksum manifest, not a compressed archive.
 
 ## Development
 

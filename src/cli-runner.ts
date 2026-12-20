@@ -1,5 +1,6 @@
 import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
+import { createHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import { RELAY_VERSION } from "./version.js";
 import type { FindingSeverity } from "./types.js";
@@ -10,7 +11,7 @@ interface CliOutput {
 }
 
 const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
-const handoffUsage = "Usage: relay handoff <directory> [--json]";
+const handoffUsage = "Usage: relay handoff <directory> [--json] | [--output <directory>]";
 const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
@@ -23,25 +24,48 @@ function printHelp(output: CliOutput): void {
   output.log(handoffUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
+  output.log("Use --output <directory> to create a new handoff package directory.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
   output.log("Use --version to print the installed RELAY version.");
 }
 
 function runHandoff(directory: string, args: string[], output: CliOutput): number {
   let json = false;
+  let outputDirectory: string | undefined;
 
-  for (const option of args) {
-    if (option === "--json" && !json) {
+  for (let index = 0; index < args.length; index += 1) {
+    const option = args[index];
+
+    if (option === "--json" && !json && outputDirectory === undefined) {
       json = true;
       continue;
     }
 
-    output.error("Error: handoff accepts only one optional --json flag.");
+    if (option === "--output" && outputDirectory === undefined && !json) {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) {
+        output.error("Error: --output requires a directory path.");
+        output.log(handoffUsage);
+        return 1;
+      }
+      outputDirectory = value;
+      index += 1;
+      continue;
+    }
+
+    output.error("Error: handoff accepts either --json or one --output <directory> option.");
     output.log(handoffUsage);
     return 1;
   }
 
   try {
+    if (outputDirectory !== undefined) {
+      const result = createHandoffPackage(directory, outputDirectory);
+      output.log("Handoff package created: " + result.outputDirectory);
+      output.log("Files: " + result.files.join(", "));
+      return 0;
+    }
+
     const report = buildHandoffReport(directory);
     output.log(json ? JSON.stringify(report, null, 2) : renderHandoffMarkdown(report));
     return 0;

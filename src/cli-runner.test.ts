@@ -52,7 +52,7 @@ describe("runCli", () => {
 
       expect(runCli(args, io.output)).toBe(0);
       expect(io.logs[0]).toContain("Usage:");
-      expect(io.logs.join("\n")).toContain("relay handoff <directory> [--json]");
+      expect(io.logs.join("\n")).toContain("relay handoff <directory>");
       expect(io.errors).toHaveLength(0);
     }
   });
@@ -183,6 +183,45 @@ describe("runCli", () => {
 
     expect(runCli(["handoff", directory, "--fail-on", "high"], failOn.output)).toBe(1);
     expect(failOn.errors[0]).toContain("only one optional --json");
+  });
+
+
+  it("creates a handoff package with --output", () => {
+    const parent = makeRepository();
+    const target = join(parent, "target");
+    const outputDirectory = join(parent, "handoff-package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Example\n");
+    const io = makeOutput();
+
+    expect(runCli(["handoff", target, "--output", outputDirectory], io.output)).toBe(0);
+    expect(io.logs.join("\n")).toContain("Handoff package created:");
+    expect(readFileSync(join(outputDirectory, "handoff.md"), "utf8")).toContain("README: present");
+    expect(JSON.parse(readFileSync(join(outputDirectory, "handoff.json"), "utf8")).schemaVersion).toBe("1.0");
+    expect(JSON.parse(readFileSync(join(outputDirectory, "manifest.json"), "utf8")).files).toHaveLength(2);
+    expect(io.errors).toHaveLength(0);
+  });
+
+  it("rejects invalid output option combinations and paths", () => {
+    const parent = makeRepository();
+    const target = join(parent, "target");
+    mkdirSync(target);
+    const missingValue = makeOutput();
+    const duplicate = makeOutput();
+    const mixed = makeOutput();
+    const inside = makeOutput();
+
+    expect(runCli(["handoff", target, "--output"], missingValue.output)).toBe(1);
+    expect(missingValue.errors[0]).toContain("--output requires");
+
+    expect(runCli(["handoff", target, "--output", join(parent, "one"), "--output", join(parent, "two")], duplicate.output)).toBe(1);
+    expect(duplicate.errors[0]).toContain("either --json or one --output");
+
+    expect(runCli(["handoff", target, "--json", "--output", join(parent, "mixed")], mixed.output)).toBe(1);
+    expect(mixed.errors[0]).toContain("either --json or one --output");
+
+    expect(runCli(["handoff", target, "--output", join(target, "inside")], inside.output)).toBe(1);
+    expect(inside.errors[0]).toContain("outside the target repository");
   });
 
   it("returns a nonzero exit code when a handoff target directory is invalid", () => {
