@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
+import { dragLeaveExitedDropZone } from "./drag-state";
 import { readRelayFile, type AuditReportView, type HandoffReportView, type RelayDocument, type Severity } from "./report";
 
 type Filter = "all" | Severity;
@@ -131,7 +132,11 @@ export default function App() {
         <span className="whitespace-nowrap text-xs text-slate-500">● Audit v1.0 · Handoff v2.0</span>
       </div>
       <input ref={inputRef} type="file" accept="application/json,.json" className="hidden" aria-label="Choose a RELAY JSON report" onChange={(event) => void openFile(event.target.files?.[0])} />
-      {!report ? <div onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} className={"flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center transition " + (dragging ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-white")}>
+      {!report ? <div onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => {
+          if (dragLeaveExitedDropZone(event.currentTarget, event.relatedTarget)) {
+            setDragging(false);
+          }
+        }} className={"flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center transition " + (dragging ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-white")}>
         <span className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-3xl text-blue-800">↥</span><p className="text-[10px] font-extrabold tracking-[.18em] text-slate-400">LOCAL REPORT VIEWER</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Bring your repository signals into view.</h2><p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">Open a RELAY audit report or maintainer handoff JSON file. Your file stays in this browser session.</p><button type="button" onClick={() => inputRef.current?.click()} className="mt-6 rounded-lg bg-blue-900 px-5 py-3 text-xs font-bold text-white shadow-sm hover:bg-blue-800">Choose JSON report</button><span className="mt-4 text-[11px] text-slate-400">or drop a .json file here · up to 2 MB</span>
       </div> : <>
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-[9px] font-black text-blue-800">JSON</span><div className="min-w-0"><strong className="block break-all text-sm text-slate-800">{fileName}</strong><span className="text-xs text-slate-400">{report.kind === "audit" ? "Audit report" : "Maintainer handoff report"} · schema {report.schemaVersion}</span></div><div className="min-w-0 sm:ml-auto sm:max-w-[42%] sm:text-right"><span className="block text-[9px] font-bold tracking-widest text-slate-400">INSPECTED TARGET</span><strong title={report.target} className="block truncate text-xs font-medium text-slate-500">{report.target}</strong></div></div>
