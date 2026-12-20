@@ -57,8 +57,8 @@ const ecosystemRootSuffixes: Partial<Record<HandoffEcosystemId, readonly string[
   ruby: [".gemspec"]
 };
 
-function inspectEcosystems(root: string, rootSearchable: boolean): HandoffEcosystem[] {
-  if (!rootSearchable) return [];
+function inspectEcosystems(root: string, rootSearchable: boolean): HandoffEcosystem[] | undefined {
+  if (!rootSearchable) return undefined;
 
   let regularRootFiles: string[];
   try {
@@ -67,7 +67,7 @@ function inspectEcosystems(root: string, rootSearchable: boolean): HandoffEcosys
       .map((entry) => entry.name)
       .sort();
   } catch {
-    return [];
+    return undefined;
   }
 
   const ecosystems: HandoffEcosystem[] = [];
@@ -309,7 +309,7 @@ export function buildHandoffReport(directory: string): HandoffReport {
     target: root,
     project: {
       ecosystem,
-      ecosystems,
+      ...(ecosystems === undefined ? {} : { ecosystems }),
       packageJson: packageInspection.status,
       scripts: packageInspection.scripts
     },
