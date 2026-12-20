@@ -118,7 +118,7 @@ jobs:
           fail-on: high
 ```
 
-The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns `steps.relay.outputs.report-path`, an absolute path to the JSON report under the runner's temporary directory. Use that output in a later step to publish or upload the report.
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns two outputs: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
 
 The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 
