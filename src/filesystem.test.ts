@@ -76,6 +76,15 @@ describe("filesystem safety helpers", () => {
     });
   });
 
+  it("enforces explicit byte limits for safe file reads", () => {
+    const directory = makeDirectory();
+    const path = join(directory, "large.json");
+    writeFileSync(path, "12345");
+
+    expect(readRegularFileNoFollowBuffer(path, 4)).toEqual({ status: "too-large" });
+    expect(readRegularFileNoFollow(path, 4)).toEqual({ status: "unreadable" });
+  });
+
   it.skipIf(process.platform === "win32")("rejects a FIFO without opening or blocking on it", () => {
     const directory = makeDirectory();
     const fifo = join(directory, "handoff.json");
