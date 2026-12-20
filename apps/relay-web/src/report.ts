@@ -85,6 +85,10 @@ function parseAuditReport(value: Record<string, unknown>): AuditReportView {
     };
   });
 
+  if (new Set(findings.map((finding) => finding.id)).size !== findings.length) {
+    throw new Error("Audit report contains duplicate finding IDs.");
+  }
+
   const counts = {
     total: findings.length,
     high: findings.filter((item) => item.severity === "high").length,
@@ -173,6 +177,10 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
           recommendation: gap.recommendation
         };
       });
+      if (new Set(parsedGaps.map((gap) => gap.id)).size !== parsedGaps.length) {
+        throw new Error("Handoff report contains duplicate gap IDs.");
+      }
+
       const counts = {
         total: parsedGaps.length,
         high: parsedGaps.filter((gap) => gap.severity === "high").length,
