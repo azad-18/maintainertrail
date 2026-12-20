@@ -15,7 +15,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "2.0",
+      "const": "2.1",
       "description": "Handoff report contract version 2.0. Includes audit-derived continuity gaps."
     },
     "target": {
@@ -64,6 +64,43 @@
             ]
           },
           "description": "Recognized non-empty script names only. Script command bodies are deliberately excluded."
+        },
+        "ecosystems": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Optional schema 2.1 inventory of recognized root-level project ecosystems. Entries and marker paths are sorted deterministically.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "markers"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "dotnet",
+                  "go",
+                  "java",
+                  "nodejs",
+                  "php",
+                  "python",
+                  "ruby",
+                  "rust"
+                ]
+              },
+              "markers": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
         }
       }
     },
