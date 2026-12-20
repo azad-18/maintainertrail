@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import {
   lstatSync,
   mkdirSync,
@@ -159,6 +160,17 @@ describe("verifyHandoffPackage", () => {
     const { output } = createPackage();
     writeFileSync(join(output, "extra.txt"), "unexpected");
     expect(() => verifyHandoffPackage(output)).toThrow("must contain exactly");
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a FIFO package entry without blocking", () => {
+    const { output } = createPackage();
+    const markdownPath = join(output, "handoff.md");
+    rmSync(markdownPath);
+    execFileSync("mkfifo", [markdownPath]);
+
+    expect(() => verifyHandoffPackage(output)).toThrow(
+      "Handoff package entry is not a regular file: handoff.md"
+    );
   });
 
   it("rejects symlinked package entries", () => {
