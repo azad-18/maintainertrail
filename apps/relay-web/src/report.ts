@@ -201,7 +201,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     value.schemaVersion === "2.0" || value.schemaVersion === "2.1"
     ? (() => {
       if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
-        throw new Error("Handoff report schema 2.0 requires gaps and gapSummary.");
+        throw new Error("Handoff report schema 2.0 or 2.1 requires gaps and gapSummary.");
       }
       const parsedGaps = value.gaps.map((gap, index) => {
         if (!isRecord(gap)
@@ -240,7 +240,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     })()
     : undefined;
 
-  const gapSummary = value.schemaVersion === "2.0" && isRecord(value.gapSummary)
+  const gapSummary = (value.schemaVersion === "2.0" || value.schemaVersion === "2.1") && isRecord(value.gapSummary)
     ? {
       total: value.gapSummary.total as number,
       high: value.gapSummary.high as number,
