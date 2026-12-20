@@ -181,6 +181,23 @@ describe("verifyHandoffPackage", () => {
     expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
     expect(() => verifyHandoffPackage(join(output, "missing"))).toThrow();
   });
+  it("rejects duplicate manifest paths even when their checksums differ", () => {
+    const { output } = createPackage();
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      schemaVersion: string;
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files = [
+      { path: "handoff.json", sha256: "a".repeat(64) },
+      { path: "handoff.json", sha256: "b".repeat(64) }
+    ];
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+
+    expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
+  });
+
 });
 
 
