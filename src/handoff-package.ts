@@ -97,7 +97,7 @@ function isHandoffEcosystem(
   const markers: unknown[] = value.markers;
   return markers.length > 0
     && markers.every((marker) => typeof marker === "string"
-      && marker.length > 0
+      && marker.trim().length > 0
       && !marker.includes("/")
       && !marker.includes(String.fromCharCode(92))
       && !marker.includes(String.fromCharCode(0)))
