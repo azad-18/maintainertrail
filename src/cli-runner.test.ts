@@ -409,5 +409,43 @@ describe("runCli", () => {
     expect(runCli(["audit", missingDirectory], io.output)).toBe(1);
     expect(io.errors[0]).toContain("Target directory does not exist");
   });
+  it("recognizes help flags after a target directory", () => {
+    const directory = makeRepository();
+    for (const args of [["audit", directory, "--help"], ["handoff", directory, "--help"]]) {
+      const io = makeOutput();
+      expect(runCli(args, io.output)).toBe(0);
+      expect(io.logs[0]).toContain("Usage:");
+      expect(io.errors).toHaveLength(0);
+    }
+  });
+
+  it("rejects single-dash options instead of treating them as directories", () => {
+    const audit = makeOutput();
+    expect(runCli(["audit", "-V"], audit.output)).toBe(2);
+    expect(audit.errors[0]).toContain("expected --json");
+
+    const handoff = makeOutput();
+    expect(runCli(["handoff", makeRepository(), "--output", "-h"], handoff.output)).toBe(2);
+    expect(handoff.errors[0]).toContain("--output requires");
+  });
+
+  it("supports the POSIX end-of-options delimiter for directory names beginning with a dash", () => {
+    const parent = makeRepository();
+    const target = join(parent, "-repository");
+    mkdirSync(target);
+    const previousDirectory = process.cwd();
+    const io = makeOutput();
+
+    try {
+      process.chdir(parent);
+      expect(runCli(["audit", "--", "-repository"], io.output)).toBe(0);
+      expect(io.errors).toHaveLength(0);
+      expect(io.logs.join("\\n")).toContain("RELAY audit:");
+    } finally {
+      process.chdir(previousDirectory);
+    }
+  });
+
+
 });
 
