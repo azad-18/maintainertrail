@@ -193,7 +193,7 @@ describe("verifyHandoffPackage", () => {
       { path: "handoff.json", sha256: "a".repeat(64) },
       { path: "handoff.json", sha256: "b".repeat(64) }
     ];
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
 
     expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
   });
