@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Bound repository `package.json` inspection to 1 MiB and handoff package verification entries to 50 MiB, using chunked reads that also enforce limits if a file grows after inspection.
+
 - Harden plugin repository-context reads, plugin manifest reads, and plugin entrypoint validation against FIFO blocking and file substitution by using non-blocking opens and opened-file identity checks; add FIFO regression tests.
 
 - Reject duplicate finding IDs in audit reports and duplicate gap IDs in handoff reports loaded by the web viewer, matching the report contract and avoiding ambiguous UI entries.
