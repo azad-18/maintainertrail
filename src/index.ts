@@ -25,3 +25,28 @@ export type {
   HandoffScriptName
 } from "./handoff-types.js";
 export { RELAY_VERSION } from "./version.js";
+
+export { runPlugins } from "./plugins.js";
+export {
+  RELAY_PLUGIN_API_VERSION,
+  RELAY_PLUGIN_MANIFEST_SCHEMA_VERSION,
+  RelayPluginCheckManifestSchema,
+  RelayPluginFindingSchema,
+  RelayPluginManifestSchema
+} from "./plugin-schemas.js";
+export type {
+  RelayPluginCheckManifest,
+  RelayPluginManifest
+} from "./plugin-schemas.js";
+export type {
+  PluginDirectoryEntry,
+  PluginDirectoryResult,
+  PluginExecutionError,
+  PluginFileResult,
+  PluginFinding,
+  PluginRunReport,
+  RelayPlugin,
+  RelayPluginCheck,
+  RelayPluginContext,
+  RelayPluginFinding
+} from "./plugin-types.js";

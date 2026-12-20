@@ -169,8 +169,11 @@ function validatePlugin(plugin: RelayPlugin): ReturnType<typeof RelayPluginManif
     throw new Error("Invalid RELAY plugin manifest.");
   }
   assertCompatible(parsed.data);
+  if (safeSegments(parsed.data.entrypoint, false) === null) {
+    throw new Error("Invalid RELAY plugin manifest.");
+  }
 
-  if (!plugin || !Array.isArray(plugin.checks)) {
+  if (!Array.isArray(plugin.checks)) {
     throw new Error("Plugin checks must be an array.");
   }
   const declared = new Set(parsed.data.checks.map((check) => check.id));
