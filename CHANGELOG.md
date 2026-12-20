@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Upgrade generated handoff reports to schema 1.1 with audit-derived continuity gaps and severity summaries; preserve schema 1.0 reading, Markdown rendering, and package verification.
 - Add a React and Tailwind static report viewer for audit and handoff JSON, with local file loading, strict schema checks, severity filtering, search, mobile layouts, and no server-side upload or persistence; add isolated web dependency locking and CI type-check/build/audit.
 - Extend the composite GitHub Action to emit a verified handoff package directory alongside the audit JSON report, expose `handoff-package-path`, and smoke-test the package with the built CLI.
 - Add `relay handoff verify <package-directory>` and a public verification API to validate package structure, manifest schema, SHA-256 checksums, report shape, and Markdown/JSON consistency; reject symlinked entries and unexpected files.

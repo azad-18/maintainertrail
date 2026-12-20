@@ -106,7 +106,7 @@ npm ci
 npm run dev
 ```
 
-Open the forwarded Vite port in Codespaces. The viewer accepts version 1.0 audit and handoff JSON reports up to 2 MB. It validates the report structure and summary counts before rendering findings, evidence, recommendations, workflow inventory, ownership status, and documentation coverage. React renders untrusted report strings as text; the application does not inject report content as HTML.
+Open the forwarded Vite port in Codespaces. The viewer accepts audit report schema 1.0 and handoff report schemas 1.0 and 1.1, up to 2 MB. It validates report structure, audit/gap summary counts, and finding fields before rendering evidence, recommendations, workflow inventory, ownership status, documentation coverage, and continuity gaps. React renders untrusted report strings as text; the application does not inject report content as HTML.
 
 The viewer does not verify handoff package checksums. Run `relay handoff verify <package-directory>` in the CLI before distributing a handoff package. Reports contain absolute local paths; review them before sharing.
 
@@ -151,16 +151,17 @@ Every finding includes an identifier, severity, title, evidence, and recommendat
 
 ## Handoff discovery API (initial)
 
-The library exposes `buildHandoffReport` as a first step toward maintainer handoff reports. It returns a separate, versioned inventory of:
+The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 1.1 includes the repository inventory plus the audit engine's evidence-backed continuity gaps and severity summary. Schema 1.0 reports remain readable and verifiable for compatibility. The report includes:
 
 - Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
 - Direct workflow filenames under `.github/workflows`.
 - The detected CODEOWNERS path, using GitHub's supported location priority.
 - Root documentation file statuses and a recognized root license filename.
+- Audit-derived continuity gaps with stable finding IDs, severity, evidence, recommendations, and summary counts.
 
 Use `--output <directory>` to create a new package directory containing `handoff.md`, `handoff.json`, and a SHA-256 `manifest.json`. The destination must not exist and must be outside the inspected repository; RELAY refuses to overwrite existing data. The absolute target path in the report can reveal local directory information, so review it before sharing.
 
-The handoff report records names and paths rather than arbitrary command bodies or workflow contents. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
 
 ## Understanding the results
 
@@ -217,9 +218,10 @@ console.log(REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION);
 console.log(FINDING_IDS.docsReadme);
 console.log(audit.summary);
 console.log(handoff.project.scripts, handoff.operations.workflows);
+console.log(handoff.gapSummary, handoff.gaps);
 ```
 
-The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport` and its supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport`, `HandoffReportV1`, `HandoffReportCompatible`, `HandoffGap`, `HandoffGapSummary` and supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
 
 Run the CLI directly from TypeScript during development:
 
