@@ -219,7 +219,7 @@ describe("RELAY handoff report contract", () => {
       $schema?: string;
       type?: string;
       required?: string[];
-      properties?: Record<string, { const?: unknown; required?: string[]; properties?: Record<string, { enum?: string[]; required?: string[]; items?: { required?: string[] } }> }>;
+      properties?: Record<string, { const?: unknown; required?: string[]; items?: { required?: string[] }; properties?: Record<string, { enum?: string[]; required?: string[] }> }>;
     };
 
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
@@ -235,7 +235,7 @@ describe("RELAY handoff report contract", () => {
       "gapSummary"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
-    expect(schema.properties?.gaps?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
+    expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
     expect(schema.properties?.gapSummary?.required).toEqual(["total", "high", "medium", "low"]);
     expect(schema.properties?.project?.required).toEqual(["ecosystem", "packageJson", "scripts"]);
     expect(schema.properties?.operations?.required).toEqual(["workflowsDirectory", "workflows"]);
