@@ -16,6 +16,7 @@ export const FINDING_IDS = {
   nodeScriptsMissing: "node.scripts",
   nodeTestScriptMissing: "node.script.test",
   nodeBuildScriptMissing: "node.script.build",
+  pythonTestsNotDetected: "python.tests-not-detected",
   githubActionsMissing: "github.actions-missing"
 } as const;
 
