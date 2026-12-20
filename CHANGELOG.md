@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Fix eight independently reproduced repository audit regressions: add shared no-follow/non-blocking package reads, correct inaccessible-root ecosystem inference, preserve CODEOWNERS precedence, strip JSON BOMs, make root documentation casing deterministic, reject empty workflow filename stems, separate CLI threshold exit code `1` from usage/runtime code `2`, guard Action report outputs against empty or invalid JSON, and require one of each handoff manifest path. Add focused regression tests for these boundaries.
 - Fix web report viewer drag-and-drop state so moving over nested drop-zone content does not clear the active drag state; add inside/outside transition tests.
 - Pin third-party GitHub Actions used by RELAY workflows and the composite Action to the exact commit SHAs resolved by successful CI; retain release comments and document Dependabot-based updates.
 - Reject plugin repository metadata URLs containing embedded username/password userinfo to prevent credentials being propagated as manifest metadata; align runtime validation, tests, and JSON Schema.
