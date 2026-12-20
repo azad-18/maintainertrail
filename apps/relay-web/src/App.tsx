@@ -62,7 +62,15 @@ function HandoffView({ report }: { report: HandoffReportView }) {
   return <div className="grid gap-4 md:grid-cols-2">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Project profile</p><h2 className="mt-1 text-xl font-bold text-slate-900">Repository overview</h2>
-      <div className="mt-4 flex items-center justify-between border-b border-slate-100 py-3 text-sm"><span className="text-slate-500">Ecosystem</span><Pill value={report.project.ecosystem} /></div>
+      <div className="mt-4 flex items-center justify-between border-b border-slate-100 py-3 text-sm"><span className="text-slate-500">Legacy Node.js signal</span><Pill value={report.project.ecosystem} /></div>
+      <div className="border-b border-slate-100 py-3">
+        <h3 className="mb-2 text-xs font-bold text-slate-600">Detected ecosystems</h3>
+        {report.project.ecosystems === undefined
+          ? <span className="text-xs text-slate-400">Not included in this report version.</span>
+          : report.project.ecosystems.length > 0
+            ? <div className="space-y-2">{report.project.ecosystems.map((ecosystem) => <div key={ecosystem.id} className="rounded-lg bg-slate-50 p-2"><div className="text-xs font-semibold capitalize text-slate-700">{ecosystem.id}</div><p className="mt-1 break-all text-[11px] text-slate-500">{ecosystem.markers.join(", ")}</p></div>)}</div>
+            : <span className="text-xs text-slate-400">No supported root markers detected.</span>}
+      </div>
       <div className="flex items-center justify-between border-b border-slate-100 py-3 text-sm"><span className="text-slate-500">package.json</span><Pill value={report.project.packageJson} /></div>
       <div className="flex items-center justify-between py-3 text-sm"><span className="text-slate-500">CODEOWNERS</span><Pill value={report.maintainers.codeownersStatus} /></div>
       <p className="break-all text-xs text-slate-400">{report.maintainers.codeownersPath ?? "No supported CODEOWNERS file detected"}</p>
@@ -129,7 +137,7 @@ export default function App() {
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div><p className="mb-2 text-[10px] font-extrabold tracking-[.2em] text-blue-700">MAINTAINER INTELLIGENCE</p><h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{report ? "Repository report" : "Understand what keeps a project maintainable."}</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">{report ? "A structured view of the evidence RELAY collected from this repository." : "Review audit findings and handoff readiness without sending repository data to a server."}</p></div>
-        <span className="whitespace-nowrap text-xs text-slate-500">● Audit v1.0 · Handoff v2.0</span>
+        <span className="whitespace-nowrap text-xs text-slate-500">● Audit v1.0 · Handoff v2.1</span>
       </div>
       <input ref={inputRef} type="file" accept="application/json,.json" className="hidden" aria-label="Choose a RELAY JSON report" onChange={(event) => void openFile(event.target.files?.[0])} />
       {!report ? <div onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => {
