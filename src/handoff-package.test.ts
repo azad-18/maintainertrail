@@ -162,7 +162,6 @@ describe("verifyHandoffPackage", () => {
     expect(() => verifyHandoffPackage(output)).toThrow("must contain exactly");
   });
 
-
   it.skipIf(process.platform === "win32")("rejects a FIFO package entry without blocking", () => {
     const { output } = createPackage();
     const markdownPath = join(output, "handoff.md");
