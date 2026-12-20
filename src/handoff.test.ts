@@ -219,7 +219,7 @@ describe("RELAY handoff report contract", () => {
       $schema?: string;
       type?: string;
       required?: string[];
-      properties?: Record<string, { const?: unknown; required?: string[]; properties?: Record<string, { enum?: string[] }> }>;
+      properties?: Record<string, { const?: unknown; required?: string[]; properties?: Record<string, { enum?: string[]; required?: string[]; items?: { required?: string[] } }> }>;
     };
 
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
