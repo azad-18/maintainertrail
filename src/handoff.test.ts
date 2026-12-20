@@ -257,6 +257,8 @@ describe("RELAY handoff report contract", () => {
       expect(roundTripped).toEqual(report);
       expect(Object.keys(roundTripped).sort()).toEqual([
         "continuity",
+        "gapSummary",
+        "gaps",
         "maintainers",
         "operations",
         "project",
