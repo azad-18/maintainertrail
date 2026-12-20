@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parsePluginManifest } from "./plugin-manifest.js";
 
 const manifestSchemaPath = join(process.cwd(), "spec", "plugin-manifest.schema.json");
 const examplePath = join(process.cwd(), "spec", "examples", "relay-plugin.json");
@@ -43,6 +44,7 @@ describe("RELAY plugin manifest specification", () => {
     expect(manifest.entrypoint).not.toContain("..");
     expect(manifest.capabilities).toContain("repository.read");
     expect(manifest.checks.length).toBeGreaterThan(0);
+    expect(parsePluginManifest(manifest).id).toBe(manifest.id);
     expect(manifest.checks.every((check) => /^[a-z][a-z0-9-]*$/.test(check.id))).toBe(true);
   });
 });
