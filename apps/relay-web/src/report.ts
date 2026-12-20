@@ -69,7 +69,7 @@ function parseAuditReport(value: Record<string, unknown>): AuditReportView {
     if (!isRecord(item)
       || !isNonEmptyString(item.id)
       || !isSeverity(item.severity)
-      || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(item.id)
+      || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(item.id)
       || !isNonEmptyString(item.title)
       || !isNonEmptyString(item.evidence)
       || !isNonEmptyString(item.recommendation)) {
@@ -162,7 +162,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
       const parsedGaps = value.gaps.map((gap, index) => {
         if (!isRecord(gap)
           || !isNonEmptyString(gap.id)
-          || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(gap.id)
+          || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(gap.id)
           || !isSeverity(gap.severity)
           || !isNonEmptyString(gap.title)
           || !isNonEmptyString(gap.evidence)
