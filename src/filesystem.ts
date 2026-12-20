@@ -5,7 +5,7 @@ import {
   fstatSync,
   lstatSync,
   openSync,
-  readFileSync,
+  readSync,
   readdirSync
 } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +19,9 @@ export type RootFileInspection =
 export type RegularFileReadResult =
   | { status: "present"; content: string }
   | { status: "missing" | "not-file" | "unreadable" };
+
+export const MAX_METADATA_FILE_BYTES = 1024 * 1024;
+export const MAX_VERIFIED_PACKAGE_ENTRY_BYTES = 50 * 1024 * 1024;
 
 function errorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error
@@ -98,7 +101,7 @@ export function inspectRootFile(root: string, expectedName: string): RootFileIns
 /** Result of reading a regular file without following a substituted symlink. */
 export type RegularFileBufferReadResult =
   | { status: "present"; content: Buffer }
-  | { status: "missing" | "not-file" | "unreadable" };
+  | { status: "missing" | "not-file" | "unreadable" | "too-large" };
 
 /**
  * Reads bytes from the same regular file inspected before opening it.
@@ -106,7 +109,14 @@ export type RegularFileBufferReadResult =
  * a raced FIFO from stalling the process; device/inode comparison detects a
  * path replacement before any bytes are read.
  */
-export function readRegularFileNoFollowBuffer(path: string): RegularFileBufferReadResult {
+export function readRegularFileNoFollowBuffer(
+  path: string,
+  maximumBytes = MAX_VERIFIED_PACKAGE_ENTRY_BYTES
+): RegularFileBufferReadResult {
+  if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1) {
+    return { status: "unreadable" };
+  }
+
   let initialStat;
 
   try {
@@ -133,10 +143,35 @@ export function readRegularFileNoFollowBuffer(path: string): RegularFileBufferRe
       || openedStat.ino !== initialStat.ino) {
       return { status: "not-file" };
     }
+    if (openedStat.size > maximumBytes) {
+      return { status: "too-large" };
+    }
+
+    // Bound the actual read as well: a file that grows after fstat cannot bypass the limit.
+    const chunks: Buffer[] = [];
+    const buffer = Buffer.allocUnsafe(64 * 1024);
+    let totalBytes = 0;
+    while (true) {
+      const remaining = maximumBytes - totalBytes + 1;
+      const bytesRead = readSync(
+        descriptor,
+        buffer,
+        0,
+        Math.min(buffer.length, remaining),
+        null
+      );
+      if (bytesRead === 0) break;
+
+      totalBytes += bytesRead;
+      if (totalBytes > maximumBytes) {
+        return { status: "too-large" };
+      }
+      chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+    }
 
     return {
       status: "present",
-      content: readFileSync(descriptor)
+      content: Buffer.concat(chunks, totalBytes)
     };
   } catch (error) {
     return { status: statusForFilesystemError(error) };
@@ -148,9 +183,15 @@ export function readRegularFileNoFollowBuffer(path: string): RegularFileBufferRe
 }
 
 /** UTF-8 convenience wrapper for metadata files such as package.json. */
-export function readRegularFileNoFollow(path: string): RegularFileReadResult {
-  const result = readRegularFileNoFollowBuffer(path);
-  return result.status === "present"
-    ? { status: "present", content: result.content.toString("utf8") }
+export function readRegularFileNoFollow(
+  path: string,
+  maximumBytes = MAX_METADATA_FILE_BYTES
+): RegularFileReadResult {
+  const result = readRegularFileNoFollowBuffer(path, maximumBytes);
+  if (result.status === "present") {
+    return { status: "present", content: result.content.toString("utf8") };
+  }
+  return result.status === "too-large"
+    ? { status: "unreadable" }
     : result;
 }
