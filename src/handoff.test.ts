@@ -289,7 +289,7 @@ describe("RELAY handoff report contract", () => {
 
   it("parses a BOM-prefixed package.json and retains its scripts", () => {
     const directory = makeRepository();
-    writeRepositoryFile(directory, "package.json", "\\uFEFF" + JSON.stringify({
+    writeRepositoryFile(directory, "package.json", String.fromCharCode(0xfeff) + JSON.stringify({
       scripts: { test: "vitest run", build: "tsc" }
     }));
 
