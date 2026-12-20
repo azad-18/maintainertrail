@@ -64,7 +64,6 @@ describe("filesystem safety helpers", () => {
     });
   });
 
-
   it("reads exact bytes through the same identity-checked descriptor", () => {
     const directory = makeDirectory();
     const path = join(directory, "manifest.json");
