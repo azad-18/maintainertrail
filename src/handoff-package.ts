@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import {
+  closeSync,
+  constants,
+  fstatSync,
   lstatSync,
   mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync
@@ -9,6 +15,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
+import type { HandoffReport } from "./handoff-types.js";
 
 export const HANDOFF_PACKAGE_SCHEMA_VERSION = "1.0" as const;
 
@@ -26,8 +33,14 @@ export interface HandoffPackageResult {
   files: string[];
 }
 
-function sha256(content: string): string {
-  return createHash("sha256").update(content, "utf8").digest("hex");
+export interface HandoffPackageVerification {
+  valid: true;
+  report: HandoffReport;
+  files: string[];
+}
+
+function sha256(content: string | Buffer): string {
+  return createHash("sha256").update(content).digest("hex");
 }
 
 function pathIsInside(parent: string, candidate: string): boolean {
@@ -50,6 +63,91 @@ function pathExists(path: string): boolean {
     }
     throw error;
   }
+}
+
+function readPackageFile(root: string, name: string): Buffer {
+  const path = join(root, name);
+  let descriptor: number | undefined;
+
+  try {
+    if (!lstatSync(path).isFile()) {
+      throw new Error("Handoff package entry is not a regular file: " + name);
+    }
+    descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    if (!fstatSync(descriptor).isFile()) {
+      throw new Error("Handoff package entry is not a regular file: " + name);
+    }
+    return readFileSync(descriptor);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Handoff package entry")) {
+      throw error;
+    }
+    throw new Error("Unable to read handoff package entry " + name + ": "
+      + (error instanceof Error ? error.message : "unknown filesystem error"));
+  } finally {
+    if (descriptor !== undefined) {
+      closeSync(descriptor);
+    }
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isOneOf(value: unknown, allowed: readonly string[]): value is string {
+  return typeof value === "string" && allowed.includes(value);
+}
+
+function isHandoffReport(value: unknown): value is HandoffReport {
+  if (!isRecord(value) || typeof value.schemaVersion !== "string"
+    || typeof value.target !== "string" || value.target.length === 0
+    || !isRecord(value.project) || !isRecord(value.operations)
+    || !isRecord(value.maintainers) || !isRecord(value.continuity)) {
+    return false;
+  }
+
+  const fileStatuses = ["present", "missing", "not-file", "unreadable"] as const;
+  const directoryStatuses = ["available", "missing", "not-directory", "unreadable"] as const;
+  const scriptNames = ["build", "dev", "format", "lint", "start", "test", "typecheck"] as const;
+  const documentNames = ["readme", "contributing", "security", "changelog"] as const;
+  const documents = value.continuity.documents;
+
+  return isOneOf(value.project.ecosystem, ["nodejs", "unknown"])
+    && isOneOf(value.project.packageJson, [...fileStatuses, "invalid"])
+    && Array.isArray(value.project.scripts)
+    && value.project.scripts.every((name) => isOneOf(name, scriptNames))
+    && isOneOf(value.operations.workflowsDirectory, directoryStatuses)
+    && Array.isArray(value.operations.workflows)
+    && value.operations.workflows.every((path) => typeof path === "string")
+    && (value.maintainers.codeownersPath === null || typeof value.maintainers.codeownersPath === "string")
+    && isOneOf(value.maintainers.codeownersStatus, ["present", "missing", "unreadable"])
+    && isRecord(documents)
+    && documentNames.every((name) => isOneOf(documents[name], fileStatuses))
+    && isOneOf(value.continuity.licenseDirectory, ["available", "unreadable"])
+    && (value.continuity.licensePath === null || typeof value.continuity.licensePath === "string");
+}
+
+function isHandoffPackageManifest(value: unknown): value is HandoffPackageManifest {
+  if (!isRecord(value) || value.schemaVersion !== HANDOFF_PACKAGE_SCHEMA_VERSION
+    || typeof value.handoffReportSchemaVersion !== "string"
+    || !Array.isArray(value.files) || value.files.length !== 2) {
+    return false;
+  }
+
+  const paths = new Set<string>();
+  for (const entry of value.files) {
+    if (!isRecord(entry)
+      || (entry.path !== "handoff.json" && entry.path !== "handoff.md")
+      || typeof entry.sha256 !== "string"
+      || !/^[a-f0-9]{64}$/.test(entry.sha256)
+      || paths.has(entry.path)) {
+      return false;
+    }
+    paths.add(entry.path);
+  }
+
+  return paths.has("handoff.json") && paths.has("handoff.md");
 }
 
 export function createHandoffPackage(
@@ -127,5 +225,66 @@ export function createHandoffPackage(
   return {
     outputDirectory: destination,
     files: ["handoff.json", "handoff.md", "manifest.json"]
+  };
+}
+
+export function verifyHandoffPackage(directory: string): HandoffPackageVerification {
+  const root = realpathSync(resolve(directory));
+  if (!lstatSync(root).isDirectory()) {
+    throw new Error("Handoff package path is not a directory: " + root);
+  }
+
+  const entries = readdirSync(root).sort();
+  const expectedEntries = ["handoff.json", "handoff.md", "manifest.json"];
+  if (entries.length !== expectedEntries.length
+    || entries.some((entry, index) => entry !== expectedEntries[index])) {
+    throw new Error("Handoff package must contain exactly handoff.json, handoff.md, and manifest.json.");
+  }
+
+  const manifestBytes = readPackageFile(root, "manifest.json");
+  let parsedManifest: unknown;
+  try {
+    parsedManifest = JSON.parse(manifestBytes.toString("utf8")) as unknown;
+  } catch {
+    throw new Error("Handoff package manifest is not valid JSON.");
+  }
+  if (!isHandoffPackageManifest(parsedManifest)) {
+    throw new Error("Handoff package manifest does not match schema version "
+      + HANDOFF_PACKAGE_SCHEMA_VERSION + ".");
+  }
+
+  const jsonBytes = readPackageFile(root, "handoff.json");
+  const markdownBytes = readPackageFile(root, "handoff.md");
+  const expectedHashes = new Map(parsedManifest.files.map((file) => [file.path, file.sha256]));
+
+  if (sha256(jsonBytes) !== expectedHashes.get("handoff.json")) {
+    throw new Error("Handoff package checksum mismatch: handoff.json");
+  }
+  if (sha256(markdownBytes) !== expectedHashes.get("handoff.md")) {
+    throw new Error("Handoff package checksum mismatch: handoff.md");
+  }
+
+  let parsedReport: unknown;
+  try {
+    parsedReport = JSON.parse(jsonBytes.toString("utf8")) as unknown;
+  } catch {
+    throw new Error("Handoff package report is not valid JSON.");
+  }
+
+  if (!isHandoffReport(parsedReport)
+    || parsedReport.schemaVersion !== parsedManifest.handoffReportSchemaVersion) {
+    throw new Error("Handoff package report does not match its declared report schema.");
+  }
+
+  const renderedMarkdown = renderHandoffMarkdown(parsedReport);
+  const expectedMarkdown = renderedMarkdown.endsWith("\n") ? renderedMarkdown : renderedMarkdown + "\n";
+  if (markdownBytes.toString("utf8") !== expectedMarkdown) {
+    throw new Error("Handoff package Markdown does not match the structured JSON report.");
+  }
+
+  return {
+    valid: true,
+    report: parsedReport,
+    files: expectedEntries
   };
 }
