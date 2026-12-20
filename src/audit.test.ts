@@ -228,7 +228,7 @@ describe("auditRepository", () => {
 
   it("includes evidence-backed Python continuity findings in the audit report", () => {
     const directory = makeRepository();
-    writeFileSync(join(directory, "pyproject.toml"), "[project]\\nname = 'sample'\\n");
+    writeFileSync(join(directory, "pyproject.toml"), "[project]\nname = 'sample'\n");
 
     const report = auditRepository(directory);
     const finding = report.findings.find((item) => item.id === "python.tests-not-detected");
