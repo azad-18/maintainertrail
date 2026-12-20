@@ -20,9 +20,9 @@ describe("RELAY plugin manifest specification", () => {
       "schemaVersion", "id", "name", "version", "apiVersion",
       "description", "entrypoint", "capabilities", "checks"
     ]);
-    expect(schema.properties.schemaVersion.const).toBe("1.0");
-    expect(schema.properties.apiVersion.const).toBe("1.0");
-    expect(schema.properties.capabilities.items?.enum).toEqual(["repository.read", "report.findings"]);
+    expect(schema.properties?.schemaVersion?.const).toBe("1.0");
+    expect(schema.properties?.apiVersion?.const).toBe("1.0");
+    expect(schema.properties?.capabilities?.items?.enum).toEqual(["repository.read", "report.findings"]);
   });
 
   it("keeps the example manifest aligned with the declared schema", () => {
