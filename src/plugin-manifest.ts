@@ -177,6 +177,9 @@ function validateRepositoryUri(value: unknown): string | undefined {
   if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !parsed.hostname) {
     fail("repository must be an absolute HTTP or HTTPS URI.");
   }
+  if (parsed.username.length > 0 || parsed.password.length > 0) {
+    fail("repository URLs must not embed usernames or passwords.");
+  }
 
   return value;
 }
