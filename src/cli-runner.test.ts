@@ -101,7 +101,6 @@ describe("runCli", () => {
     expect(io.errors).toHaveLength(0);
   });
 
-
   it("validates multiple explicit plugin packages in deterministic order", () => {
     const parent = makeRepository();
     const alpha = join(parent, "alpha");
@@ -166,20 +165,20 @@ describe("runCli", () => {
     const missing = makeOutput();
     const extra = makeOutput();
 
-    expect(runCli(["plugin", "run", makeRepository()], unknown.output)).toBe(1);
+    expect(runCli(["plugin", "run", makeRepository()], unknown.output)).toBe(2);
     expect(unknown.errors[0]).toContain('expected "plugin validate"');
 
-    expect(runCli(["plugin", "validate"], missing.output)).toBe(1);
+    expect(runCli(["plugin", "validate"], missing.output)).toBe(2);
     expect(missing.errors[0]).toContain("plugin package directory");
 
-    expect(runCli(["plugin", "validate", makeRepository(), "--execute"], extra.output)).toBe(1);
+    expect(runCli(["plugin", "validate", makeRepository(), "--execute"], extra.output)).toBe(2);
     expect(extra.errors[0]).toContain("one or more plugin package directory paths");
   });
 
   it("rejects an unsupported command", () => {
     const io = makeOutput();
 
-    expect(runCli(["inspect"], io.output)).toBe(1);
+    expect(runCli(["inspect"], io.output)).toBe(2);
     expect(io.errors[0]).toContain("expected the");
     expect(io.logs[0]).toContain("Usage:");
   });
@@ -187,7 +186,7 @@ describe("runCli", () => {
   it("rejects a missing target directory argument", () => {
     const io = makeOutput();
 
-    expect(runCli(["audit"], io.output)).toBe(1);
+    expect(runCli(["audit"], io.output)).toBe(2);
     expect(io.errors[0]).toContain("target directory");
   });
 
@@ -198,16 +197,16 @@ describe("runCli", () => {
     const invalidSeverity = makeOutput();
     const duplicateSeverity = makeOutput();
 
-    expect(runCli(["audit", directory, "--jsn"], unknown.output)).toBe(1);
+    expect(runCli(["audit", directory, "--jsn"], unknown.output)).toBe(2);
     expect(unknown.errors[0]).toContain("expected --json");
 
-    expect(runCli(["audit", directory, "--json", "--json"], duplicateJson.output)).toBe(1);
+    expect(runCli(["audit", directory, "--json", "--json"], duplicateJson.output)).toBe(2);
     expect(duplicateJson.errors[0]).toContain("expected --json");
 
-    expect(runCli(["audit", directory, "--fail-on", "critical"], invalidSeverity.output)).toBe(1);
+    expect(runCli(["audit", directory, "--fail-on", "critical"], invalidSeverity.output)).toBe(2);
     expect(invalidSeverity.errors[0]).toContain("expected --json");
 
-    expect(runCli(["audit", directory, "--fail-on", "high", "--fail-on", "low"], duplicateSeverity.output)).toBe(1);
+    expect(runCli(["audit", directory, "--fail-on", "high", "--fail-on", "low"], duplicateSeverity.output)).toBe(2);
     expect(duplicateSeverity.errors[0]).toContain("expected --json");
   });
 
@@ -273,16 +272,16 @@ describe("runCli", () => {
     const unsupported = makeOutput();
     const failOn = makeOutput();
 
-    expect(runCli(["handoff"], missing.output)).toBe(1);
+    expect(runCli(["handoff"], missing.output)).toBe(2);
     expect(missing.errors[0]).toContain("target directory");
 
-    expect(runCli(["handoff", directory, "--json", "--json"], duplicate.output)).toBe(1);
+    expect(runCli(["handoff", directory, "--json", "--json"], duplicate.output)).toBe(2);
     expect(duplicate.errors[0]).toContain("either --json or one --output");
 
-    expect(runCli(["handoff", directory, "--yaml"], unsupported.output)).toBe(1);
+    expect(runCli(["handoff", directory, "--yaml"], unsupported.output)).toBe(2);
     expect(unsupported.errors[0]).toContain("either --json or one --output");
 
-    expect(runCli(["handoff", directory, "--fail-on", "high"], failOn.output)).toBe(1);
+    expect(runCli(["handoff", directory, "--fail-on", "high"], failOn.output)).toBe(2);
     expect(failOn.errors[0]).toContain("either --json or one --output");
   });
 
@@ -312,16 +311,16 @@ describe("runCli", () => {
     const mixed = makeOutput();
     const inside = makeOutput();
 
-    expect(runCli(["handoff", target, "--output"], missingValue.output)).toBe(1);
+    expect(runCli(["handoff", target, "--output"], missingValue.output)).toBe(2);
     expect(missingValue.errors[0]).toContain("--output requires");
 
-    expect(runCli(["handoff", target, "--output", join(parent, "one"), "--output", join(parent, "two")], duplicate.output)).toBe(1);
+    expect(runCli(["handoff", target, "--output", join(parent, "one"), "--output", join(parent, "two")], duplicate.output)).toBe(2);
     expect(duplicate.errors[0]).toContain("either --json or one --output");
 
-    expect(runCli(["handoff", target, "--json", "--output", join(parent, "mixed")], mixed.output)).toBe(1);
+    expect(runCli(["handoff", target, "--json", "--output", join(parent, "mixed")], mixed.output)).toBe(2);
     expect(mixed.errors[0]).toContain("either --json or one --output");
 
-    expect(runCli(["handoff", target, "--output", join(target, "inside")], inside.output)).toBe(1);
+    expect(runCli(["handoff", target, "--output", join(target, "inside")], inside.output)).toBe(2);
     expect(inside.errors[0]).toContain("outside the target repository");
   });
 
@@ -345,10 +344,10 @@ describe("runCli", () => {
     const missing = makeOutput();
     const extra = makeOutput();
 
-    expect(runCli(["handoff", "verify"], missing.output)).toBe(1);
+    expect(runCli(["handoff", "verify"], missing.output)).toBe(2);
     expect(missing.errors[0]).toContain("package directory");
 
-    expect(runCli(["handoff", "verify", makeRepository(), "--json"], extra.output)).toBe(1);
+    expect(runCli(["handoff", "verify", makeRepository(), "--json"], extra.output)).toBe(2);
     expect(extra.errors[0]).toContain("only a package directory");
   });
 
@@ -356,7 +355,7 @@ describe("runCli", () => {
     const io = makeOutput();
     const missingDirectory = join(tmpdir(), "relay-cli-handoff-directory-that-does-not-exist");
 
-    expect(runCli(["handoff", missingDirectory], io.output)).toBe(1);
+    expect(runCli(["handoff", missingDirectory], io.output)).toBe(2);
     expect(io.errors[0]).toContain("Target directory does not exist");
   });
 
@@ -406,8 +405,45 @@ describe("runCli", () => {
     const io = makeOutput();
     const missingDirectory = join(tmpdir(), "relay-cli-directory-that-does-not-exist");
 
-    expect(runCli(["audit", missingDirectory], io.output)).toBe(1);
+    expect(runCli(["audit", missingDirectory], io.output)).toBe(2);
     expect(io.errors[0]).toContain("Target directory does not exist");
   });
+  it("recognizes help flags after a target directory", () => {
+    const directory = makeRepository();
+    for (const args of [["audit", directory, "--help"], ["handoff", directory, "--help"]]) {
+      const io = makeOutput();
+      expect(runCli(args, io.output)).toBe(0);
+      expect(io.logs[0]).toContain("Usage:");
+      expect(io.errors).toHaveLength(0);
+    }
+  });
+
+  it("rejects single-dash options instead of treating them as directories", () => {
+    const audit = makeOutput();
+    expect(runCli(["audit", "-V"], audit.output)).toBe(2);
+    expect(audit.errors[0]).toContain("expected --json");
+
+    const handoff = makeOutput();
+    expect(runCli(["handoff", makeRepository(), "--output", "-h"], handoff.output)).toBe(2);
+    expect(handoff.errors[0]).toContain("--output requires");
+  });
+
+  it("supports the POSIX end-of-options delimiter for directory names beginning with a dash", () => {
+    const parent = makeRepository();
+    const target = join(parent, "-repository");
+    mkdirSync(target);
+    const previousDirectory = process.cwd();
+    const io = makeOutput();
+
+    try {
+      process.chdir(parent);
+      expect(runCli(["audit", "--", "-repository"], io.output)).toBe(0);
+      expect(io.errors).toHaveLength(0);
+      expect(io.logs.join("\\n")).toContain("RELAY audit:");
+    } finally {
+      process.chdir(previousDirectory);
+    }
+  });
+
 });
 
