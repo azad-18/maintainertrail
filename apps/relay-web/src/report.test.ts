@@ -53,7 +53,41 @@ describe("parseRelayDocument", () => {
 
   it("rejects an unsupported schema version", () => {
     expect(() => parseRelayDocument({ ...auditReport, schemaVersion: "2.0" }))
-      .toThrow("Expected version 1.0");
+      .toThrow("Expected version 1.0 or 1.1");
+  });
+
+  it("accepts schema 1.1 handoff gaps and validates their summary", () => {
+    const parsed = parseRelayDocument({
+      ...handoffReport,
+      schemaVersion: "1.1",
+      gaps: [{
+        id: "docs.readme",
+        severity: "high",
+        title: "README is missing",
+        evidence: "README.md was not found.",
+        recommendation: "Add a root README.md."
+      }],
+      gapSummary: { total: 1, high: 1, medium: 0, low: 0 }
+    });
+    expect(parsed.kind).toBe("handoff");
+    if (parsed.kind !== "handoff") throw new Error("Expected handoff report");
+    expect(parsed.gaps).toHaveLength(1);
+    expect(parsed.gapSummary?.high).toBe(1);
+  });
+
+  it("rejects inconsistent handoff gap summary counts", () => {
+    expect(() => parseRelayDocument({
+      ...handoffReport,
+      schemaVersion: "1.1",
+      gaps: [{
+        id: "docs.readme",
+        severity: "high",
+        title: "README is missing",
+        evidence: "README.md was not found.",
+        recommendation: "Add a root README.md."
+      }],
+      gapSummary: { total: 1, high: 0, medium: 1, low: 0 }
+    })).toThrow("Handoff gap summary is inconsistent");
   });
 
   it("rejects inconsistent audit summary counts", () => {
