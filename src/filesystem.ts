@@ -95,11 +95,7 @@ export function inspectRootFile(root: string, expectedName: string): RootFileIns
   }
 }
 
-/**
- * Reads a regular file without following a symlink swapped into place after
- * inspection. O_NONBLOCK prevents a raced FIFO from stalling the process.
- * The opened descriptor's device/inode are checked before any bytes are read.
- */
+/** Result of reading a regular file without following a substituted symlink. */
 export type RegularFileBufferReadResult =
   | { status: "present"; content: Buffer }
   | { status: "missing" | "not-file" | "unreadable" };
