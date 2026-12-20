@@ -189,6 +189,31 @@ describe("verifyHandoffPackage", () => {
       .toThrow("Markdown does not match the structured JSON report");
   });
 
+  it("rejects ecosystem markers that escape the repository root", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as HandoffReport;
+    report.project.ecosystems = [{ id: "python", markers: ["../pyproject.toml"] }];
+
+    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const markdown = renderHandoffMarkdown(report);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+
+    expect(() => verifyHandoffPackage(output))
+      .toThrow("does not match its declared report schema");
+  });
+
   it("rejects duplicate ecosystem IDs even when package checksums are updated", () => {
     const { output } = createPackage();
     const reportPath = join(output, "handoff.json");
