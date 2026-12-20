@@ -131,7 +131,12 @@ describe("verifyHandoffPackage", () => {
   });
 
   it("rejects JSON/Markdown disagreement even when a checksum is updated", () => {
-    const { output } = createPackage();
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const output = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Legacy project\n");
+    createHandoffPackage(target, output);
     const reportPath = join(output, "handoff.json");
     const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
     report.target = "/changed/target";
