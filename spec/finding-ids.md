@@ -16,7 +16,7 @@ Consumers should branch on these identifiers, not on finding titles, evidence wo
 | `license.directory-unreadable` | high | RELAY could not list the repository root to inspect license filenames. |
 | `node.package-json-missing` | medium | A real, non-symlink Node.js marker exists but root `package.json` does not. |
 | `node.package-json-not-file` | high | Root `package.json` is a directory, symlink, or other non-regular filesystem object. |
-| `node.package-json-unreadable` | high | Root `package.json` is a regular file but the process cannot read it. |
+| `node.package-json-unreadable` | high | Root `package.json` is unreadable or exceeds RELAY's 1 MiB metadata inspection limit. |
 | `node.package-json-invalid` | high | Root `package.json` contains malformed JSON or a non-object top-level JSON value. |
 | `node.scripts` | medium | `package.json` does not define a usable `scripts` object. |
 | `node.script.test` | medium | The `test` script is missing, not a string, or empty. |
