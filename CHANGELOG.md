@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Bound repository `package.json` inspection to 1 MiB and handoff package verification entries to 50 MiB, using chunked reads that also enforce limits if a file grows after inspection.
+
 - Honor the POSIX end-of-options delimiter for plugin package paths beginning with `--` instead of rejecting literal paths after option parsing has ended.
 
 - Harden plugin repository-context reads, plugin manifest reads, and plugin entrypoint validation against FIFO blocking and file substitution by using non-blocking opens and opened-file identity checks; add FIFO regression tests.
