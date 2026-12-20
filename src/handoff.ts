@@ -70,7 +70,6 @@ function inspectEcosystems(root: string, rootSearchable: boolean): HandoffEcosys
     return [];
   }
 
-  const lowerNames = new Set(regularRootFiles.map((name) => name.toLowerCase()));
   const ecosystems: HandoffEcosystem[] = [];
 
   for (const id of Object.keys(ecosystemRootMarkers).sort() as HandoffEcosystemId[]) {
