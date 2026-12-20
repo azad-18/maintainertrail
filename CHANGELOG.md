@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Add `relay handoff verify <package-directory>` and a public verification API to validate package structure, manifest schema, SHA-256 checksums, report shape, and Markdown/JSON consistency; reject symlinked entries and unexpected files.
 - Add a portable handoff report directory with Markdown, JSON, and a SHA-256 manifest; enforce output-path containment, no-overwrite behavior, owner-only file permissions, and checksum validation in CI.
 - Add `relay handoff <directory> --output <directory>` to create a new report package with Markdown, JSON, and SHA-256 manifest; refuse overwrite and destinations inside the inspected repository.
 - Add `relay handoff <directory>` with a safe Markdown renderer by default and `--json` output; document and test command parsing, hostile path escaping, and installed-package CLI behavior.
