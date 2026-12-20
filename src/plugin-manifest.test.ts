@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -167,6 +168,20 @@ describe("validatePluginPackage", () => {
     const oversized = makePluginPackage();
     writeFileSync(join(oversized, "relay-plugin.json"), " ".repeat(1024 * 1024 + 1));
     expect(() => validatePluginPackage(oversized)).toThrow("validation limit");
+  });
+
+  it.skipIf(process.platform === "win32")("rejects FIFO manifests and entrypoints without blocking", () => {
+    const manifestPackage = makePluginPackage();
+    const manifestPath = join(manifestPackage, "relay-plugin.json");
+    rmSync(manifestPath);
+    execFileSync("mkfifo", [manifestPath]);
+    expect(() => validatePluginPackage(manifestPackage)).toThrow("Unable to read plugin manifest");
+
+    const entrypointPackage = makePluginPackage();
+    const entrypointPath = join(entrypointPackage, "dist", "index.js");
+    rmSync(entrypointPath);
+    execFileSync("mkfifo", [entrypointPath]);
+    expect(() => validatePluginPackage(entrypointPackage)).toThrow("regular files and non-symlink directories");
   });
 
   it("requires the entrypoint to exist as a regular file", () => {
