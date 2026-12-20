@@ -284,7 +284,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 
 export function parseRelayDocument(value: unknown): RelayDocument {
   if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")) {
-    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0 or 2.0.");
+    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0, 2.0, or 2.1.");
   }
 
   if (Array.isArray(value.findings) && value.schemaVersion === "1.0") {
