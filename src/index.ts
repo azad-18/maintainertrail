@@ -37,3 +37,13 @@ export type {
   RelayPluginManifest,
   ValidatedPluginPackage
 } from "./plugin-manifest.js";
+
+export { createPluginRepositoryContext } from "./plugin-context.js";
+export type {
+  PluginDirectoryEntry,
+  PluginDirectoryEntryKind,
+  PluginDirectoryResult,
+  PluginFileResult,
+  PluginRepositoryContext,
+  PluginRepositoryContextOptions
+} from "./plugin-context.js";

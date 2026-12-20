@@ -57,7 +57,7 @@ interface RelayPluginFinding {
 }
 ```
 
-The host will provide repository access through a read-only context. Paths are repository-relative POSIX paths; absolute paths, traversal segments, and symlink traversal are rejected. File reads are bounded and return explicit missing, non-file, and unreadable states rather than silently following links.
+The core provides `createPluginRepositoryContext(target, options?)`, a read-only repository API for future plugin execution. Paths are repository-relative POSIX paths; absolute paths, drive paths, backslashes, empty segments, traversal segments, and symlinked path components are rejected. File reads are bounded to 256 KiB by default (configurable up to 1 MiB) and return explicit `missing`, `not-file`, `not-directory`, `symlink`, `unreadable`, `too-large`, or `invalid-path` states. Directory listings are sorted, identify symlink entries without following them, and return no partial result when the configured entry limit is exceeded. The default directory limit is 1,000 entries and the hard maximum is 5,000.
 
 ## Finding identity and ordering
 
@@ -89,5 +89,5 @@ The host will provide repository access through a read-only context. Paths are r
 
 The manifest preflight is implemented through `parsePluginManifest`, `validatePluginPackage`, and `relay plugin validate <directory>`. It validates the v1 manifest fields, strict SemVer syntax and host-version bounds, supported capabilities, unique check IDs, package-relative entrypoint syntax, and the existence of the entrypoint as a regular file. It rejects symlinked manifest files and symlinked entrypoint path components. Manifest input is limited to 1 MiB. Optional repository metadata accepts absolute HTTP and HTTPS URLs only; RELAY does not fetch them.
 
-The validator does not import plugin code, check the named `relayPlugin` export, or run plugin checks. It is not a sandbox. The runtime loader, read-only repository context, finding validation/namespacing, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
+The validator does not import plugin code, check the named `relayPlugin` export, or run plugin checks. It is not a sandbox. The runtime loader, finding validation/namespacing, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
 
