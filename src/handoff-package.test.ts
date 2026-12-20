@@ -169,9 +169,9 @@ describe("verifyHandoffPackage", () => {
     }
     report.gaps[1] = { ...secondGap, id: firstGap.id };
 
-    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const reportText = JSON.stringify(report, null, 2) + "\n";
     const renderedMarkdown = renderHandoffMarkdown(report);
-    const markdown = renderedMarkdown.endsWith("\\n") ? renderedMarkdown : renderedMarkdown + "\\n";
+    const markdown = renderedMarkdown.endsWith("\n") ? renderedMarkdown : renderedMarkdown + "\n";
     writeFileSync(reportPath, reportText);
     writeFileSync(join(output, "handoff.md"), markdown);
 
@@ -183,7 +183,7 @@ describe("verifyHandoffPackage", () => {
       createHash("sha256").update(reportText).digest("hex");
     manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
       createHash("sha256").update(markdown).digest("hex");
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 
     expect(() => verifyHandoffPackage(output))
       .toThrow("does not match its declared report schema");
