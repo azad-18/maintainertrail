@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import {
   lstatSync,
   mkdirSync,
-  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync
@@ -64,6 +63,10 @@ export function createHandoffPackage(
     throw new Error("Target directory is not a directory: " + targetPath);
   }
 
+  if (!outputDirectory.trim()) {
+    throw new Error("Output directory must not be empty.");
+  }
+
   const requestedOutputPath = resolve(outputDirectory);
   const outputName = basename(requestedOutputPath);
   if (!outputName || outputName === "." || outputName === "..") {
@@ -86,7 +89,8 @@ export function createHandoffPackage(
 
   const report = buildHandoffReport(targetDirectory);
   const json = JSON.stringify(report, null, 2) + "\n";
-  const markdown = renderHandoffMarkdown(report) + (renderHandoffMarkdown(report).endsWith("\n") ? "" : "\n");
+  const renderedMarkdown = renderHandoffMarkdown(report);
+  const markdown = renderedMarkdown.endsWith("\n") ? renderedMarkdown : renderedMarkdown + "\n";
   const manifest: HandoffPackageManifest = {
     schemaVersion: HANDOFF_PACKAGE_SCHEMA_VERSION,
     handoffReportSchemaVersion: report.schemaVersion,

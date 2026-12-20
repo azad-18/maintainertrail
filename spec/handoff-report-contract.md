@@ -44,3 +44,13 @@ The handoff schema is versioned independently from the audit report schema:
 - Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
 
 Consumers should ignore unknown properties and validate reports against the version they support.
+
+## Handoff package directory
+
+The CLI can create a new output directory using `relay handoff <target> --output <directory>`. The directory contains:
+
+- `handoff.json`: the versioned handoff report.
+- `handoff.md`: a human-readable rendering of the same report.
+- `manifest.json`: package schema version, handoff report schema version, and SHA-256 checksums for both report files.
+
+The destination directory must not already exist, its parent must exist, and it must be outside the inspected repository. RELAY resolves the destination parent before checking containment so a symlinked parent cannot bypass the repository-boundary check. It creates the directory with owner-only permissions where supported and refuses to overwrite existing paths. The package contains report data only; it does not copy arbitrary source files, workflow contents, script bodies, or credentials. The absolute target path remains in the report and may reveal local directory information.
