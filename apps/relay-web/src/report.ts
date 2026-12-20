@@ -17,15 +17,17 @@ export interface AuditReportView {
 }
 
 export interface HandoffGapView { id: string; severity: Severity; title: string; evidence: string; recommendation: string; }
+export interface HandoffEcosystemView { id: "dotnet" | "go" | "java" | "nodejs" | "php" | "python" | "ruby" | "rust"; markers: string[]; }
 
 export interface HandoffReportView {
   kind: "handoff";
-  schemaVersion: "1.0" | "2.0";
+  schemaVersion: "1.0" | "2.0" | "2.1";
   gaps?: HandoffGapView[];
   gapSummary?: { total: number; high: number; medium: number; low: number };
   target: string;
   project: {
     ecosystem: "nodejs" | "unknown";
+    ecosystems?: HandoffEcosystemView[];
     packageJson: string;
     scripts: string[];
   };
@@ -111,6 +113,43 @@ function parseAuditReport(value: Record<string, unknown>): AuditReportView {
   };
 }
 
+function parseHandoffEcosystems(value: unknown): HandoffEcosystemView[] {
+  const ids = ["dotnet", "go", "java", "nodejs", "php", "python", "ruby", "rust"] as const;
+  if (!Array.isArray(value)) {
+    throw new Error("Handoff ecosystem inventory must be an array.");
+  }
+
+  const ecosystems = value.map((item, index) => {
+    if (!isRecord(item)
+      || !isOneOf(item.id, ids)
+      || !isStringArray(item.markers)
+      || item.markers.length === 0
+      || item.markers.some((marker) => marker.trim().length === 0
+        || marker.includes("/")
+        || marker.includes(String.fromCharCode(92))
+        || marker.includes(String.fromCharCode(0)))) {
+      throw new Error("Handoff ecosystem entry " + (index + 1) + " is malformed.");
+    }
+
+    const markers = item.markers;
+    if (new Set(markers).size !== markers.length
+      || markers.some((marker, markerIndex) => markerIndex > 0
+        && markers[markerIndex - 1]! >= marker)) {
+      throw new Error("Handoff ecosystem markers must be unique and sorted.");
+    }
+
+    return { id: item.id, markers };
+  });
+
+  if (new Set(ecosystems.map((item) => item.id)).size !== ecosystems.length
+    || ecosystems.some((item, index) => index > 0
+      && ecosystems[index - 1]!.id >= item.id)) {
+    throw new Error("Handoff ecosystem identifiers must be unique and sorted.");
+  }
+
+  return ecosystems;
+}
+
 function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
   if (!isNonEmptyString(value.target)
     || !isRecord(value.project)
@@ -154,7 +193,12 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     }
   }
 
-  const gaps: HandoffGapView[] | undefined = value.schemaVersion === "2.0"
+  const ecosystems = value.schemaVersion === "2.1" && project.ecosystems !== undefined
+    ? parseHandoffEcosystems(project.ecosystems)
+    : undefined;
+
+  const gaps: HandoffGapView[] | undefined =
+    value.schemaVersion === "2.0" || value.schemaVersion === "2.1"
     ? (() => {
       if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
         throw new Error("Handoff report schema 2.0 requires gaps and gapSummary.");
@@ -207,12 +251,13 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 
   return {
     kind: "handoff",
-    schemaVersion: value.schemaVersion as "1.0" | "2.0",
+    schemaVersion: value.schemaVersion as "1.0" | "2.0" | "2.1",
     ...(gaps === undefined ? {} : { gaps }),
     ...(gapSummary === undefined ? {} : { gapSummary }),
     target: value.target,
     project: {
       ecosystem,
+      ...(ecosystems === undefined ? {} : { ecosystems }),
       packageJson,
       scripts: project.scripts
     },
@@ -238,7 +283,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
-  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0")) {
+  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")) {
     throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0 or 2.0.");
   }
 
