@@ -1,4 +1,4 @@
-import type { HandoffReport } from "./handoff-types.js";
+import type { HandoffReportCompatible } from "./handoff-types.js";
 
 const escapedCharacters: Record<string, string> = {
   "&": "&amp;",
@@ -31,7 +31,7 @@ function listOrNone(values: string[]): string {
   return values.length > 0 ? values.map(safeText).join(", ") : "None detected";
 }
 
-export function renderHandoffMarkdown(report: HandoffReport): string {
+export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
   const documents = [
     ["README", report.continuity.documents.readme],
     ["CONTRIBUTING", report.continuity.documents.contributing],
@@ -57,7 +57,7 @@ export function renderHandoffMarkdown(report: HandoffReport): string {
         : ["", "No continuity gaps were detected by the current audit checks."]),
       ""
     ]
-    : ["## Continuity gaps", "", "Gap analysis is not available in handoff report schema 1.0.", ""];
+    : [];
 
   const lines = [
     "# RELAY maintainer handoff report",
