@@ -188,6 +188,8 @@ const workflows = context.listDirectory(".github/workflows");
 `readFile` defaults to a 256 KiB limit (maximum 1 MiB). `listDirectory` defaults to 1,000 direct entries (maximum 5,000), sorted by name; it never returns a partial listing. Absolute paths, traversal segments, backslashes, and symlinked path components are rejected. Symlink entries are identified in directory listings but are not followed. Results use explicit status values rather than throwing for ordinary missing/unreadable paths.
 
 The context exposes no write, shell, network, credential, or GitHub-token methods. It is still **not a sandbox**: any future plugin executed as ordinary JavaScript in the RELAY process would retain the host process privileges. Plugin execution remains disabled.
+
+RELAY also provides `normalizePluginFindings(pluginId, checkId, value)` to validate untrusted check results and generate host-owned namespaced IDs. It rejects duplicate IDs, unsupported fields, invalid severities, unsafe paths, and oversized results before a future runtime can incorporate those values into an audit report. See the [plugin finding schema](spec/plugin-finding.schema.json).
 ## Understanding the results
 
 Findings are signals for maintainer review, not automatic proof that a project is unhealthy or insecure. In particular:

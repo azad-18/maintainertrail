@@ -17,9 +17,11 @@ import {
   validatePluginPackage,
   PLUGIN_MANIFEST_SCHEMA_VERSION,
   RELAY_PLUGIN_API_VERSION,
-  createPluginRepositoryContext
+  createPluginRepositoryContext,
+  normalizePluginFindings,
+  PLUGIN_FINDING_LIMITS
 } from "./index.js";
-import type { AuditReport, FindingId, FindingSeverity, HandoffReport, PluginRepositoryContext, PluginFileResult, PluginDirectoryResult, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
+import type { AuditReport, FindingId, FindingSeverity, HandoffReport, PluginRepositoryContext, PluginFileResult, PluginDirectoryResult, PluginFinding, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -45,6 +47,8 @@ describe("public RELAY core API", () => {
     expect(typeof parsePluginManifest).toBe("function");
     expect(typeof validatePluginPackage).toBe("function");
     expect(typeof createPluginRepositoryContext).toBe("function");
+    expect(typeof normalizePluginFindings).toBe("function");
+    expect(PLUGIN_FINDING_LIMITS.maxFindingsPerCheck).toBe(100);
     expect(PLUGIN_MANIFEST_SCHEMA_VERSION).toBe("1.0");
     expect(RELAY_PLUGIN_API_VERSION).toBe("1.0");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
@@ -102,6 +106,17 @@ describe("public RELAY core API", () => {
       content: "# Project read-only fixture\n"
     });
     expect(listingResult.status).toBe("available");
+    const normalizedFindings: readonly PluginFinding[] = normalizePluginFindings("org.example.test", "readme-check", [
+      {
+        id: "readme-gap",
+        severity: "medium",
+        title: "README needs review",
+        evidence: "The README lacks an installation section.",
+        recommendation: "Document installation steps.",
+        path: "README.md"
+      }
+    ]);
+    expect(normalizedFindings[0]?.id).toBe("plugin.org.example.test.readme-check.readme-gap");
   });
 
   it("throws a clear error for a missing target directory", () => {
