@@ -44,6 +44,20 @@ describe("parseRelayDocument", () => {
     expect(parsed.summary).toEqual({ total: 2, high: 1, medium: 1, low: 0 });
   });
 
+  it("accepts identifier values allowed by the published report schema", () => {
+    const parsed = parseRelayDocument({
+      ...auditReport,
+      findings: [{
+        ...auditReport.findings[0],
+        id: "1.custom"
+      }],
+      summary: { total: 1, high: 1, medium: 0, low: 0 }
+    });
+    expect(parsed.kind).toBe("audit");
+    if (parsed.kind !== "audit") throw new Error("Expected audit report");
+    expect(parsed.findings[0]?.id).toBe("1.custom");
+  });
+
   it("accepts a valid handoff report", () => {
     const parsed = parseRelayDocument(handoffReport);
     expect(parsed.kind).toBe("handoff");
