@@ -8,7 +8,7 @@ import {
   writeFileSync
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { readRegularFileNoFollowBuffer } from "./filesystem.js";
+import { MAX_VERIFIED_PACKAGE_ENTRY_BYTES, readRegularFileNoFollowBuffer } from "./filesystem.js";
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import type { HandoffReportCompatible } from "./handoff-types.js";
@@ -69,6 +69,10 @@ function readPackageFile(root: string, name: string): Buffer {
   }
   if (result.status === "not-file") {
     throw new Error("Handoff package entry is not a regular file: " + name);
+  }
+  if (result.status === "too-large") {
+    throw new Error("Handoff package entry exceeds the "
+      + MAX_VERIFIED_PACKAGE_ENTRY_BYTES + " byte verification limit: " + name);
   }
 
   throw new Error("Unable to read handoff package entry " + name + ": " + result.status);
@@ -215,6 +219,13 @@ export function createHandoffPackage(
     ]
   };
   const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
+
+  for (const [name, content] of [["handoff.json", json], ["handoff.md", markdown], ["manifest.json", manifestJson]] as const) {
+    if (Buffer.byteLength(content, "utf8") > MAX_VERIFIED_PACKAGE_ENTRY_BYTES) {
+      throw new Error("Generated handoff package entry exceeds the "
+        + MAX_VERIFIED_PACKAGE_ENTRY_BYTES + " byte verification limit: " + name);
+    }
+  }
 
   mkdirSync(destination, { mode: 0o700 });
 
