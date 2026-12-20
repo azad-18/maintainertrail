@@ -1,15 +1,11 @@
 import {
-  closeSync,
-  constants,
   existsSync,
-  fstatSync,
   lstatSync,
-  openSync,
-  readFileSync,
   readdirSync,
   statSync
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { auditRepository } from "./audit.js";
 import { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 import type {
@@ -20,10 +16,6 @@ import type {
   HandoffReport,
   HandoffScriptName
 } from "./handoff-types.js";
-
-type ReadResult =
-  | { status: "present"; content: string }
-  | { status: Exclude<HandoffFileStatus, "present"> };
 
 const nodeProjectMarkers = [
   "package-lock.json",
@@ -105,33 +97,6 @@ function directoryStatus(path: string): HandoffDirectoryStatus {
   }
 }
 
-function readRegularFile(path: string): ReadResult {
-  let descriptor: number | undefined;
-
-  try {
-    // O_NOFOLLOW prevents a path swapped to a symlink after lstat from being read on
-    // platforms that support the flag. fstat verifies the opened object is a file.
-    descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    if (!fstatSync(descriptor).isFile()) {
-      return { status: "not-file" };
-    }
-    return { status: "present", content: readFileSync(descriptor, "utf8") };
-  } catch (error) {
-    const code = filesystemErrorCode(error);
-    if (code === "ELOOP") {
-      return { status: "not-file" };
-    }
-    if (code === "ENOENT" || code === "ENOTDIR") {
-      return { status: "missing" };
-    }
-    return { status: "unreadable" };
-  } finally {
-    if (descriptor !== undefined) {
-      closeSync(descriptor);
-    }
-  }
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -147,13 +112,13 @@ function inspectPackageJson(root: string): {
     return { status: initialStatus, scripts: [] };
   }
 
-  const readResult = readRegularFile(path);
+  const readResult = readRegularFileNoFollow(path);
   if (readResult.status !== "present") {
     return { status: readResult.status, scripts: [] };
   }
 
   try {
-    const parsed: unknown = JSON.parse(readResult.content);
+    const parsed: unknown = JSON.parse(readResult.content.replace(/^\uFEFF/, ""));
     if (!isRecord(parsed)) {
       return { status: "invalid", scripts: [] };
     }
@@ -188,7 +153,7 @@ function inspectWorkflows(root: string): {
 
   try {
     const files = readdirSync(workflowsPath, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name))
+      .filter((entry) => entry.isFile() && /^.+\.ya?ml$/i.test(entry.name))
       .map((entry) => ".github/workflows/" + entry.name)
       .sort();
 
@@ -213,8 +178,7 @@ function inspectCodeowners(root: string): {
     if (location.parent !== undefined) {
       const parentStatus = directoryStatus(join(root, location.parent));
       if (parentStatus === "unreadable") {
-        unreadable = true;
-        continue;
+        return { path: null, status: "unreadable" };
       }
       if (parentStatus !== "available") {
         continue;
@@ -226,7 +190,7 @@ function inspectCodeowners(root: string): {
       return { path: location.path, status: "present" };
     }
     if (status === "unreadable") {
-      unreadable = true;
+      return { path: null, status: "unreadable" };
     }
   }
 
@@ -260,17 +224,19 @@ export function buildHandoffReport(directory: string): HandoffReport {
     throw new Error("Target directory does not exist or is not a directory: " + root);
   }
 
+  const rootSearchable = canSearchDirectory(root);
+  const packagePathStatus = fileStatus(join(root, "package.json"));
   const packageInspection = inspectPackageJson(root);
-  const hasNodeMarker = nodeProjectMarkers.some((marker) => fileStatus(join(root, marker)) === "present");
-  const ecosystem = packageInspection.status !== "missing" || hasNodeMarker
-    ? "nodejs"
-    : "unknown";
+  const hasNodeMarker = rootSearchable
+    && nodeProjectMarkers.some((marker) => fileStatus(join(root, marker)) === "present");
+  const packageConfirmsNode = packagePathStatus === "present" || packagePathStatus === "not-file";
+  const ecosystem = packageConfirmsNode || hasNodeMarker ? "nodejs" : "unknown";
 
   const documents = Object.fromEntries(
-    Object.entries(documentationFiles).map(([name, filename]) => [
-      name,
-      fileStatus(join(root, filename))
-    ])
+    Object.entries(documentationFiles).map(([name, filename]) => {
+      const status = inspectRootFile(root, filename).status;
+      return [name, status === "file" ? "present" : status];
+    })
   ) as Record<HandoffDocumentName, HandoffFileStatus>;
 
   const workflows = inspectWorkflows(root);
