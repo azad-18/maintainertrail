@@ -74,12 +74,22 @@ The core provides `createPluginRepositoryContext(target, options?)`, a read-only
 
 ## Loading and trust model
 
-- Plugins are never auto-discovered from a repository and are never installed automatically.
-- A caller must explicitly provide each plugin to the host.
-- Plugin entrypoints execute as ordinary JavaScript in the host Node.js process. The manifest's capability list is descriptive metadata, **not a security sandbox**.
-- A plugin can therefore access process privileges available to the host. Only install and execute code from sources the operator trusts.
-- The initial plugin API provides no network, shell, write-file, credential, or GitHub-token service.
-- Plugin execution errors are isolated from core scanner findings and returned as structured plugin errors; malformed plugin output is rejected.
+### Current behavior
+
+- RELAY currently supports static package preflight only. `relay plugin validate <directory>` reads the manifest and checks that the declared entrypoint exists as a regular, non-symlink file.
+- No current RELAY command imports, loads, or executes plugin entrypoint code. There is no plugin runtime or automatic discovery.
+- The read-only repository context and finding normalizer are library utilities. They validate data and paths, but they do not constrain arbitrary JavaScript execution.
+- Declared capabilities are metadata only. They are **not** a sandbox or an enforceable permission boundary.
+
+### Requirements before a future runtime can be enabled
+
+- Plugin loading must remain explicit and opt-in. RELAY must never auto-discover or install code from a scanned repository.
+- A future runtime must not execute third-party plugin code in the scanner's privileged process and must not treat the read-only context as isolation. In-process JavaScript can bypass that API and use the host process's filesystem, environment, network, and child-process privileges.
+- The default execution design must use a separate unprivileged process and an OS-enforced isolation boundary. At minimum, the boundary must restrict filesystem access to a read-only repository view and a bounded temporary output area, disable network access by default, provide an allowlisted environment with no inherited credentials or GitHub tokens, and enforce CPU, memory, output-size, and wall-clock limits.
+- If the current platform cannot provide the required isolation guarantees, plugin execution must remain disabled on that platform rather than silently falling back to in-process execution.
+- The host must validate all process input and output, enforce the declared capability policy independently of manifest claims, namespace and sort findings, and return structured plugin errors without corrupting core audit findings.
+- Plugins must not be able to modify the inspected repository, access secrets, or cause the host to run shell commands through the read-only repository API.
+
 
 ## Compatibility policy
 
@@ -93,7 +103,7 @@ The core provides `createPluginRepositoryContext(target, options?)`, a read-only
 
 The manifest preflight is implemented through `parsePluginManifest`, `validatePluginPackage`, and `relay plugin validate <directory>`. It validates the v1 manifest fields, strict SemVer syntax and host-version bounds, supported capabilities, unique check IDs, package-relative entrypoint syntax, and the existence of the entrypoint as a regular file. It rejects symlinked manifest files and symlinked entrypoint path components. Manifest input is limited to 1 MiB. Optional repository metadata accepts absolute HTTP and HTTPS URLs only, rejects embedded username/password userinfo, and is never fetched by RELAY.
 
-The validator and read-only repository context do not import plugin code, check the named `relayPlugin` export, or run plugin checks. The pure `normalizePluginFindings` function validates unknown result values, bounds fields, rejects duplicates, and applies the host-owned ID namespace. These utilities are not a sandbox. The runtime loader, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
+The validator and read-only repository context do not import plugin code, check the named `relayPlugin` export, or run plugin checks. The pure `normalizePluginFindings` function validates unknown result values, bounds fields, rejects duplicates, and applies the host-owned ID namespace. These utilities are not a sandbox. The process-isolated runtime, platform capability checks, deterministic execution, and structured plugin error isolation remain unimplemented. They require a separate threat model, security review, and platform-specific tests before plugin execution is enabled.
 
 
 ## Read-only repository context
