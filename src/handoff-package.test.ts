@@ -181,6 +181,23 @@ describe("verifyHandoffPackage", () => {
     expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
     expect(() => verifyHandoffPackage(join(output, "missing"))).toThrow();
   });
+  it("rejects duplicate manifest paths even when their checksums differ", () => {
+    const { output } = createPackage();
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      schemaVersion: string;
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files = [
+      { path: "handoff.json", sha256: "a".repeat(64) },
+      { path: "handoff.json", sha256: "b".repeat(64) }
+    ];
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
+
+    expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
+  });
+
 });
 
 
@@ -219,3 +236,33 @@ describe("legacy handoff package compatibility", () => {
     expect(verification.report.schemaVersion).toBe("1.0");
   });
 });
+
+describe("handoff package manifest schema", () => {
+  it("requires handoff.json and handoff.md exactly once each", () => {
+    const schema = JSON.parse(readFileSync(
+      join(process.cwd(), "spec", "handoff-package-manifest.schema.json"),
+      "utf8"
+    )) as {
+      properties?: {
+        files?: {
+          allOf?: Array<{
+            contains?: { properties?: { path?: { const?: string } } };
+            minContains?: number;
+            maxContains?: number;
+          }>;
+        };
+      };
+    };
+
+    const constraints = schema.properties?.files?.allOf ?? [];
+    const requiredPaths = constraints
+      .map((constraint) => constraint.contains?.properties?.path?.const)
+      .sort();
+
+    expect(requiredPaths).toEqual(["handoff.json", "handoff.md"]);
+    expect(constraints.every((constraint) =>
+      constraint.minContains === 1 && constraint.maxContains === 1
+    )).toBe(true);
+  });
+});
+

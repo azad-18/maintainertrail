@@ -1,5 +1,6 @@
-import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
 
@@ -94,7 +95,7 @@ export function auditRepository(directory: string): AuditReport {
   ];
 
   for (const item of documentation) {
-    const inspection = inspectFile(join(root, item.file));
+    const inspection = inspectRootFile(root, item.file);
 
     if (inspection.status !== "file") {
       const title = inspection.status === "not-file"
@@ -149,7 +150,7 @@ export function auditRepository(directory: string): AuditReport {
       }
       if (parentInspection.status === "unreadable") {
         unreadableCodeOwnersPaths.push(location.label);
-        continue;
+        break;
       }
     }
 
@@ -160,6 +161,7 @@ export function auditRepository(directory: string): AuditReport {
     }
     if (inspection.status === "unreadable") {
       unreadableCodeOwnersPaths.push(location.label);
+      break;
     }
   }
 
@@ -241,7 +243,10 @@ export function auditRepository(directory: string): AuditReport {
     ".nvmrc",
     ".node-version"
   ];
-  const detectedNodeMarkers = nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file");
+  const rootSearchable = canSearchDirectory(root);
+  const detectedNodeMarkers = rootSearchable
+    ? nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file")
+    : [];
   const packageInspection = inspectFile(packagePath);
 
   if (packageInspection.status === "missing") {
@@ -263,18 +268,36 @@ export function auditRepository(directory: string): AuditReport {
       recommendation: "Replace the package.json directory, symlink, or special file with a regular JSON file inside the repository."
     });
   } else if (packageInspection.status === "unreadable") {
-    findings.push({
-      id: FINDING_IDS.nodePackageJsonUnreadable,
-      severity: "high",
-      title: "package.json could not be inspected",
-      evidence: packageInspection.error,
-      recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
-    });
+    if (rootSearchable) {
+      findings.push({
+        id: FINDING_IDS.nodePackageJsonUnreadable,
+        severity: "high",
+        title: "package.json could not be inspected",
+        evidence: packageInspection.error,
+        recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
+      });
+    }
   } else {
     let packageContent: string | undefined;
 
     try {
-      packageContent = readFileSync(packagePath, "utf8");
+      const packageRead = readRegularFileNoFollow(packagePath);
+      if (packageRead.status !== "present") {
+        const isNotFile = packageRead.status === "not-file";
+        findings.push({
+          id: isNotFile ? FINDING_IDS.nodePackageJsonNotFile : FINDING_IDS.nodePackageJsonUnreadable,
+          severity: "high",
+          title: isNotFile ? "package.json is not a regular file" : "package.json could not be read",
+          evidence: isNotFile
+            ? "The root package.json changed to a non-regular file while it was being inspected."
+            : "The root package.json could not be safely opened and read.",
+          recommendation: isNotFile
+            ? "Replace package.json with a regular JSON file inside the repository."
+            : "Check file permissions and ensure the audit process can read the root package.json."
+        });
+      } else {
+        packageContent = packageRead.content.replace(/^\uFEFF/, "");
+      }
     } catch (error) {
       findings.push({
         id: FINDING_IDS.nodePackageJsonUnreadable,
@@ -345,7 +368,7 @@ export function auditRepository(directory: string): AuditReport {
   if (workflowsInspection?.status === "directory") {
     try {
       hasWorkflowFile = readdirSync(workflowsPath, { withFileTypes: true })
-        .some((entry) => entry.isFile() && /\.ya?ml$/i.test(entry.name));
+        .some((entry) => entry.isFile() && /^.+\.ya?ml$/i.test(entry.name));
     } catch (error) {
       workflowReadError = filesystemErrorMessage(error);
     }

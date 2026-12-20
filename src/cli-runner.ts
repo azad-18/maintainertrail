@@ -11,6 +11,13 @@ interface CliOutput {
   error: (message: string) => void;
 }
 
+interface ParsedArguments {
+  positionals: string[];
+  options: string[];
+  literalOptionValueIndexes: Set<number>;
+}
+
+const CLI_ERROR_EXIT_CODE = 2;
 const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
 const handoffUsage = "Usage: relay handoff <directory> [--json | --output <directory>] | relay handoff verify <package-directory>";
 const pluginUsage = "Usage: relay plugin validate <plugin-package-directory> [another-package-directory ...]";
@@ -34,13 +41,98 @@ function printHelp(output: CliOutput): void {
   output.log("Use --version to print the installed RELAY version.");
 }
 
+/**
+ * Recognizes help flags anywhere they are not being consumed as an option value.
+ * A POSIX -- delimiter ends option parsing, including help-flag recognition.
+ */
+function hasHelpFlag(args: string[]): boolean {
+  let positionalOnly = false;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index] ?? "";
+
+    if (!positionalOnly && token === "--") {
+      positionalOnly = true;
+      continue;
+    }
+    if (positionalOnly) {
+      continue;
+    }
+
+    if (token === "--output" || token === "--fail-on") {
+      if (args[index + 1] === "--") {
+        positionalOnly = true;
+        index += 2;
+      } else {
+        index += 1;
+      }
+      continue;
+    }
+
+    if (token === "--help" || token === "-h") {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Separates positional arguments from option tokens while honoring the POSIX
+ * end-of-options delimiter. Value options consume their next token; a delimiter
+ * between an option and its value permits a literal value beginning with "-".
+ */
+function splitArguments(args: string[], valueOptions: readonly string[] = []): ParsedArguments {
+  const positionals: string[] = [];
+  const options: string[] = [];
+  const literalOptionValueIndexes = new Set<number>();
+  let positionalOnly = false;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index] ?? "";
+
+    if (!positionalOnly && token === "--") {
+      positionalOnly = true;
+      continue;
+    }
+
+    if (!positionalOnly && valueOptions.includes(token)) {
+      let value = args[index + 1];
+      let literalValue = false;
+
+      if (value === "--") {
+        positionalOnly = true;
+        literalValue = true;
+        value = args[index + 2];
+        index += 2;
+      } else {
+        index += 1;
+      }
+
+      options.push(token, value ?? "");
+      if (literalValue) {
+        literalOptionValueIndexes.add(options.length - 1);
+      }
+      continue;
+    }
+
+    if (!positionalOnly && token.startsWith("-")) {
+      options.push(token);
+    } else {
+      positionals.push(token);
+    }
+  }
+
+  return { positionals, options, literalOptionValueIndexes };
+}
+
 function runPluginValidation(directories: string[], output: CliOutput): number {
   if (directories.length === 0 || directories.some((directory) =>
     directory.length === 0 || directory.startsWith("--")
   )) {
     output.error("Error: provide one or more plugin package directory paths; options are not supported.");
     output.log(pluginUsage);
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 
   try {
@@ -56,17 +148,11 @@ function runPluginValidation(directories: string[], output: CliOutput): number {
     return 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Plugin manifest validation failed.");
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 }
 
-function runHandoffVerification(directory: string, args: string[], output: CliOutput): number {
-  if (args.length !== 0) {
-    output.error("Error: handoff verify accepts only a package directory.");
-    output.log(handoffUsage);
-    return 1;
-  }
-
+function runHandoffVerification(directory: string, output: CliOutput): number {
   try {
     const result = verifyHandoffPackage(directory);
     output.log("Handoff package verified: " + directory);
@@ -74,16 +160,16 @@ function runHandoffVerification(directory: string, args: string[], output: CliOu
     return 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Handoff package verification failed.");
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 }
 
-function runHandoff(directory: string, args: string[], output: CliOutput): number {
+function runHandoff(directory: string, parsed: ParsedArguments, output: CliOutput): number {
   let json = false;
   let outputDirectory: string | undefined;
 
-  for (let index = 0; index < args.length; index += 1) {
-    const option = args[index];
+  for (let index = 0; index < parsed.options.length; index += 1) {
+    const option = parsed.options[index];
 
     if (option === "--json" && !json && outputDirectory === undefined) {
       json = true;
@@ -91,11 +177,13 @@ function runHandoff(directory: string, args: string[], output: CliOutput): numbe
     }
 
     if (option === "--output" && outputDirectory === undefined && !json) {
-      const value = args[index + 1];
-      if (!value || value.startsWith("--")) {
-        output.error("Error: --output requires a directory path.");
+      const value = parsed.options[index + 1];
+      const valueIndex = index + 1;
+      const literalValue = parsed.literalOptionValueIndexes.has(valueIndex);
+      if (!value || (!literalValue && value.startsWith("-"))) {
+        output.error("Error: --output requires a directory path. Use --output -- <path> for paths beginning with '-'.");
         output.log(handoffUsage);
-        return 1;
+        return CLI_ERROR_EXIT_CODE;
       }
       outputDirectory = value;
       index += 1;
@@ -104,7 +192,7 @@ function runHandoff(directory: string, args: string[], output: CliOutput): numbe
 
     output.error("Error: handoff accepts either --json or one --output <directory> option.");
     output.log(handoffUsage);
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 
   try {
@@ -120,7 +208,7 @@ function runHandoff(directory: string, args: string[], output: CliOutput): numbe
     return 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Handoff report generation failed.");
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 }
 
@@ -134,12 +222,7 @@ export function runCli(args: string[], output: CliOutput = {
     return 0;
   }
 
-  const helpRequested = (args.length === 1 && ["--help", "-h"].includes(args[0] ?? ""))
-    || (args.length === 2
-      && ["audit", "handoff", "plugin"].includes(args[0] ?? "")
-      && ["--help", "-h"].includes(args[1] ?? ""));
-
-  if (helpRequested) {
+  if (hasHelpFlag(args)) {
     printHelp(output);
     return 0;
   }
@@ -148,29 +231,53 @@ export function runCli(args: string[], output: CliOutput = {
     if (args[1] !== "validate") {
       output.error('Error: expected "plugin validate".');
       output.log(pluginUsage);
-      return 1;
+      return CLI_ERROR_EXIT_CODE;
     }
-    return runPluginValidation(args.slice(2), output);
+
+    const parsed = splitArguments(args.slice(2));
+    if (parsed.positionals.length === 0 || parsed.options.length > 0) {
+      output.error("Error: provide one or more plugin package directory paths; options are not supported.");
+      output.log(pluginUsage);
+      return CLI_ERROR_EXIT_CODE;
+    }
+
+    return runPluginValidation(parsed.positionals, output);
   }
 
   if (args[0] === "handoff") {
     if (args[1] === "verify") {
-      const packageDirectory = args[2];
-      if (!packageDirectory || packageDirectory.startsWith("--")) {
+      const parsed = splitArguments(args.slice(2));
+      if (parsed.positionals.length === 0) {
         output.error("Error: provide a handoff package directory.");
         output.log(handoffUsage);
-        return 1;
+        return CLI_ERROR_EXIT_CODE;
       }
-      return runHandoffVerification(packageDirectory, args.slice(3), output);
+      if (parsed.positionals.length !== 1 || parsed.options.length > 0) {
+        output.error("Error: handoff verify accepts only a package directory.");
+        output.log(handoffUsage);
+        return CLI_ERROR_EXIT_CODE;
+      }
+      return runHandoffVerification(parsed.positionals[0] ?? "", output);
     }
 
-    const directory = args[1];
-    if (!directory || directory.startsWith("--")) {
+    const parsed = splitArguments(args.slice(1), ["--output", "--fail-on"]);
+    if (parsed.positionals.length === 0) {
       output.error("Error: provide a target directory.");
       output.log(handoffUsage);
-      return 1;
+      return CLI_ERROR_EXIT_CODE;
     }
-    return runHandoff(directory, args.slice(2), output);
+    if (parsed.positionals.length !== 1) {
+      output.error("Error: handoff accepts exactly one target directory.");
+      output.log(handoffUsage);
+      return CLI_ERROR_EXIT_CODE;
+    }
+
+    const directory = parsed.positionals[0] ?? "";
+    return runHandoff(directory, {
+      positionals: [],
+      options: parsed.options,
+      literalOptionValueIndexes: parsed.literalOptionValueIndexes
+    }, output);
   }
 
   if (args[0] !== "audit") {
@@ -178,27 +285,21 @@ export function runCli(args: string[], output: CliOutput = {
     output.log(usage);
     output.log(handoffUsage);
     output.log(pluginUsage);
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 
-  const directory = args[1];
-  if (!directory || directory.startsWith("--")) {
-    output.error("Error: provide a target directory.");
-    output.log(usage);
-    return 1;
-  }
-
+  const parsed = splitArguments(args.slice(1), ["--fail-on"]);
   let json = false;
   let failOn: FindingSeverity | undefined;
 
   const invalidOptions = (): number => {
     output.error("Error: expected --json and/or --fail-on <low|medium|high>.");
     output.log(usage);
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   };
 
-  for (let index = 2; index < args.length; index += 1) {
-    const option = args[index];
+  for (let index = 0; index < parsed.options.length; index += 1) {
+    const option = parsed.options[index];
 
     if (option === "--json") {
       if (json) {
@@ -208,13 +309,12 @@ export function runCli(args: string[], output: CliOutput = {
       continue;
     }
 
-    if (option === "--fail-on") {
-      if (failOn !== undefined) {
-        return invalidOptions();
-      }
-
-      const severity = args[index + 1];
-      if (severity !== "low" && severity !== "medium" && severity !== "high") {
+    if (option === "--fail-on" && failOn === undefined) {
+      const severity = parsed.options[index + 1];
+      const valueIndex = index + 1;
+      const literalValue = parsed.literalOptionValueIndexes.has(valueIndex);
+      if (!severity || (!literalValue && severity.startsWith("-"))
+        || (severity !== "low" && severity !== "medium" && severity !== "high")) {
         return invalidOptions();
       }
 
@@ -225,6 +325,14 @@ export function runCli(args: string[], output: CliOutput = {
 
     return invalidOptions();
   }
+
+  if (parsed.positionals.length !== 1) {
+    output.error("Error: provide exactly one target directory.");
+    output.log(usage);
+    return CLI_ERROR_EXIT_CODE;
+  }
+
+  const directory = parsed.positionals[0] ?? "";
 
   try {
     const report = auditRepository(directory);
@@ -246,9 +354,11 @@ export function runCli(args: string[], output: CliOutput = {
       (finding) => severityRank[finding.severity] >= severityRank[threshold]
     );
 
+    // Exit code 1 is reserved exclusively for a completed audit that breaches
+    // the configured threshold. Usage and execution errors always return 2.
     return thresholdReached ? 1 : 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Audit failed.");
-    return 1;
+    return CLI_ERROR_EXIT_CODE;
   }
 }

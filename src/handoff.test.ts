@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   mkdtempSync,
   mkdirSync,
   rmSync,
@@ -269,4 +270,81 @@ describe("RELAY handoff report contract", () => {
       // The shared afterEach hook owns this temporary directory.
     }
   });
+  it("accepts root documentation filenames with case-insensitive matching", () => {
+    const directory = makeRepository();
+    writeRepositoryFile(directory, "readme.md", "# Project\\n");
+    writeRepositoryFile(directory, "contributing.md", "# Contributing\\n");
+    writeRepositoryFile(directory, "security.md", "# Security\\n");
+    writeRepositoryFile(directory, "changelog.md", "# Changelog\\n");
+
+    const report = buildHandoffReport(directory);
+
+    expect(report.continuity.documents).toEqual({
+      readme: "present",
+      contributing: "present",
+      security: "present",
+      changelog: "present"
+    });
+  });
+
+  it("parses a BOM-prefixed package.json and retains its scripts", () => {
+    const directory = makeRepository();
+    writeRepositoryFile(directory, "package.json", String.fromCharCode(0xfeff) + JSON.stringify({
+      scripts: { test: "vitest run", build: "tsc" }
+    }));
+
+    const report = buildHandoffReport(directory);
+
+    expect(report.project.ecosystem).toBe("nodejs");
+    expect(report.project.packageJson).toBe("present");
+    expect(report.project.scripts).toEqual(["build", "test"]);
+  });
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "does not infer Node.js from package metadata hidden by root permissions",
+    () => {
+      const directory = makeRepository();
+      chmodSync(directory, 0o400);
+
+      try {
+        const report = buildHandoffReport(directory);
+        expect(report.project.ecosystem).toBe("unknown");
+        expect(report.project.packageJson).toBe("unreadable");
+      } finally {
+        chmodSync(directory, 0o700);
+      }
+    }
+  );
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "does not fall back to root CODEOWNERS when .github is unreadable",
+    () => {
+      const directory = makeRepository();
+      const githubDirectory = join(directory, ".github");
+      mkdirSync(githubDirectory);
+      writeRepositoryFile(directory, "CODEOWNERS", "* @fallback\\n");
+      chmodSync(githubDirectory, 0o200);
+
+      try {
+        const report = buildHandoffReport(directory);
+        expect(report.maintainers).toEqual({
+          codeownersPath: null,
+          codeownersStatus: "unreadable"
+        });
+      } finally {
+        chmodSync(githubDirectory, 0o700);
+      }
+    }
+  );
+
+  it("does not recognize a bare workflow extension dotfile", () => {
+    const directory = makeRepository();
+    writeRepositoryFile(directory, ".github/workflows/.yaml", "name: Invalid workflow filename\\n");
+
+    const report = buildHandoffReport(directory);
+
+    expect(report.operations.workflowsDirectory).toBe("available");
+    expect(report.operations.workflows).toEqual([]);
+  });
+
 });
