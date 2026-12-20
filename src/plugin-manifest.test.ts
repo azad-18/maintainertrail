@@ -60,6 +60,7 @@ describe("parsePluginManifest", () => {
     expect(Object.isFrozen(manifest.capabilities)).toBe(true);
     expect(Object.isFrozen(manifest.checks)).toBe(true);
     expect(Object.isFrozen(manifest.checks[0])).toBe(true);
+    expect(Object.isFrozen(manifest.tags)).toBe(true);
   });
 
   it("rejects non-object values, unsupported schema versions, and unknown properties", () => {
