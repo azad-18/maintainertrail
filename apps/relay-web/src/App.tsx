@@ -66,7 +66,7 @@ function HandoffView({ report }: { report: HandoffReportView }) {
       <div className="border-b border-slate-100 py-3">
         <h3 className="mb-2 text-xs font-bold text-slate-600">Detected ecosystems</h3>
         {report.project.ecosystems === undefined
-          ? <span className="text-xs text-slate-400">Not included in this report version.</span>
+          ? <span className="text-xs text-slate-400">Inventory unavailable for this report.</span>
           : report.project.ecosystems.length > 0
             ? <div className="space-y-2">{report.project.ecosystems.map((ecosystem) => <div key={ecosystem.id} className="rounded-lg bg-slate-50 p-2"><div className="text-xs font-semibold capitalize text-slate-700">{ecosystem.id}</div><p className="mt-1 break-all text-[11px] text-slate-500">{ecosystem.markers.join(", ")}</p></div>)}</div>
             : <span className="text-xs text-slate-400">No supported root markers detected.</span>}
