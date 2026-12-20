@@ -196,7 +196,8 @@ RELAY also provides `normalizePluginFindings(pluginId, checkId, value)` to valid
 
 Findings are signals for maintainer review, not automatic proof that a project is unhealthy or insecure. In particular:
 
-- A missing `package.json` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.\n- Python test discovery is a shallow, filename-based signal. It checks root `test_*.py` / `*_test.py` files and direct Python files in root `test/` and `tests/` directories; it does not parse pytest configuration, recurse into nested directories, or prove that tests pass. Unreadable test directories are treated as unknown rather than empty.
+- A missing `package.json` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.
+- Python test discovery is a shallow, filename-based signal. It checks root `test_*.py` / `*_test.py` files and direct Python files in root `test/` and `tests/` directories; it does not parse pytest configuration, recurse into nested directories, or prove that tests pass. Unreadable test directories are treated as unknown rather than empty.
 - GitHub Actions detection checks file presence only. It does not parse YAML, validate workflow syntax, inspect permissions, or check whether a workflow has run successfully.
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
