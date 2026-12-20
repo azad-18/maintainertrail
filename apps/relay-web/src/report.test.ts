@@ -133,6 +133,13 @@ describe("parseRelayDocument", () => {
         { id: "python", markers: ["requirements.txt", "pyproject.toml"] }
       ] }
     })).toThrow("markers must be unique and sorted");
+
+    expect(() => parseRelayDocument({
+      ...base,
+      project: { ...handoffReport.project, ecosystems: [
+        { id: "python", markers: ["../pyproject.toml"] }
+      ] }
+    })).toThrow("ecosystem entry 1 is malformed");
   });
 
   it("rejects duplicate gap IDs in handoff reports", () => {
