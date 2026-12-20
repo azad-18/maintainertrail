@@ -10,6 +10,8 @@ Thanks for considering a contribution.
 
 ## Local checks
 
+CI tests the core package on Node.js 22, 24, and 26 on Linux, and runs a Node.js 22 compatibility matrix on Linux, macOS, and Windows. Platform-specific filesystem tests are skipped only where the operating system does not provide the required primitive.
+
 Run these commands before opening a pull request:
 
 - `npm run typecheck`
