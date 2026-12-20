@@ -48,6 +48,26 @@ describe("renderHandoffMarkdown", () => {
     expect(markdown.endsWith("\n")).toBe(true);
   });
 
+  it("renders ecosystem marker evidence in schema 2.1 reports", async () => {
+    const { buildHandoffReport } = await import("./handoff.js");
+    const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const directory = mkdtempSync(join(tmpdir(), "relay-handoff-ecosystems-"));
+
+    try {
+      writeFileSync(join(directory, "pyproject.toml"), "[project]\\n");
+      mkdirSync(join(directory, "src"));
+      writeFileSync(join(directory, "src", "nested.pyproject.toml"), "ignored");
+      const markdown = renderHandoffMarkdown(buildHandoffReport(directory));
+
+      expect(markdown).toContain("python (markers: pyproject.toml)");
+      expect(markdown).not.toContain("nested.pyproject.toml");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("escapes hostile paths and flattens newline characters before rendering", () => {
     const hostileName = "evil" + String.fromCharCode(96) + "[x]|<img>.yml";
     const report = makeReport({
