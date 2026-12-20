@@ -202,6 +202,31 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     schemaVersion: value.schemaVersion as "1.0" | "1.1",
     ...(gaps === undefined ? {} : { gaps }),
     ...(gapSummary === undefined ? {} : { gapSummary }),
+    target: value.target,
+    project: {
+      ecosystem,
+      packageJson,
+      scripts: project.scripts
+    },
+    operations: {
+      workflowsDirectory,
+      workflows: operations.workflows
+    },
+    maintainers: {
+      codeownersPath: maintainers.codeownersPath,
+      codeownersStatus
+    },
+    continuity: {
+      documents: {
+        readme: documents.readme as string,
+        contributing: documents.contributing as string,
+        security: documents.security as string,
+        changelog: documents.changelog as string
+      },
+      licenseDirectory,
+      licensePath: continuity.licensePath
+    }
+  };
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
