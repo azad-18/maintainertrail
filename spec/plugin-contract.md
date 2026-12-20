@@ -57,7 +57,7 @@ interface RelayPluginFinding {
 }
 ```
 
-The host will provide repository access through a read-only context. Paths are repository-relative POSIX paths; absolute paths, traversal segments, and symlink traversal are rejected. File reads are bounded and return explicit missing, non-file, and unreadable states rather than silently following links.
+The host provides repository access through a read-only context. Paths are repository-relative POSIX paths; absolute paths, traversal segments, and symlink traversal are rejected. File reads are bounded and return explicit missing, non-file, and unreadable states rather than silently following links.
 
 ## Finding identity and ordering
 
@@ -87,4 +87,4 @@ The host will provide repository access through a read-only context. Paths are r
 
 ## Implementation status
 
-This document and its JSON Schema define the proposed v1 contract. The runtime plugin loader, safe repository context, validation, and CLI configuration are not implemented by this specification-only milestone. They must be delivered with tests before plugins are enabled in production.
+The manifest schema, runtime API, safe repository context, validation, deterministic ordering, and isolated check-error handling are implemented and tested. Plugins must currently be imported and passed explicitly to `runPlugins(target, plugins)`. Dynamic package loading, CLI configuration, and integration of plugin findings into the core audit report are not implemented. Plugin entrypoints run with ordinary host-process privileges and are not sandboxed.

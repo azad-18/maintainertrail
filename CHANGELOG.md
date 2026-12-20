@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Implement explicit `runPlugins(target, plugins)` execution with Zod manifest/finding validation, bounded read-only symlink-aware repository context, deterministic ordering, stable namespaced IDs, semantic-version compatibility checks, and sanitized per-check errors; add plugin runtime and installed-package tests.
 - Specify the proposed RELAY plugin manifest and API v1.0, including explicit loading, namespaced findings, deterministic ordering, safe read-only repository context requirements, and the plugin trust boundary; add a schema fixture test.
 - Upgrade generated handoff reports to schema 2.0 with audit-derived continuity gaps and severity summaries; preserve schema 1.0 reading, Markdown rendering, and package verification.
 - Add a React and Tailwind static report viewer for audit and handoff JSON, with local file loading, strict schema checks, severity filtering, search, mobile layouts, and no server-side upload or persistence; add isolated web dependency locking and CI type-check/build/audit.

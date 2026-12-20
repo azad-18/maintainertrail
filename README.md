@@ -110,6 +110,14 @@ Open the forwarded Vite port in Codespaces. The viewer accepts audit report sche
 
 The viewer does not verify handoff package checksums. Run `relay handoff verify <package-directory>` in the CLI before distributing a handoff package. Reports contain absolute local paths; review them before sharing.
 
+## Plugin API (early)
+
+The core exposes `runPlugins(target, plugins)` for explicitly supplied plugin objects. The runner validates manifests and findings with Zod, provides bounded read-only repository access, rejects path traversal and symlinks, orders plugin results deterministically, and isolates check failures. A plugin can contribute stable, namespaced findings without changing the core audit schema.
+
+Plugins must be imported and passed explicitly by the caller. There is no dynamic package loader, CLI plugin flag, automatic discovery, or automatic installation yet. Plugin code executes in the host Node.js process; declared capabilities are metadata, not a security sandbox. Only execute plugin code you trust.
+
+The manifest and runtime contract are documented in [`spec/plugin-contract.md`](spec/plugin-contract.md), with a versioned [manifest schema](spec/plugin-manifest.schema.json) and [example](spec/examples/relay-plugin.json).
+
 ## GitHub Action (preview)
 
 RELAY includes a composite GitHub Action in [`action.yml`](action.yml). It audits the checked-out workspace and exposes the generated JSON report path:
