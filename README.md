@@ -157,6 +157,7 @@ The action is in preview while RELAY remains unpublished. The example uses the m
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE`; reports when the root cannot be listed |
 | Node.js metadata | Parses a regular, non-symlink root `package.json` up to 1 MiB when present and checks for usable `test` and `build` scripts |
 | Python continuity | Detects Python project markers and reports when conventional `test_*.py` or `*_test.py` files are not found at the root or directly inside root `test/` or `tests/` directories |
+| Go root package | Checks for conventional root `*_test.go` files when regular `go.mod` and non-test Go source files are present at the root |
 | Missing Node.js metadata | Reports a missing `package.json` only when it finds a root Node.js marker: `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `.nvmrc`, or `.node-version` |
 | GitHub Actions | Checks for at least one direct `.yml` or `.yaml` file under real, non-symlink `.github` and `.github/workflows` directories |
 
@@ -210,6 +211,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 
 - A missing `package.json` is only reported when explicit Node.js project markers are present. This conservative rule avoids flagging Python, Rust, Go, and other repositories merely because they do not use Node.js.
 - Python test discovery is a shallow, filename-based signal. It checks root `test_*.py` / `*_test.py` files and direct Python files in root `test/` and `tests/` directories; it does not parse pytest configuration, recurse into nested directories, or prove that tests pass. Unreadable test directories are treated as unknown rather than empty.
+- Go discovery uses root filenames only. It skips workspace-only and subpackage-only layouts, ignores dot- and underscore-prefixed sources, and suppresses the finding on ambiguous Go entries or inspection errors. Nested tests may exist. RELAY does not parse Go code, build tags or configuration, or run Go commands.
 - GitHub Actions detection checks file presence only. It does not parse YAML, validate workflow syntax, inspect permissions, or check whether a workflow has run successfully.
 - Documentation checks currently look only for the named files at the repository root. They do not assess documentation quality or completeness.
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
