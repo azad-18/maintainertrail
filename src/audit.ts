@@ -1,8 +1,8 @@
 import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
-import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 
 function isTargetDirectory(path: string): boolean {
   // The selected target itself may be a symlink; the caller explicitly chose it.
@@ -245,9 +245,9 @@ export function auditRepository(directory: string): AuditReport {
   ];
   const rootSearchable = canSearchDirectory(root);
   const detectedNodeMarkers = rootSearchable
-    ? nodeProjectMarkers.filter((marker) => inspectRootFile(root, marker).status === "file")
+    ? nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file")
     : [];
-  const packageInspection = inspectRootFile(root, "package.json");
+  const packageInspection = inspectFile(packagePath);
 
   if (packageInspection.status === "missing") {
     if (detectedNodeMarkers.length > 0) {
@@ -267,29 +267,50 @@ export function auditRepository(directory: string): AuditReport {
       evidence: "The root package.json path exists but is not a regular, non-symlink file.",
       recommendation: "Replace the package.json directory, symlink, or special file with a regular JSON file inside the repository."
     });
-  } else if (packageInspection.status === "unreadable" && rootSearchable) {
-    findings.push({
-      id: FINDING_IDS.nodePackageJsonUnreadable,
-      severity: "high",
-      title: "package.json could not be inspected",
-      evidence: packageInspection.error,
-      recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
-    });
-  } else if (packageInspection.status === "file" && rootSearchable) {
-    const readResult = readRegularFileNoFollow(packagePath);
-
-    if (readResult.status !== "present") {
-      const isNotFile = readResult.status === "not-file";
+  } else if (packageInspection.status === "unreadable") {
+    if (rootSearchable) {
       findings.push({
-        id: isNotFile ? FINDING_IDS.nodePackageJsonNotFile : FINDING_IDS.nodePackageJsonUnreadable,
+        id: FINDING_IDS.nodePackageJsonUnreadable,
         severity: "high",
-        title: isNotFile ? "package.json is not a regular file" : "package.json could not be read",
-        evidence: "The package.json path changed or became unreadable during no-follow file inspection.",
-        recommendation: "Ensure package.json is a readable regular file inside the repository."
+        title: "package.json could not be inspected",
+        evidence: packageInspection.error,
+        recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
       });
-    } else {
+    }
+  } else {
+    let packageContent: string | undefined;
+
+    try {
+      const packageRead = readRegularFileNoFollow(packagePath);
+      if (packageRead.status !== "present") {
+        const isNotFile = packageRead.status === "not-file";
+        findings.push({
+          id: isNotFile ? FINDING_IDS.nodePackageJsonNotFile : FINDING_IDS.nodePackageJsonUnreadable,
+          severity: "high",
+          title: isNotFile ? "package.json is not a regular file" : "package.json could not be read",
+          evidence: isNotFile
+            ? "The root package.json changed to a non-regular file while it was being inspected."
+            : "The root package.json could not be safely opened and read.",
+          recommendation: isNotFile
+            ? "Replace package.json with a regular JSON file inside the repository."
+            : "Check file permissions and ensure the audit process can read the root package.json."
+        });
+      } else {
+        packageContent = packageRead.content.replace(/^\uFEFF/, "");
+      }
+    } catch (error) {
+      findings.push({
+        id: FINDING_IDS.nodePackageJsonUnreadable,
+        severity: "high",
+        title: "package.json could not be read",
+        evidence: error instanceof Error ? error.message : "Unknown file read error.",
+        recommendation: "Check file permissions and ensure the audit process can read the root package.json."
+      });
+    }
+
+    if (packageContent !== undefined) {
       try {
-        const parsed: unknown = JSON.parse(readResult.content);
+        const parsed: unknown = JSON.parse(packageContent);
         if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
           throw new Error("package.json must contain a JSON object");
         }
