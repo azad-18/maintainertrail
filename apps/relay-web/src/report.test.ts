@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { parseRelayDocument, readRelayFile } from "./report";
+
+const auditReport = {
+  schemaVersion: "1.0",
+  target: "/workspace/example",
+  findings: [
+    {
+      id: "docs.readme",
+      severity: "high",
+      title: "README is missing",
+      evidence: "README.md was not found at the repository root.",
+      recommendation: "Add a root README.md."
+    },
+    {
+      id: "node.script.test",
+      severity: "medium",
+      title: "Test script is missing",
+      evidence: "package.json does not define a test script.",
+      recommendation: "Add a deterministic test command."
+    }
+  ],
+  summary: { total: 2, high: 1, medium: 1, low: 0 }
+};
+
+const handoffReport = {
+  schemaVersion: "1.0",
+  target: "/workspace/example",
+  project: { ecosystem: "nodejs", packageJson: "present", scripts: ["build", "test"] },
+  operations: { workflowsDirectory: "available", workflows: [".github/workflows/ci.yml"] },
+  maintainers: { codeownersPath: ".github/CODEOWNERS", codeownersStatus: "present" },
+  continuity: {
+    documents: { readme: "present", contributing: "missing", security: "present", changelog: "present" },
+    licenseDirectory: "available",
+    licensePath: "LICENSE"
+  }
+};
+
+describe("parseRelayDocument", () => {
+  it("accepts a valid audit report and recalculates summary counts", () => {
+    const parsed = parseRelayDocument(auditReport);
+    expect(parsed.kind).toBe("audit");
+    if (parsed.kind !== "audit") throw new Error("Expected audit report");
+    expect(parsed.summary).toEqual({ total: 2, high: 1, medium: 1, low: 0 });
+  });
+
+  it("accepts a valid handoff report", () => {
+    const parsed = parseRelayDocument(handoffReport);
+    expect(parsed.kind).toBe("handoff");
+    if (parsed.kind !== "handoff") throw new Error("Expected handoff report");
+    expect(parsed.operations.workflows).toEqual([".github/workflows/ci.yml"]);
+  });
+
+  it("rejects an unsupported schema version", () => {
+    expect(() => parseRelayDocument({ ...auditReport, schemaVersion: "2.0" }))
+      .toThrow("Expected version 1.0");
+  });
+
+  it("rejects inconsistent audit summary counts", () => {
+    expect(() => parseRelayDocument({
+      ...auditReport,
+      summary: { total: 2, high: 2, medium: 0, low: 0 }
+    })).toThrow("summary is inconsistent");
+  });
+
+  it("rejects malformed findings instead of rendering untrusted values", () => {
+    expect(() => parseRelayDocument({
+      ...auditReport,
+      findings: [{ id: "docs.readme", severity: "critical", title: "x", evidence: "x", recommendation: "x" }]
+    })).toThrow("finding 1 is malformed");
+  });
+
+  it("rejects incomplete handoff sections", () => {
+    expect(() => parseRelayDocument({
+      ...handoffReport,
+      continuity: { ...handoffReport.continuity, documents: { readme: "present" } }
+    })).toThrow("missing document status");
+  });
+
+  it("rejects unrelated JSON files", () => {
+    expect(() => parseRelayDocument({ hello: "world" }))
+      .toThrow("Unsupported or invalid RELAY report schema");
+  });
+});
+
+
+describe("readRelayFile", () => {
+  it("parses a valid JSON file through the same report validator", async () => {
+    const file = new File([JSON.stringify(auditReport)], "audit.json", { type: "application/json" });
+    const parsed = await readRelayFile(file);
+    expect(parsed.kind).toBe("audit");
+  });
+
+  it("rejects invalid JSON files", async () => {
+    const file = new File(["{not json"], "broken.json", { type: "application/json" });
+    await expect(readRelayFile(file)).rejects.toThrow("not valid JSON");
+  });
+
+  it("rejects files larger than the browser memory limit", async () => {
+    const file = new File(["x".repeat(2 * 1024 * 1024 + 1)], "large.json");
+    await expect(readRelayFile(file)).rejects.toThrow("2 MB limit");
+  });
+});

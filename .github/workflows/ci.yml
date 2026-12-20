@@ -165,3 +165,26 @@ jobs:
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.md"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/manifest.json"
           node "$GITHUB_WORKSPACE/dist/cli.js" handoff verify "$RELAY_HANDOFF_PACKAGE_PATH"
+
+  web-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install web dependencies
+        run: npm ci --prefix apps/relay-web
+
+      - name: Audit web dependencies
+        run: npm audit --prefix apps/relay-web --audit-level=high
+
+      - name: Type-check web application
+        run: npm run typecheck --prefix apps/relay-web
+
+      - name: Build web application
+        run: npm run build --prefix apps/relay-web

@@ -26,3 +26,13 @@ Run these commands before opening a pull request:
 ## Reporting issues
 
 Please include the Node.js version, operating system, command run, expected behavior, actual behavior, and a minimal reproduction where possible.
+
+## Web report viewer
+
+The independent web application lives in `apps/relay-web`. Install its locked dependencies and run its checks with:
+
+- `npm ci --prefix apps/relay-web`
+- `npm run typecheck --prefix apps/relay-web`
+- `npm run build --prefix apps/relay-web`
+
+The root `npm test` command also runs the web report parser tests. The viewer is a static client application; do not add a backend upload endpoint or persistent browser storage for repository reports without an explicit privacy and security review.

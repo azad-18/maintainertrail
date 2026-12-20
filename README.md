@@ -96,6 +96,20 @@ The current stable finding IDs and their trigger conditions are listed in the [f
 
 The target directory must already exist and be accessible to the process. In GitHub Codespaces, run these commands from the integrated terminal; this workflow also works when accessing the Codespace from an Android phone.
 
+## Web report viewer (preview)
+
+The first web application is a static, local-first viewer for RELAY audit and handoff JSON reports. It runs entirely in the browser: selected files are read into browser memory and are not uploaded to a RELAY server, saved to local storage, or sent to an external API.
+
+```sh
+cd apps/relay-web
+npm ci
+npm run dev
+```
+
+Open the forwarded Vite port in Codespaces. The viewer accepts version 1.0 audit and handoff JSON reports up to 2 MB. It validates the report structure and summary counts before rendering findings, evidence, recommendations, workflow inventory, ownership status, and documentation coverage. React renders untrusted report strings as text; the application does not inject report content as HTML.
+
+The viewer does not verify handoff package checksums. Run `relay handoff verify <package-directory>` in the CLI before distributing a handoff package. Reports contain absolute local paths; review them before sharing.
+
 ## GitHub Action (preview)
 
 RELAY includes a composite GitHub Action in [`action.yml`](action.yml). It audits the checked-out workspace and exposes the generated JSON report path:
