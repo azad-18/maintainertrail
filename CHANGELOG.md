@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Harden plugin repository-context reads, plugin manifest reads, and plugin entrypoint validation against FIFO blocking and file substitution by using non-blocking opens and opened-file identity checks; add FIFO regression tests.
+
 - Reject duplicate finding IDs in audit reports and duplicate gap IDs in handoff reports loaded by the web viewer, matching the report contract and avoiding ambiguous UI entries.
 
 - Harden handoff package verification against concurrent file substitution by reusing identity-checked, non-blocking, no-follow byte reads; add FIFO regression coverage.
