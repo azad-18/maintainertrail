@@ -128,11 +128,15 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
 
   const gaps = value.gaps;
   if (!gaps.every((gap) => isRecord(gap)
-    && typeof gap.id === "string" && gap.id.length > 0
+    && typeof gap.id === "string"
+    && /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(gap.id)
     && isOneOf(gap.severity, ["low", "medium", "high"])
     && typeof gap.title === "string" && gap.title.length > 0
     && typeof gap.evidence === "string" && gap.evidence.length > 0
     && typeof gap.recommendation === "string" && gap.recommendation.length > 0)) {
+    return false;
+  }
+  if (new Set(gaps.map((gap) => (gap as Record<string, unknown>).id)).size !== gaps.length) {
     return false;
   }
 

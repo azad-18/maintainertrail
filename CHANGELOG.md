@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Align handoff package verification with the report contract by validating gap identifier syntax and rejecting duplicate gap IDs, even when package checksums are recomputed.
+
 - Bound repository `package.json` inspection to 1 MiB and handoff package verification entries to 50 MiB, using chunked reads that also enforce limits if a file grows after inspection.
 
 - Honor the POSIX end-of-options delimiter for plugin package paths beginning with `--` instead of rejecting literal paths after option parsing has ended.
