@@ -1,18 +1,14 @@
 import { createHash } from "node:crypto";
 import {
-  closeSync,
-  constants,
-  fstatSync,
   lstatSync,
   mkdirSync,
-  openSync,
-  readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
   writeFileSync
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { readRegularFileNoFollowBuffer } from "./filesystem.js";
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import type { HandoffReportCompatible } from "./handoff-types.js";
@@ -66,29 +62,16 @@ function pathExists(path: string): boolean {
 }
 
 function readPackageFile(root: string, name: string): Buffer {
-  const path = join(root, name);
-  let descriptor: number | undefined;
+  const result = readRegularFileNoFollowBuffer(join(root, name));
 
-  try {
-    if (!lstatSync(path).isFile()) {
-      throw new Error("Handoff package entry is not a regular file: " + name);
-    }
-    descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    if (!fstatSync(descriptor).isFile()) {
-      throw new Error("Handoff package entry is not a regular file: " + name);
-    }
-    return readFileSync(descriptor);
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Handoff package entry")) {
-      throw error;
-    }
-    throw new Error("Unable to read handoff package entry " + name + ": "
-      + (error instanceof Error ? error.message : "unknown filesystem error"));
-  } finally {
-    if (descriptor !== undefined) {
-      closeSync(descriptor);
-    }
+  if (result.status === "present") {
+    return result.content;
   }
+  if (result.status === "not-file") {
+    throw new Error("Handoff package entry is not a regular file: " + name);
+  }
+
+  throw new Error("Unable to read handoff package entry " + name + ": " + result.status);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
