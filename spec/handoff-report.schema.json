@@ -16,7 +16,7 @@
   "properties": {
     "schemaVersion": {
       "const": "2.1",
-      "description": "Handoff report contract version 2.0. Includes audit-derived continuity gaps."
+      "description": "Handoff report contract version 2.1. Includes audit-derived continuity gaps and optional multi-ecosystem evidence."
     },
     "target": {
       "type": "string",
