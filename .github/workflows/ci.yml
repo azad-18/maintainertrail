@@ -46,6 +46,21 @@ jobs:
           node -e "const fs = require('node:fs'); const pack = JSON.parse(fs.readFileSync('npm-pack.json', 'utf8'))[0]; const files = new Set(pack.files.map((file) => file.path)); for (const required of ['dist/cli.js', 'dist/index.js', 'dist/index.d.ts', 'dist/handoff.js', 'dist/handoff-markdown.js', 'dist/handoff-package.js', 'dist/plugin-manifest.js', 'dist/plugin-context.js', 'dist/plugin-findings.js', 'README.md', 'LICENSE', 'spec/audit-report.schema.json', 'spec/audit-report-contract.md', 'spec/finding-ids.md', 'spec/handoff-report.schema.json', 'spec/handoff-report-v1.0.schema.json', 'spec/handoff-report-contract.md', 'spec/plugin-manifest.schema.json', 'spec/plugin-contract.md', 'spec/examples/relay-plugin.json', 'spec/handoff-package-manifest.schema.json']) { if (!files.has(required)) throw new Error('Package is missing ' + required); } if (pack.files.some((file) => file.path.endsWith('.test.js'))) throw new Error('Package must not contain compiled test files'); const cli = fs.readFileSync('dist/cli.js', 'utf8'); if (!cli.startsWith('#!/usr/bin/env node')) throw new Error('Built CLI is missing its Node.js shebang'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.bin?.relay !== './dist/cli.js') throw new Error('The relay executable is not mapped to dist/cli.js'); if (pkg.main !== './dist/index.js' || pkg.types !== './dist/index.d.ts' || pkg.exports?.['.']?.require !== './dist/index.js') throw new Error('The public library entrypoint is not mapped correctly');"
           tarball="$(node -p "JSON.parse(require('node:fs').readFileSync('npm-pack.json', 'utf8'))[0].filename")"
           npm install --prefix "$RUNNER_TEMP/relay-install-test" --no-save --no-audit --no-fund "$RUNNER_TEMP/$tarball"
+          RELAY_MODULE_PATH="$RUNNER_TEMP/relay-install-test/node_modules/relay-continuity-audit" node -e "const api = require(process.env.RELAY_MODULE_PATH); for (const name of ['auditRepository', 'buildHandoffReport', 'createHandoffPackage', 'verifyHandoffPackage', 'renderHandoffMarkdown', 'validatePluginPackage']) { if (typeof api[name] !== 'function') throw new Error('Missing public API export: ' + name); } const report = api.auditRepository(process.cwd()); if (report.schemaVersion !== api.REPORT_SCHEMA_VERSION || report.summary.total !== report.findings.length) throw new Error('Installed audit API returned an invalid report'); const handoff = api.buildHandoffReport(process.cwd()); if (handoff.schemaVersion !== api.HANDOFF_REPORT_SCHEMA_VERSION || handoff.gapSummary.total !== handoff.gaps.length) throw new Error('Installed handoff API returned an invalid report');"
+          cat > "$RUNNER_TEMP/relay-install-test/consumer.mts" <<'EOF'
+          import {
+            auditRepository,
+            buildHandoffReport,
+            createHandoffPackage,
+            verifyHandoffPackage,
+            type AuditReport
+          } from "relay-continuity-audit";
+
+          const audit: AuditReport = auditRepository(process.cwd());
+          const handoff = buildHandoffReport(process.cwd());
+          void [audit, handoff, createHandoffPackage, verifyHandoffPackage];
+          EOF
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --types node --typeRoots "$GITHUB_WORKSPACE/node_modules/@types" "$RUNNER_TEMP/relay-install-test/consumer.mts"
           "$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --help
           installed_version="$("$RUNNER_TEMP/relay-install-test/node_modules/.bin/relay" --version)"
           expected_version="$(node -p "require('./package.json').version")"
