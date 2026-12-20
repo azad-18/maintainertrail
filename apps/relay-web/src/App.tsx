@@ -128,7 +128,7 @@ export default function App() {
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div><p className="mb-2 text-[10px] font-extrabold tracking-[.2em] text-blue-700">MAINTAINER INTELLIGENCE</p><h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{report ? "Repository report" : "Understand what keeps a project maintainable."}</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">{report ? "A structured view of the evidence RELAY collected from this repository." : "Review audit findings and handoff readiness without sending repository data to a server."}</p></div>
-        <span className="whitespace-nowrap text-xs text-slate-500">● Audit v1.0 · Handoff v1.1</span>
+        <span className="whitespace-nowrap text-xs text-slate-500">● Audit v1.0 · Handoff v2.0</span>
       </div>
       <input ref={inputRef} type="file" accept="application/json,.json" className="hidden" aria-label="Choose a RELAY JSON report" onChange={(event) => void openFile(event.target.files?.[0])} />
       {!report ? <div onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} className={"flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center transition " + (dragging ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-white")}>

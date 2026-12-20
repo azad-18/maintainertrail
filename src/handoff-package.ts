@@ -135,7 +135,7 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     return true;
   }
 
-  if (value.schemaVersion !== "1.1" || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
+  if (value.schemaVersion !== "2.0" || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
     return false;
   }
 

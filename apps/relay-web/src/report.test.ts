@@ -53,13 +53,13 @@ describe("parseRelayDocument", () => {
 
   it("rejects an unsupported schema version", () => {
     expect(() => parseRelayDocument({ ...auditReport, schemaVersion: "2.0" }))
-      .toThrow("Expected version 1.0 or 1.1");
+      .toThrow("Expected version 1.0 or 2.0");
   });
 
-  it("accepts schema 1.1 handoff gaps and validates their summary", () => {
+  it("accepts schema 2.0 handoff gaps and validates their summary", () => {
     const parsed = parseRelayDocument({
       ...handoffReport,
-      schemaVersion: "1.1",
+      schemaVersion: "2.0",
       gaps: [{
         id: "docs.readme",
         severity: "high",
@@ -78,7 +78,7 @@ describe("parseRelayDocument", () => {
   it("rejects inconsistent handoff gap summary counts", () => {
     expect(() => parseRelayDocument({
       ...handoffReport,
-      schemaVersion: "1.1",
+      schemaVersion: "2.0",
       gaps: [{
         id: "docs.readme",
         severity: "high",

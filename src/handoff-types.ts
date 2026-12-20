@@ -1,7 +1,7 @@
 import type { FindingSeverity } from "./types.js";
 
 export const HANDOFF_REPORT_SCHEMA_VERSION_V1 = "1.0" as const;
-export const HANDOFF_REPORT_SCHEMA_VERSION = "1.1" as const;
+export const HANDOFF_REPORT_SCHEMA_VERSION = "2.0" as const;
 
 export type HandoffFileStatus = "present" | "missing" | "not-file" | "unreadable";
 export type HandoffPackageStatus = HandoffFileStatus | "invalid";

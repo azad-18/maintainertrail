@@ -39,7 +39,7 @@ describe("public RELAY core API", () => {
     expect(typeof verifyHandoffPackage).toBe("function");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
-    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("1.1");
+    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.0");
     expect(RELAY_VERSION).toBe("0.1.0");
     expect(FINDING_IDS.docsReadme).toBe("docs.readme");
   });

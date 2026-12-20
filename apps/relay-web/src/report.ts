@@ -20,7 +20,7 @@ export interface HandoffGapView { id: string; severity: Severity; title: string;
 
 export interface HandoffReportView {
   kind: "handoff";
-  schemaVersion: "1.0" | "1.1";
+  schemaVersion: "1.0" | "2.0";
   gaps?: HandoffGapView[];
   gapSummary?: { total: number; high: number; medium: number; low: number };
   target: string;
@@ -150,10 +150,10 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     }
   }
 
-  const gaps: HandoffGapView[] | undefined = value.schemaVersion === "1.1"
+  const gaps: HandoffGapView[] | undefined = value.schemaVersion === "2.0"
     ? (() => {
       if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
-        throw new Error("Handoff report schema 1.1 requires gaps and gapSummary.");
+        throw new Error("Handoff report schema 2.0 requires gaps and gapSummary.");
       }
       const parsedGaps = value.gaps.map((gap, index) => {
         if (!isRecord(gap)
@@ -188,7 +188,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     })()
     : undefined;
 
-  const gapSummary = value.schemaVersion === "1.1" && isRecord(value.gapSummary)
+  const gapSummary = value.schemaVersion === "2.0" && isRecord(value.gapSummary)
     ? {
       total: value.gapSummary.total as number,
       high: value.gapSummary.high as number,
@@ -199,7 +199,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 
   return {
     kind: "handoff",
-    schemaVersion: value.schemaVersion as "1.0" | "1.1",
+    schemaVersion: value.schemaVersion as "1.0" | "2.0",
     ...(gaps === undefined ? {} : { gaps }),
     ...(gapSummary === undefined ? {} : { gapSummary }),
     target: value.target,
@@ -230,8 +230,8 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
-  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "1.1")) {
-    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0 or 1.1.");
+  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0")) {
+    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0 or 2.0.");
   }
 
   if (Array.isArray(value.findings) && value.schemaVersion === "1.0") {

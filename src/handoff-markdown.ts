@@ -39,7 +39,7 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
     ["CHANGELOG", report.continuity.documents.changelog]
   ] as const;
 
-  const gapLines = report.schemaVersion === "1.1"
+  const gapLines = report.schemaVersion === "2.0"
     ? [
       "## Continuity gaps and recommended actions",
       "",
