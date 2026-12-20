@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync } from "node:fs";
+import { lstatSync, readdirSync, type Dirent } from "node:fs";
 import { join } from "node:path";
 import { FINDING_IDS } from "./types.js";
 import type { AuditFinding } from "./types.js";
@@ -24,14 +24,15 @@ function isRegularFile(entry: { name: string; isFile(): boolean }): boolean {
   return entry.isFile();
 }
 
-function hasPythonTestFile(directory: string, entries: ReturnType<typeof readdirSync> extends never ? never : import("node:fs").Dirent[]): boolean {
+function hasPythonTestFile(directory: string): boolean {
   try {
     const metadata = lstatSync(directory);
     if (!metadata.isDirectory()) return false;
     return readdirSync(directory, { withFileTypes: true }).some((entry) =>
       isRegularFile(entry) && /^(?:test_.*|.*_test)\.py$/i.test(entry.name)
     );
-  } catch {
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT") return false;
     // An unreadable test directory is unknown, not proof that tests are absent.
     return true;
   }
@@ -42,7 +43,7 @@ function hasPythonTestFile(directory: string, entries: ReturnType<typeof readdir
  * Only root files and direct children of root test/ and tests/ directories are inspected.
  */
 export function inspectPythonContinuity(root: string): AuditFinding[] {
-  let entries: import("node:fs").Dirent[];
+  let entries: Dirent[];
   try {
     entries = readdirSync(root, { withFileTypes: true });
   } catch {
@@ -62,7 +63,7 @@ export function inspectPythonContinuity(root: string): AuditFinding[] {
     /^(?:test_.*|.*_test)\.py$/i.test(name)
   );
   const testDirectoryHasFiles = ["tests", "test"].some((name) =>
-    hasPythonTestFile(join(root, name), entries)
+    hasPythonTestFile(join(root, name))
   );
 
   if (rootTestFiles.length > 0 || testDirectoryHasFiles) return [];
