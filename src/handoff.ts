@@ -172,8 +172,6 @@ function inspectCodeowners(root: string): {
     { path: "CODEOWNERS" },
     { path: "docs/CODEOWNERS", parent: "docs" }
   ];
-  let unreadable = false;
-
   for (const location of locations) {
     if (location.parent !== undefined) {
       const parentStatus = directoryStatus(join(root, location.parent));
@@ -194,7 +192,7 @@ function inspectCodeowners(root: string): {
     }
   }
 
-  return { path: null, status: unreadable ? "unreadable" : "missing" };
+  return { path: null, status: "missing" };
 }
 
 function inspectLicense(root: string): {
