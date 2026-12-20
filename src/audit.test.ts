@@ -477,7 +477,9 @@ describe("auditRepository", () => {
     expect(ids).not.toContain("node.script.build");
   });
 
-  it("does not let an unreadable higher-priority CODEOWNERS hide behind the root file", () => {
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "does not let an unreadable higher-priority CODEOWNERS hide behind the root file",
+    () => {
     const directory = makeRepository();
     const githubDirectory = join(directory, ".github");
     mkdirSync(githubDirectory);
@@ -493,7 +495,7 @@ describe("auditRepository", () => {
     } finally {
       chmodSync(githubDirectory, 0o700);
     }
-  });
+  );
 
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "does not infer Node.js metadata when the repository root cannot be searched",
