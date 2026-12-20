@@ -61,6 +61,7 @@ function parseAuditReport(value: Record<string, unknown>): AuditReportView {
     if (!isRecord(item)
       || !isNonEmptyString(item.id)
       || !isSeverity(item.severity)
+      || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(item.id)
       || !isNonEmptyString(item.title)
       || !isNonEmptyString(item.evidence)
       || !isNonEmptyString(item.recommendation)) {
@@ -115,20 +116,20 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
   const documents = continuity.documents;
 
   if ((project.ecosystem !== "nodejs" && project.ecosystem !== "unknown")
-    || !isNonEmptyString(project.packageJson)
+    || !["present", "missing", "not-file", "unreadable", "invalid"].includes(String(project.packageJson))
     || !isStringArray(project.scripts)
-    || !isNonEmptyString(operations.workflowsDirectory)
+    || !["available", "missing", "not-directory", "unreadable"].includes(String(operations.workflowsDirectory))
     || !isStringArray(operations.workflows)
     || (maintainers.codeownersPath !== null && typeof maintainers.codeownersPath !== "string")
-    || !isNonEmptyString(maintainers.codeownersStatus)
-    || !isNonEmptyString(continuity.licenseDirectory)
+    || !["present", "missing", "unreadable"].includes(String(maintainers.codeownersStatus))
+    || !["available", "unreadable"].includes(String(continuity.licenseDirectory))
     || (continuity.licensePath !== null && typeof continuity.licensePath !== "string")) {
     throw new Error("Handoff report contains invalid field values.");
   }
 
   const documentNames = ["readme", "contributing", "security", "changelog"];
   for (const name of documentNames) {
-    if (!isNonEmptyString(documents[name])) {
+    if (!["present", "missing", "not-file", "unreadable"].includes(String(documents[name]))) {
       throw new Error("Handoff report is missing document status: " + name + ".");
     }
   }

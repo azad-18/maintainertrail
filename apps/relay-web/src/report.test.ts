@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRelayDocument } from "./report";
+import { parseRelayDocument, readRelayFile } from "./report";
 
 const auditReport = {
   schemaVersion: "1.0",
@@ -80,5 +80,24 @@ describe("parseRelayDocument", () => {
   it("rejects unrelated JSON files", () => {
     expect(() => parseRelayDocument({ hello: "world" }))
       .toThrow("Unsupported or invalid RELAY report schema");
+  });
+});
+
+
+describe("readRelayFile", () => {
+  it("parses a valid JSON file through the same report validator", async () => {
+    const file = new File([JSON.stringify(auditReport)], "audit.json", { type: "application/json" });
+    const parsed = await readRelayFile(file);
+    expect(parsed.kind).toBe("audit");
+  });
+
+  it("rejects invalid JSON files", async () => {
+    const file = new File(["{not json"], "broken.json", { type: "application/json" });
+    await expect(readRelayFile(file)).rejects.toThrow("not valid JSON");
+  });
+
+  it("rejects files larger than the browser memory limit", async () => {
+    const file = new File(["x".repeat(2 * 1024 * 1024 + 1)], "large.json");
+    await expect(readRelayFile(file)).rejects.toThrow("2 MB limit");
   });
 });
