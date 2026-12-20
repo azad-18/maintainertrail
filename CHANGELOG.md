@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Pin third-party GitHub Actions used by RELAY workflows and the composite Action to the exact commit SHAs resolved by successful CI; retain release comments and document Dependabot-based updates.
 - Reject plugin repository metadata URLs containing embedded username/password userinfo to prevent credentials being propagated as manifest metadata; align runtime validation, tests, and JSON Schema.
 - Add pure plugin-finding output normalization with host-owned namespaced IDs, duplicate rejection, deterministic ordering, strict field/severity/path validation, limits, public TypeScript exports, and a versioned JSON Schema contract.
 - Add a bounded read-only plugin repository context with safe relative paths, no-follow file reads, deterministic directory listings, symlink identification, and explicit filesystem result states; export its API and test path, size, and entry limits.
