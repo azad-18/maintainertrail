@@ -1,28 +1,31 @@
 # RELAY Handoff Report Contract
 
-**Current version: `1.0`**
+**Current version: `2.0`**
 
-The machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The TypeScript types and version constant are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
+The current machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
 
 ## Purpose
 
-The handoff report is a deterministic repository inventory for the first continuity-analysis milestone. It records observable paths and a small allowlist of operational script names. It does not claim that detected commands work, that workflows pass, or that named code owners have permission to review changes.
+The handoff report is a deterministic repository inventory and continuity-gap summary. It records observable paths, a small allowlist of operational script names, and audit findings with their existing evidence and recommendations. It does not claim that detected commands work, that workflows pass, or that named code owners have permission to review changes.
 
 ## Top-level fields
 
 | Field | Meaning |
 |---|---|
-| `schemaVersion` | Independent handoff report contract version, currently `1.0`. |
+| `schemaVersion` | Independent handoff report contract version, currently `2.0`. |
 | `target` | Absolute filesystem path of the inspected repository. |
 | `project` | Node.js ecosystem signal, package metadata status, and recognized script names. |
 | `operations` | Workflow directory status and sorted workflow file paths. |
 | `maintainers` | Supported CODEOWNERS path presence, without parsing its contents. |
 | `continuity` | Root documentation statuses and recognized root license path. |
+| `gaps` | Schema 2.0 only: audit findings projected as continuity gaps with stable IDs, severity, evidence, and recommendations. |
+| `gapSummary` | Schema 2.0 only: total and per-severity gap counts, consistent with `gaps`. |
 
 ## Evidence semantics
 
 - `project.ecosystem` is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`; RELAY does not guess another language ecosystem.
 - `project.packageJson` distinguishes regular metadata, missing paths, non-file paths (including symlinks), unreadable paths, and invalid JSON or top-level values.
+- `gaps` reuses the audit engine's findings without changing their IDs, severity, evidence, or recommendations. The handoff producer does not synthesize findings from inventory labels. `gapSummary` is recalculated from the gap array and must equal its per-severity counts.
 - `project.scripts` lists only non-empty names from the fixed allowlist: `build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`. Raw script bodies are intentionally excluded because arbitrary shell strings can contain embedded credentials or other sensitive values.
 - `operations.workflowsDirectory` describes whether the supported workflow directory could be inspected. `operations.workflows` contains sorted repository-relative paths for direct regular `.yml` and `.yaml` files. YAML is not parsed, and workflow run status is not queried.
 - `maintainers.codeownersPath` selects the first regular file in GitHub's supported order: `.github/CODEOWNERS`, root `CODEOWNERS`, then `docs/CODEOWNERS`. Contents, user identities, team membership, and write permissions are not validated.
@@ -37,10 +40,10 @@ The absolute `target` can reveal a local username, directory layout, or CI runne
 
 ## Compatibility
 
-The handoff schema is versioned independently from the audit report schema:
+The handoff schema is versioned independently from the audit report schema. New reports use schema 2.0; consumers and the package verifier continue to accept legacy schema 1.0 reports. The 2.0 change adds required `gaps` and `gapSummary` fields to new reports and is a major-version change:
 
 - Non-shape changes do not increment the version.
-- Additive optional fields increment the minor version.
+- Additive optional fields increment the minor version. Adding required fields is breaking and increments the major version. Schema 2.0 adds required gap fields while retaining the 1.0 reader and verifier path.
 - Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
 
 Consumers should ignore unknown properties and validate reports against the version they support.

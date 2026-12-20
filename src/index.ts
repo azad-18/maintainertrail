@@ -5,7 +5,7 @@ export type { HandoffPackageManifest, HandoffPackageResult, HandoffPackageVerifi
 export { verifyHandoffPackage } from "./handoff-package.js";
 export { renderHandoffMarkdown } from "./handoff-markdown.js";
 export { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
-export { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
+export { HANDOFF_REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION_V1 } from "./handoff-types.js";
 export type {
   AuditFinding,
   AuditReport,
@@ -17,7 +17,11 @@ export type {
   HandoffDocumentName,
   HandoffFileStatus,
   HandoffPackageStatus,
+  HandoffGap,
+  HandoffGapSummary,
   HandoffReport,
+  HandoffReportCompatible,
+  HandoffReportV1,
   HandoffScriptName
 } from "./handoff-types.js";
 export { RELAY_VERSION } from "./version.js";

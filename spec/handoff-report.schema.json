@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "RELAY Handoff Report",
-  "description": "Versioned, deterministic inventory of repository operations and maintainer-continuity evidence.",
+  "description": "Versioned repository inventory and evidence-backed maintainer continuity gaps.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -9,12 +9,14 @@
     "project",
     "operations",
     "maintainers",
-    "continuity"
+    "continuity",
+    "gaps",
+    "gapSummary"
   ],
   "properties": {
     "schemaVersion": {
-      "const": "1.0",
-      "description": "Handoff report contract version. See handoff-report-contract.md for compatibility rules."
+      "const": "2.0",
+      "description": "Handoff report contract version 2.0. Includes audit-derived continuity gaps."
     },
     "target": {
       "type": "string",
@@ -23,22 +25,43 @@
     },
     "project": {
       "type": "object",
-      "required": ["ecosystem", "packageJson", "scripts"],
+      "required": [
+        "ecosystem",
+        "packageJson",
+        "scripts"
+      ],
       "properties": {
         "ecosystem": {
           "type": "string",
-          "enum": ["nodejs", "unknown"]
+          "enum": [
+            "nodejs",
+            "unknown"
+          ]
         },
         "packageJson": {
           "type": "string",
-          "enum": ["present", "missing", "not-file", "unreadable", "invalid"]
+          "enum": [
+            "present",
+            "missing",
+            "not-file",
+            "unreadable",
+            "invalid"
+          ]
         },
         "scripts": {
           "type": "array",
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "enum": ["build", "dev", "format", "lint", "start", "test", "typecheck"]
+            "enum": [
+              "build",
+              "dev",
+              "format",
+              "lint",
+              "start",
+              "test",
+              "typecheck"
+            ]
           },
           "description": "Recognized non-empty script names only. Script command bodies are deliberately excluded."
         }
@@ -46,11 +69,19 @@
     },
     "operations": {
       "type": "object",
-      "required": ["workflowsDirectory", "workflows"],
+      "required": [
+        "workflowsDirectory",
+        "workflows"
+      ],
       "properties": {
         "workflowsDirectory": {
           "type": "string",
-          "enum": ["available", "missing", "not-directory", "unreadable"]
+          "enum": [
+            "available",
+            "missing",
+            "not-directory",
+            "unreadable"
+          ]
         },
         "workflows": {
           "type": "array",
@@ -65,37 +96,139 @@
     },
     "maintainers": {
       "type": "object",
-      "required": ["codeownersPath", "codeownersStatus"],
+      "required": [
+        "codeownersPath",
+        "codeownersStatus"
+      ],
       "properties": {
         "codeownersPath": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "codeownersStatus": {
           "type": "string",
-          "enum": ["present", "missing", "unreadable"]
+          "enum": [
+            "present",
+            "missing",
+            "unreadable"
+          ]
         }
       }
     },
     "continuity": {
       "type": "object",
-      "required": ["documents", "licenseDirectory", "licensePath"],
+      "required": [
+        "documents",
+        "licenseDirectory",
+        "licensePath"
+      ],
       "properties": {
         "documents": {
           "type": "object",
-          "required": ["readme", "contributing", "security", "changelog"],
+          "required": [
+            "readme",
+            "contributing",
+            "security",
+            "changelog"
+          ],
           "properties": {
-            "readme": { "$ref": "#/$defs/fileStatus" },
-            "contributing": { "$ref": "#/$defs/fileStatus" },
-            "security": { "$ref": "#/$defs/fileStatus" },
-            "changelog": { "$ref": "#/$defs/fileStatus" }
+            "readme": {
+              "$ref": "#/$defs/fileStatus"
+            },
+            "contributing": {
+              "$ref": "#/$defs/fileStatus"
+            },
+            "security": {
+              "$ref": "#/$defs/fileStatus"
+            },
+            "changelog": {
+              "$ref": "#/$defs/fileStatus"
+            }
           }
         },
         "licenseDirectory": {
           "type": "string",
-          "enum": ["available", "unreadable"]
+          "enum": [
+            "available",
+            "unreadable"
+          ]
         },
         "licensePath": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "description": "Deterministic audit findings that represent operational and continuity gaps.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "evidence",
+          "recommendation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "gapSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "high",
+        "medium",
+        "low"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }
@@ -103,7 +236,12 @@
   "$defs": {
     "fileStatus": {
       "type": "string",
-      "enum": ["present", "missing", "not-file", "unreadable"]
+      "enum": [
+        "present",
+        "missing",
+        "not-file",
+        "unreadable"
+      ]
     }
   }
 }

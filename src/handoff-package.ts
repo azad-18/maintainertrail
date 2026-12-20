@@ -15,7 +15,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport } from "./handoff-types.js";
+import type { HandoffReportCompatible } from "./handoff-types.js";
 
 export const HANDOFF_PACKAGE_SCHEMA_VERSION = "1.0" as const;
 
@@ -35,7 +35,7 @@ export interface HandoffPackageResult {
 
 export interface HandoffPackageVerification {
   valid: true;
-  report: HandoffReport;
+  report: HandoffReportCompatible;
   files: string[];
 }
 
@@ -99,7 +99,7 @@ function isOneOf(value: unknown, allowed: readonly string[]): value is string {
   return typeof value === "string" && allowed.includes(value);
 }
 
-function isHandoffReport(value: unknown): value is HandoffReport {
+function isHandoffReport(value: unknown): value is HandoffReportCompatible {
   if (!isRecord(value) || typeof value.schemaVersion !== "string"
     || typeof value.target !== "string" || value.target.length === 0
     || !isRecord(value.project) || !isRecord(value.operations)
@@ -113,7 +113,7 @@ function isHandoffReport(value: unknown): value is HandoffReport {
   const documentNames = ["readme", "contributing", "security", "changelog"] as const;
   const documents = value.continuity.documents;
 
-  return isOneOf(value.project.ecosystem, ["nodejs", "unknown"])
+  const commonValid = isOneOf(value.project.ecosystem, ["nodejs", "unknown"])
     && isOneOf(value.project.packageJson, [...fileStatuses, "invalid"])
     && Array.isArray(value.project.scripts)
     && value.project.scripts.every((name) => isOneOf(name, scriptNames))
@@ -126,6 +126,40 @@ function isHandoffReport(value: unknown): value is HandoffReport {
     && documentNames.every((name) => isOneOf(documents[name], fileStatuses))
     && isOneOf(value.continuity.licenseDirectory, ["available", "unreadable"])
     && (value.continuity.licensePath === null || typeof value.continuity.licensePath === "string");
+
+  if (!commonValid) {
+    return false;
+  }
+
+  if (value.schemaVersion === "1.0") {
+    return true;
+  }
+
+  if (value.schemaVersion !== "2.0" || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
+    return false;
+  }
+
+  const gaps = value.gaps;
+  if (!gaps.every((gap) => isRecord(gap)
+    && typeof gap.id === "string" && gap.id.length > 0
+    && isOneOf(gap.severity, ["low", "medium", "high"])
+    && typeof gap.title === "string" && gap.title.length > 0
+    && typeof gap.evidence === "string" && gap.evidence.length > 0
+    && typeof gap.recommendation === "string" && gap.recommendation.length > 0)) {
+    return false;
+  }
+
+  const summary = value.gapSummary;
+  const expected = {
+    total: gaps.length,
+    high: gaps.filter((gap) => isRecord(gap) && gap.severity === "high").length,
+    medium: gaps.filter((gap) => isRecord(gap) && gap.severity === "medium").length,
+    low: gaps.filter((gap) => isRecord(gap) && gap.severity === "low").length
+  };
+
+  return (["total", "high", "medium", "low"] as const).every((key) =>
+    Number.isInteger(summary[key]) && summary[key] === expected[key]
+  );
 }
 
 function isHandoffPackageManifest(value: unknown): value is HandoffPackageManifest {

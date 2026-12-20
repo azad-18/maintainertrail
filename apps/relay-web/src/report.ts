@@ -16,9 +16,13 @@ export interface AuditReportView {
   summary: { total: number; high: number; medium: number; low: number };
 }
 
+export interface HandoffGapView { id: string; severity: Severity; title: string; evidence: string; recommendation: string; }
+
 export interface HandoffReportView {
   kind: "handoff";
-  schemaVersion: "1.0";
+  schemaVersion: "1.0" | "2.0";
+  gaps?: HandoffGapView[];
+  gapSummary?: { total: number; high: number; medium: number; low: number };
   target: string;
   project: {
     ecosystem: "nodejs" | "unknown";
@@ -146,9 +150,58 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     }
   }
 
+  const gaps: HandoffGapView[] | undefined = value.schemaVersion === "2.0"
+    ? (() => {
+      if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
+        throw new Error("Handoff report schema 2.0 requires gaps and gapSummary.");
+      }
+      const parsedGaps = value.gaps.map((gap, index) => {
+        if (!isRecord(gap)
+          || !isNonEmptyString(gap.id)
+          || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(gap.id)
+          || !isSeverity(gap.severity)
+          || !isNonEmptyString(gap.title)
+          || !isNonEmptyString(gap.evidence)
+          || !isNonEmptyString(gap.recommendation)) {
+          throw new Error("Handoff gap " + (index + 1) + " is malformed.");
+        }
+        return {
+          id: gap.id,
+          severity: gap.severity,
+          title: gap.title,
+          evidence: gap.evidence,
+          recommendation: gap.recommendation
+        };
+      });
+      const counts = {
+        total: parsedGaps.length,
+        high: parsedGaps.filter((gap) => gap.severity === "high").length,
+        medium: parsedGaps.filter((gap) => gap.severity === "medium").length,
+        low: parsedGaps.filter((gap) => gap.severity === "low").length
+      };
+      for (const key of ["total", "high", "medium", "low"] as const) {
+        if (!Number.isInteger(value.gapSummary[key]) || value.gapSummary[key] !== counts[key]) {
+          throw new Error("Handoff gap summary is inconsistent for " + key + ".");
+        }
+      }
+      return parsedGaps;
+    })()
+    : undefined;
+
+  const gapSummary = value.schemaVersion === "2.0" && isRecord(value.gapSummary)
+    ? {
+      total: value.gapSummary.total as number,
+      high: value.gapSummary.high as number,
+      medium: value.gapSummary.medium as number,
+      low: value.gapSummary.low as number
+    }
+    : undefined;
+
   return {
     kind: "handoff",
-    schemaVersion: "1.0",
+    schemaVersion: value.schemaVersion as "1.0" | "2.0",
+    ...(gaps === undefined ? {} : { gaps }),
+    ...(gapSummary === undefined ? {} : { gapSummary }),
     target: value.target,
     project: {
       ecosystem,
@@ -177,11 +230,11 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
-  if (!isRecord(value) || value.schemaVersion !== "1.0") {
-    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0.");
+  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0")) {
+    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0 or 2.0.");
   }
 
-  if (Array.isArray(value.findings)) {
+  if (Array.isArray(value.findings) && value.schemaVersion === "1.0") {
     return parseAuditReport(value);
   }
 

@@ -12,6 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
+import { renderHandoffMarkdown } from "./handoff-markdown.js";
+import type { HandoffReportV1 } from "./handoff-types.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -47,7 +49,7 @@ describe("createHandoffPackage", () => {
     expect(result.outputDirectory).toBe(output);
     expect(result.files).toEqual(["handoff.json", "handoff.md", "manifest.json"]);
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
-    expect(manifest.handoffReportSchemaVersion).toBe("1.0");
+    expect(manifest.handoffReportSchemaVersion).toBe("2.0");
     expect(JSON.parse(reportJson).target).toBe(target);
     expect(markdown).toContain("README: present");
     expect(manifest.files).toEqual([
@@ -129,7 +131,12 @@ describe("verifyHandoffPackage", () => {
   });
 
   it("rejects JSON/Markdown disagreement even when a checksum is updated", () => {
-    const { output } = createPackage();
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const output = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Legacy project\n");
+    createHandoffPackage(target, output);
     const reportPath = join(output, "handoff.json");
     const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
     report.target = "/changed/target";
@@ -173,5 +180,42 @@ describe("verifyHandoffPackage", () => {
     }));
     expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
     expect(() => verifyHandoffPackage(join(output, "missing"))).toThrow();
+  });
+});
+
+
+describe("legacy handoff package compatibility", () => {
+  it("continues to verify schema 1.0 packages without rewriting their Markdown", () => {
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const output = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Legacy project\n");
+    createHandoffPackage(target, output);
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
+    delete report.gaps;
+    delete report.gapSummary;
+    report.schemaVersion = "1.0";
+    const legacyReport = report as unknown as HandoffReportV1;
+    const reportText = JSON.stringify(legacyReport, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(legacyReport);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown.endsWith("\n") ? markdown : markdown + "\n");
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.handoffReportSchemaVersion = "1.0";
+    manifest.files = [
+      { path: "handoff.json", sha256: createHash("sha256").update(reportText).digest("hex") },
+      { path: "handoff.md", sha256: createHash("sha256").update(markdown.endsWith("\n") ? markdown : markdown + "\n").digest("hex") }
+    ];
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verification = verifyHandoffPackage(output);
+    expect(verification.report.schemaVersion).toBe("1.0");
   });
 });

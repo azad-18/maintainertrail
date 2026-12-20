@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport } from "./handoff-types.js";
+import type { HandoffReportV1 } from "./handoff-types.js";
 
-function makeReport(overrides: Partial<HandoffReport> = {}): HandoffReport {
+function makeReport(overrides: Partial<HandoffReportV1> = {}): HandoffReportV1 {
   return {
     schemaVersion: "1.0",
     target: "/workspace/sample",
@@ -100,5 +100,29 @@ describe("renderHandoffMarkdown", () => {
     expect(markdown).toContain("None detected");
     expect(markdown).toContain("CODEOWNERS path: Not detected");
     expect(markdown).toContain("License file: Not detected");
+  });
+});
+
+
+describe("renderHandoffMarkdown schema 2.0", () => {
+  it("renders evidence-backed continuity gaps with severity and recommendations", async () => {
+    const { buildHandoffReport } = await import("./handoff.js");
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const directory = mkdtempSync(join(tmpdir(), "relay-handoff-markdown-v11-"));
+
+    try {
+      const report = buildHandoffReport(directory);
+      const markdown = renderHandoffMarkdown(report);
+
+      expect(report.schemaVersion).toBe("2.0");
+      expect(markdown).toContain("## Continuity gaps and recommended actions");
+      expect(markdown).toContain("Finding ID: docs.readme");
+      expect(markdown).toContain("Evidence:");
+      expect(markdown).toContain("Recommendation:");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

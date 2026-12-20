@@ -61,6 +61,9 @@ describe("buildHandoffReport", () => {
     });
     expect(report.continuity.licenseDirectory).toBe("available");
     expect(report.continuity.licensePath).toBeNull();
+    expect(report.gapSummary.total).toBe(report.gaps.length);
+    expect(report.gapSummary.high + report.gapSummary.medium + report.gapSummary.low).toBe(report.gapSummary.total);
+    expect(report.gaps.some((gap) => gap.id === "docs.readme")).toBe(true);
     expect(buildHandoffReport(directory)).toEqual(report);
   });
 
@@ -216,7 +219,7 @@ describe("RELAY handoff report contract", () => {
       $schema?: string;
       type?: string;
       required?: string[];
-      properties?: Record<string, { const?: unknown; required?: string[]; properties?: Record<string, { enum?: string[] }> }>;
+      properties?: Record<string, { const?: unknown; required?: string[]; items?: { required?: string[] }; properties?: Record<string, { enum?: string[]; required?: string[] }> }>;
     };
 
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
@@ -227,9 +230,13 @@ describe("RELAY handoff report contract", () => {
       "project",
       "operations",
       "maintainers",
-      "continuity"
+      "continuity",
+      "gaps",
+      "gapSummary"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
+    expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
+    expect(schema.properties?.gapSummary?.required).toEqual(["total", "high", "medium", "low"]);
     expect(schema.properties?.project?.required).toEqual(["ecosystem", "packageJson", "scripts"]);
     expect(schema.properties?.operations?.required).toEqual(["workflowsDirectory", "workflows"]);
     expect(schema.properties?.maintainers?.required).toEqual(["codeownersPath", "codeownersStatus"]);
@@ -250,6 +257,8 @@ describe("RELAY handoff report contract", () => {
       expect(roundTripped).toEqual(report);
       expect(Object.keys(roundTripped).sort()).toEqual([
         "continuity",
+        "gapSummary",
+        "gaps",
         "maintainers",
         "operations",
         "project",

@@ -1,4 +1,4 @@
-import type { HandoffReport } from "./handoff-types.js";
+import type { HandoffReportCompatible } from "./handoff-types.js";
 
 const escapedCharacters: Record<string, string> = {
   "&": "&amp;",
@@ -31,13 +31,33 @@ function listOrNone(values: string[]): string {
   return values.length > 0 ? values.map(safeText).join(", ") : "None detected";
 }
 
-export function renderHandoffMarkdown(report: HandoffReport): string {
+export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
   const documents = [
     ["README", report.continuity.documents.readme],
     ["CONTRIBUTING", report.continuity.documents.contributing],
     ["SECURITY", report.continuity.documents.security],
     ["CHANGELOG", report.continuity.documents.changelog]
   ] as const;
+
+  const gapLines = report.schemaVersion === "2.0"
+    ? [
+      "## Continuity gaps and recommended actions",
+      "",
+      " - Total gaps: " + report.gapSummary.total + " (high " + report.gapSummary.high
+        + ", medium " + report.gapSummary.medium + ", low " + report.gapSummary.low + ")",
+      ...(report.gaps.length > 0
+        ? report.gaps.flatMap((gap) => [
+          "",
+          "### [" + safeText(gap.severity.toUpperCase()) + "] " + safeText(gap.title),
+          "",
+          " - Finding ID: " + safeText(gap.id),
+          " - Evidence: " + safeText(gap.evidence),
+          " - Recommendation: " + safeText(gap.recommendation)
+        ])
+        : ["", "No continuity gaps were detected by the current audit checks."]),
+      ""
+    ]
+    : [];
 
   const lines = [
     "# RELAY maintainer handoff report",
@@ -74,6 +94,7 @@ export function renderHandoffMarkdown(report: HandoffReport): string {
       ? "Not detected"
       : safeText(report.continuity.licensePath)),
     "",
+    ...gapLines,
     "## Interpretation and limitations",
     "",
     "- This report inventories local repository paths and recognized package script names; it does not execute commands.",

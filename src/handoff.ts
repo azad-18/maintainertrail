@@ -10,6 +10,7 @@ import {
   statSync
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { auditRepository } from "./audit.js";
 import { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 import type {
   HandoffDirectoryStatus,
@@ -275,6 +276,7 @@ export function buildHandoffReport(directory: string): HandoffReport {
   const workflows = inspectWorkflows(root);
   const codeowners = inspectCodeowners(root);
   const license = inspectLicense(root);
+  const audit = auditRepository(root);
 
   return {
     schemaVersion: HANDOFF_REPORT_SCHEMA_VERSION,
@@ -296,6 +298,14 @@ export function buildHandoffReport(directory: string): HandoffReport {
       documents,
       licenseDirectory: license.directory,
       licensePath: license.path
-    }
+    },
+    gaps: audit.findings.map((finding) => ({
+      id: finding.id,
+      severity: finding.severity,
+      title: finding.title,
+      evidence: finding.evidence,
+      recommendation: finding.recommendation
+    })),
+    gapSummary: audit.summary
   };
 }
