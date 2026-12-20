@@ -465,7 +465,7 @@ describe("auditRepository", () => {
 
   it("accepts a BOM-prefixed package.json as valid JSON", () => {
     const directory = makeRepository();
-    writeFileSync(join(directory, "package.json"), "\\uFEFF" + JSON.stringify({
+    writeFileSync(join(directory, "package.json"), String.fromCharCode(0xfeff) + JSON.stringify({
       scripts: { test: "vitest run", build: "tsc" }
     }));
 
