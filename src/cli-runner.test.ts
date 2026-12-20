@@ -161,6 +161,35 @@ describe("runCli", () => {
     expect(io.errors[0]).toContain("Duplicate plugin ID in supplied package set");
   });
 
+  it("supports plugin package paths beginning with double dashes after --", () => {
+    const parent = makeRepository();
+    const directory = join(parent, "--plugin-package");
+    mkdirSync(join(directory, "dist"), { recursive: true });
+    writeFileSync(join(directory, "relay-plugin.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      id: "org.example.literal-path",
+      name: "Literal path fixture",
+      version: "0.1.0",
+      apiVersion: "1.0",
+      description: "A package path beginning with two dashes.",
+      entrypoint: "dist/index.js",
+      capabilities: ["repository.read"],
+      checks: [{ id: "readme-check", description: "Checks README presence." }]
+    }));
+    writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\n");
+    const previousDirectory = process.cwd();
+    const io = makeOutput();
+
+    try {
+      process.chdir(parent);
+      expect(runCli(["plugin", "validate", "--", "--plugin-package"], io.output)).toBe(0);
+      expect(io.logs[0]).toContain("Plugin packages valid: 1");
+      expect(io.errors).toHaveLength(0);
+    } finally {
+      process.chdir(previousDirectory);
+    }
+  });
+
   it("rejects unsupported plugin commands, missing paths, and extra arguments", () => {
     const unknown = makeOutput();
     const missing = makeOutput();

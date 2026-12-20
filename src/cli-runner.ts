@@ -127,9 +127,7 @@ function splitArguments(args: string[], valueOptions: readonly string[] = []): P
 }
 
 function runPluginValidation(directories: string[], output: CliOutput): number {
-  if (directories.length === 0 || directories.some((directory) =>
-    directory.length === 0 || directory.startsWith("--")
-  )) {
+  if (directories.length === 0 || directories.some((directory) => directory.length === 0)) {
     output.error("Error: provide one or more plugin package directory paths; options are not supported.");
     output.log(pluginUsage);
     return CLI_ERROR_EXIT_CODE;
