@@ -75,6 +75,22 @@ describe("parseRelayDocument", () => {
     expect(parsed.gapSummary?.high).toBe(1);
   });
 
+  it("rejects duplicate gap IDs in handoff reports", () => {
+    const gap = {
+      id: "docs.readme",
+      severity: "high",
+      title: "README is missing",
+      evidence: "README.md was not found.",
+      recommendation: "Add a root README.md."
+    };
+    expect(() => parseRelayDocument({
+      ...handoffReport,
+      schemaVersion: "2.0",
+      gaps: [gap, gap],
+      gapSummary: { total: 2, high: 2, medium: 0, low: 0 }
+    })).toThrow("duplicate gap IDs");
+  });
+
   it("rejects inconsistent handoff gap summary counts", () => {
     expect(() => parseRelayDocument({
       ...handoffReport,
@@ -88,6 +104,15 @@ describe("parseRelayDocument", () => {
       }],
       gapSummary: { total: 1, high: 0, medium: 1, low: 0 }
     })).toThrow("Handoff gap summary is inconsistent");
+  });
+
+  it("rejects duplicate finding IDs in audit reports", () => {
+    const duplicateFindings = [auditReport.findings[0], auditReport.findings[0]];
+    expect(() => parseRelayDocument({
+      ...auditReport,
+      findings: duplicateFindings,
+      summary: { total: 2, high: 2, medium: 0, low: 0 }
+    })).toThrow("duplicate finding IDs");
   });
 
   it("rejects inconsistent audit summary counts", () => {
