@@ -16,9 +16,10 @@ import {
   parsePluginManifest,
   validatePluginPackage,
   PLUGIN_MANIFEST_SCHEMA_VERSION,
-  RELAY_PLUGIN_API_VERSION
+  RELAY_PLUGIN_API_VERSION,
+  createPluginRepositoryContext
 } from "./index.js";
-import type { AuditReport, FindingId, FindingSeverity, HandoffReport, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
+import type { AuditReport, FindingId, FindingSeverity, HandoffReport, PluginRepositoryContext, PluginFileResult, PluginDirectoryResult, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -43,6 +44,7 @@ describe("public RELAY core API", () => {
     expect(typeof verifyHandoffPackage).toBe("function");
     expect(typeof parsePluginManifest).toBe("function");
     expect(typeof validatePluginPackage).toBe("function");
+    expect(typeof createPluginRepositoryContext).toBe("function");
     expect(PLUGIN_MANIFEST_SCHEMA_VERSION).toBe("1.0");
     expect(RELAY_PLUGIN_API_VERSION).toBe("1.0");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
@@ -90,6 +92,16 @@ describe("public RELAY core API", () => {
     const validated: ValidatedPluginPackage = validatePluginPackage(pluginDirectory);
     expect(plugin.id).toBe("org.example.test");
     expect(validated.manifest.id).toBe(plugin.id);
+    writeFileSync(join(directory, "README.md"), "# Project read-only fixture\n");
+    const context: PluginRepositoryContext = createPluginRepositoryContext(directory);
+    const readResult: PluginFileResult = context.readFile("README.md");
+    const listingResult: PluginDirectoryResult = context.listDirectory();
+    expect(readResult).toMatchObject({
+      status: "present",
+      path: "README.md",
+      content: "# Project read-only fixture\n"
+    });
+    expect(listingResult.status).toBe("available");
   });
 
   it("throws a clear error for a missing target directory", () => {
