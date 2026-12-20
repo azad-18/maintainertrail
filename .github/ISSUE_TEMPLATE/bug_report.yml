@@ -1,0 +1,78 @@
+name: Bug report
+description: Report a reproducible RELAY defect.
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting, check whether the issue already exists. Do not include credentials, private repository contents, personal data, or unredacted local paths.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the incorrect behavior and its impact.
+      placeholder: A concise description of the defect.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RELAY version or commit
+      description: Include the CLI version or Git commit SHA.
+      placeholder: "0.1.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js and npm versions
+      placeholder: "Node.js 22.x, npm 10.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - GitHub Codespaces
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or workflow used
+      render: shell
+      placeholder: "npm run dev -- audit ./example"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide safe, synthetic fixture details where possible. Redact paths and repository content.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Remove tokens, secrets, private URLs, usernames, and sensitive paths before posting.
+      render: text
+    validations:
+      required: false
