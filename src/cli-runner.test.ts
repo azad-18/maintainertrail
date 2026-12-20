@@ -176,7 +176,7 @@ describe("runCli", () => {
       capabilities: ["repository.read"],
       checks: [{ id: "readme-check", description: "Checks README presence." }]
     }));
-    writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\\n");
+    writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\n");
     const previousDirectory = process.cwd();
     const io = makeOutput();
 
