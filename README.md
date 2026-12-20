@@ -256,7 +256,7 @@ Run the CLI directly from TypeScript during development:
 npm run dev -- audit .
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance, [SECURITY.md](SECURITY.md) for vulnerability reporting, and [RELEASING.md](RELEASING.md) for release requirements.
 
 ## Design principles
 

@@ -20,6 +20,8 @@ Run these commands before opening a pull request:
 
 ## Pull requests
 
+Use the repository's pull request template to record motivation, implementation scope, actual verification results, documentation changes, and security considerations. Bug reports and feature proposals should use the structured issue forms so maintainers can reproduce defects and evaluate proposals against RELAY's design constraints.
+
 - Keep changes focused and explain the problem they solve.
 - Add or update tests for behavior changes.
 - Include evidence for new audit findings and explain why each recommendation is useful.

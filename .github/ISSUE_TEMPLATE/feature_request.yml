@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a maintainability or continuity capability.
+title: "feature: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        RELAY prioritizes deterministic, evidence-backed features that work locally and do not require paid services.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What maintainer workflow or continuity risk is currently difficult?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe what a maintainer should be able to do after this feature exists.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Example or evidence
+      description: Share a generic example, repository structure, or workflow that demonstrates the need. Do not disclose private repository data.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Include existing tools or workarounds, if any.
+    validations:
+      required: false
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project constraints
+      description: Select constraints that matter to this proposal.
+      options:
+        - label: Must work offline or without a paid API.
+        - label: Must support Android-based development through Codespaces.
+        - label: Must produce deterministic, evidence-backed results.
+        - label: Must preserve existing report or CLI compatibility.
