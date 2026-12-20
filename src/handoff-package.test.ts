@@ -81,7 +81,7 @@ describe("createHandoffPackage", () => {
     };
     report.schemaVersion = "2.0";
     delete report.project.ecosystems;
-    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const reportText = JSON.stringify(report, null, 2) + "\n";
     const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV2);
     writeFileSync(reportPath, reportText);
     writeFileSync(join(output, "handoff.md"), markdown);
@@ -96,7 +96,7 @@ describe("createHandoffPackage", () => {
       createHash("sha256").update(reportText).digest("hex");
     manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
       createHash("sha256").update(markdown).digest("hex");
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 
     const verified = verifyHandoffPackage(output);
     expect(verified.valid).toBe(true);
