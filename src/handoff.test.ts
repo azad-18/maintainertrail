@@ -108,12 +108,12 @@ describe("buildHandoffReport", () => {
 
   it("detects multiple ecosystems from sorted root-level regular-file markers", () => {
     const directory = makeRepository();
-    writeRepositoryFile(directory, "pyproject.toml");
+    writeRepositoryFile(directory, "PYPROJECT.TOML");
     writeRepositoryFile(directory, "requirements.txt");
     writeRepositoryFile(directory, "Cargo.toml");
     writeRepositoryFile(directory, "go.mod");
     writeRepositoryFile(directory, "pom.xml");
-    writeRepositoryFile(directory, "Sample.csproj");
+    writeRepositoryFile(directory, "Sample.CSPROJ");
     writeRepositoryFile(directory, "Gemfile");
     writeRepositoryFile(directory, "composer.json");
     writeRepositoryFile(directory, "nested/pyproject.toml");
@@ -122,11 +122,11 @@ describe("buildHandoffReport", () => {
 
     expect(report.project.ecosystem).toBe("unknown");
     expect(report.project.ecosystems).toEqual([
-      { id: "dotnet", markers: ["Sample.csproj"] },
+      { id: "dotnet", markers: ["Sample.CSPROJ"] },
       { id: "go", markers: ["go.mod"] },
       { id: "java", markers: ["pom.xml"] },
       { id: "php", markers: ["composer.json"] },
-      { id: "python", markers: ["pyproject.toml", "requirements.txt"] },
+      { id: "python", markers: ["PYPROJECT.TOML", "requirements.txt"] },
       { id: "ruby", markers: ["Gemfile"] },
       { id: "rust", markers: ["Cargo.toml"] }
     ]);
@@ -235,6 +235,7 @@ describe("buildHandoffReport", () => {
       const report = buildHandoffReport(directory);
 
       expect(report.project.packageJson).toBe("not-file");
+      expect(report.project.ecosystems).toEqual([]);
       expect(report.project.scripts).toEqual([]);
       expect(report.continuity.documents.readme).toBe("not-file");
       expect(report.maintainers.codeownersPath).toBeNull();
