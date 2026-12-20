@@ -63,6 +63,22 @@ describe("inspectPythonContinuity", () => {
     expect(inspectPythonContinuity(root)).toEqual([]);
   });
 
+  it("does not report missing tests when test directories contain uninspected nested directories", () => {
+    const root = makeRepository();
+    writeFileSync(join(root, "pyproject.toml"), "");
+    mkdirSync(join(root, "tests", "unit"), { recursive: true });
+    expect(inspectPythonContinuity(root)).toEqual([]);
+  });
+
+  it.skipIf(process.platform === "win32")("does not follow a symlinked test directory", () => {
+    const root = makeRepository();
+    const outside = makeRepository();
+    writeFileSync(join(root, "pyproject.toml"), "");
+    writeFileSync(join(outside, "test_external.py"), "");
+    symlinkSync(outside, join(root, "tests"), "dir");
+    expect(inspectPythonContinuity(root)).toEqual([]);
+  });
+
   it("does not infer a Python project from unrelated files", () => {
     const root = makeRepository();
     writeFileSync(join(root, "README.md"), "# JavaScript project\n");
