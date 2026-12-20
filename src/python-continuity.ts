@@ -24,17 +24,26 @@ function isRegularFile(entry: { name: string; isFile(): boolean }): boolean {
   return entry.isFile();
 }
 
-function hasPythonTestFile(directory: string): boolean {
+type TestDirectoryInspection = "found" | "absent" | "unknown";
+
+function inspectPythonTestDirectory(directory: string): TestDirectoryInspection {
   try {
     const metadata = lstatSync(directory);
-    if (!metadata.isDirectory()) return false;
-    return readdirSync(directory, { withFileTypes: true }).some((entry) =>
-      isRegularFile(entry) && /^(?:test_.*|.*_test)\.py$/i.test(entry.name)
-    );
+    if (!metadata.isDirectory()) return "unknown";
+    const entries = readdirSync(directory, { withFileTypes: true });
+    if (entries.some((entry) =>
+      entry.isFile() && /^(?:test_.*|.*_test)\\.py$/i.test(entry.name)
+    )) return "found";
+    // Nested directories, symlinks, and special entries may contain tests that this
+    // intentionally shallow scanner does not inspect.
+    if (entries.some((entry) => !entry.isFile())) return "unknown";
+    return "absent";
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    // An unreadable test directory is unknown, not proof that tests are absent.
-    return true;
+    if (typeof error === "object" && error !== null && "code" in error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR") return "absent";
+    }
+    return "unknown";
   }
 }
 
@@ -62,11 +71,14 @@ export function inspectPythonContinuity(root: string): AuditFinding[] {
   const rootTestFiles = rootPythonFiles.filter((name) =>
     /^(?:test_.*|.*_test)\.py$/i.test(name)
   );
-  const testDirectoryHasFiles = ["tests", "test"].some((name) =>
-    hasPythonTestFile(join(root, name))
+  const testDirectoryStates = ["tests", "test"].map((name) =>
+    inspectPythonTestDirectory(join(root, name))
   );
 
-  if (rootTestFiles.length > 0 || testDirectoryHasFiles) return [];
+  if (
+    rootTestFiles.length > 0 ||
+    testDirectoryStates.some((state) => state !== "absent")
+  ) return [];
 
   const evidenceParts = [
     projectMarkers.length > 0
