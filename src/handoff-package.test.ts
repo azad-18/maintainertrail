@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -155,6 +155,38 @@ describe("verifyHandoffPackage", () => {
 
     expect(() => verifyHandoffPackage(output))
       .toThrow("Markdown does not match the structured JSON report");
+  });
+
+  it("rejects duplicate gap IDs even when checksums and Markdown are updated", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as HandoffReport;
+    expect(report.gaps.length).toBeGreaterThan(1);
+    const firstGap = report.gaps[0];
+    const secondGap = report.gaps[1];
+    if (firstGap === undefined || secondGap === undefined) {
+      throw new Error("Expected multiple generated handoff gaps.");
+    }
+    report.gaps[1] = { ...secondGap, id: firstGap.id };
+
+    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const renderedMarkdown = renderHandoffMarkdown(report);
+    const markdown = renderedMarkdown.endsWith("\\n") ? renderedMarkdown : renderedMarkdown + "\\n";
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+
+    expect(() => verifyHandoffPackage(output))
+      .toThrow("does not match its declared report schema");
   });
 
   it("rejects unexpected files", () => {
