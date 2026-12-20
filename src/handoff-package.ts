@@ -122,8 +122,36 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     return true;
   }
 
-  if (value.schemaVersion !== "2.0" || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
+  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")
+    || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
     return false;
+  }
+
+  if (value.schemaVersion === "2.1" && value.project.ecosystems !== undefined) {
+    const ecosystems = value.project.ecosystems;
+    const ecosystemIds = ["dotnet", "go", "java", "nodejs", "php", "python", "ruby", "rust"] as const;
+    if (!Array.isArray(ecosystems) || !ecosystems.every((ecosystem) =>
+      isRecord(ecosystem)
+      && isOneOf(ecosystem.id, ecosystemIds)
+      && Array.isArray(ecosystem.markers)
+      && ecosystem.markers.length > 0
+      && ecosystem.markers.every((marker) => typeof marker === "string"
+        && marker.length > 0
+        && !marker.includes("/")
+        && !marker.includes("\\\\")
+        && !marker.includes("\\0"))
+      && new Set(ecosystem.markers).size === ecosystem.markers.length
+      && ecosystem.markers.every((marker, index) => index === 0
+        || (ecosystem.markers[index - 1] as string) < marker)
+    )) {
+      return false;
+    }
+
+    const ids = ecosystems.map((ecosystem) => isRecord(ecosystem) ? ecosystem.id : undefined);
+    if (new Set(ids).size !== ecosystems.length
+      || ids.some((id, index) => index > 0 && String(ids[index - 1]) >= String(id))) {
+      return false;
+    }
   }
 
   const gaps = value.gaps;
