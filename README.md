@@ -73,7 +73,7 @@ Print the current project version with:
 npm run dev -- --version
 ```
 
-Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
+Unknown or duplicate options are rejected. Usage errors and audit execution failures return exit code `2`. A completed audit that reaches the selected `--fail-on` threshold returns exit code `1`; a completed audit below the threshold returns `0`. Use the POSIX `--` delimiter when a target directory name begins with a dash, for example `npm run dev -- audit -- -repository`.
 
 By default, a completed audit returns exit code `0` even when findings are present. Use `--fail-on` to make the command suitable for CI:
 
@@ -132,7 +132,7 @@ jobs:
           fail-on: high
 ```
 
-The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns two outputs: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns two outputs: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when a completed audit fails its configured severity threshold. The Action publishes its report/package output paths only after it has a non-empty valid JSON audit report and has successfully generated the handoff package. Operational errors and invalid report output fail without publishing those paths. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
 
 The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 

@@ -219,3 +219,38 @@ describe("legacy handoff package compatibility", () => {
     expect(verification.report.schemaVersion).toBe("1.0");
   });
 });
+
+describe("handoff package manifest schema", () => {
+  it("requires exactly one handoff.json and exactly one handoff.md entry", () => {
+    const schema = JSON.parse(
+      readFileSync(join(process.cwd(), "spec", "handoff-package-manifest.schema.json"), "utf8")
+    ) as {
+      properties: {
+        files: {
+          minItems: number;
+          maxItems: number;
+          allOf?: Array<{
+            contains?: { properties?: { path?: { const?: string } } };
+            minContains?: number;
+            maxContains?: number;
+          }>;
+        };
+      };
+    };
+    const files = schema.properties.files;
+    expect(files.minItems).toBe(2);
+    expect(files.maxItems).toBe(2);
+    expect(files.allOf).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        contains: { type: "object", required: ["path"], properties: { path: { const: "handoff.json" } } },
+        minContains: 1,
+        maxContains: 1
+      }),
+      expect.objectContaining({
+        contains: { type: "object", required: ["path"], properties: { path: { const: "handoff.md" } } },
+        minContains: 1,
+        maxContains: 1
+      })
+    ]));
+  });
+});
