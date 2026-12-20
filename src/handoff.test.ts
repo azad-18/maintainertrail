@@ -114,6 +114,15 @@ describe("buildHandoffReport", () => {
     expect(report.project.scripts).toEqual([]);
   });
 
+  it("reports oversized package metadata as unreadable", () => {
+    const directory = makeRepository();
+    writeRepositoryFile(directory, "package.json", " ".repeat(1024 * 1024 + 1));
+
+    const report = buildHandoffReport(directory);
+    expect(report.project.packageJson).toBe("unreadable");
+    expect(report.project.scripts).toEqual([]);
+  });
+
   it("lists direct workflow files in stable order and ignores unrelated entries", () => {
     const directory = makeRepository();
     writeRepositoryFile(directory, ".github/workflows/z-release.yaml");
