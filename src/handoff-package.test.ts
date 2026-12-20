@@ -219,3 +219,33 @@ describe("legacy handoff package compatibility", () => {
     expect(verification.report.schemaVersion).toBe("1.0");
   });
 });
+
+describe("handoff package manifest schema", () => {
+  it("requires handoff.json and handoff.md exactly once each", () => {
+    const schema = JSON.parse(readFileSync(
+      join(process.cwd(), "spec", "handoff-package-manifest.schema.json"),
+      "utf8"
+    )) as {
+      properties?: {
+        files?: {
+          allOf?: Array<{
+            contains?: { properties?: { path?: { const?: string } } };
+            minContains?: number;
+            maxContains?: number;
+          }>;
+        };
+      };
+    };
+
+    const constraints = schema.properties?.files?.allOf ?? [];
+    const requiredPaths = constraints
+      .map((constraint) => constraint.contains?.properties?.path?.const)
+      .sort();
+
+    expect(requiredPaths).toEqual(["handoff.json", "handoff.md"]);
+    expect(constraints.every((constraint) =>
+      constraint.minContains === 1 && constraint.maxContains === 1
+    )).toBe(true);
+  });
+});
+
