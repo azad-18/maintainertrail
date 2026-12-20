@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -109,6 +110,14 @@ describe("createPluginRepositoryContext", () => {
       status: "present",
       content: "# Selected root\n"
     });
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a FIFO repository file without blocking", () => {
+    const root = makeRepository();
+    execFileSync("mkfifo", [join(root, "pipe.txt")]);
+    const context = createPluginRepositoryContext(root);
+
+    expect(context.readFile("pipe.txt").status).toBe("not-file");
   });
 
   it("enforces configured file byte limits", () => {
