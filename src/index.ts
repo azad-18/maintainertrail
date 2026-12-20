@@ -25,3 +25,15 @@ export type {
   HandoffScriptName
 } from "./handoff-types.js";
 export { RELAY_VERSION } from "./version.js";
+export {
+  parsePluginManifest,
+  validatePluginPackage,
+  PLUGIN_MANIFEST_SCHEMA_VERSION,
+  RELAY_PLUGIN_API_VERSION
+} from "./plugin-manifest.js";
+export type {
+  PluginCapability,
+  RelayPluginCheckManifest,
+  RelayPluginManifest,
+  ValidatedPluginPackage
+} from "./plugin-manifest.js";

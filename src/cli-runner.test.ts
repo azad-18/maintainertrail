@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe("runCli", () => {
   it("prints usage for supported help arguments", () => {
-    const helpArguments = [["--help"], ["-h"], ["audit", "--help"], ["handoff", "--help"]];
+    const helpArguments = [["--help"], ["-h"], ["audit", "--help"], ["handoff", "--help"], ["plugin", "--help"]];
 
     for (const args of helpArguments) {
       const io = makeOutput();
@@ -53,6 +53,7 @@ describe("runCli", () => {
       expect(runCli(args, io.output)).toBe(0);
       expect(io.logs[0]).toContain("Usage:");
       expect(io.logs.join("\n")).toContain("relay handoff <directory>");
+      expect(io.logs.join("\n")).toContain("relay plugin validate <plugin-package-directory>");
       expect(io.errors).toHaveLength(0);
     }
   });
@@ -73,6 +74,46 @@ describe("runCli", () => {
     ) as { version: string };
 
     expect(RELAY_VERSION).toBe(packageMetadata.version);
+  });
+
+
+  it("validates an explicit plugin package without executing its entrypoint", () => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, "dist"));
+    const manifest = {
+      schemaVersion: "1.0",
+      id: "org.example.static-plugin",
+      name: "Static validation fixture",
+      version: "0.1.0",
+      apiVersion: "1.0",
+      description: "A fixture that must be validated without code execution.",
+      entrypoint: "dist/index.js",
+      capabilities: ["repository.read", "report.findings"],
+      checks: [{ id: "readme-check", description: "Checks README presence." }]
+    };
+    writeFileSync(join(directory, "relay-plugin.json"), JSON.stringify(manifest));
+    writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\n");
+    const io = makeOutput();
+
+    expect(runCli(["plugin", "validate", directory], io.output)).toBe(0);
+    expect(io.logs.join("\n")).toContain("Plugin manifest valid:");
+    expect(io.logs.join("\n")).toContain("Plugin code was not loaded or executed.");
+    expect(io.errors).toHaveLength(0);
+  });
+
+  it("rejects unsupported plugin commands, missing paths, and extra arguments", () => {
+    const unknown = makeOutput();
+    const missing = makeOutput();
+    const extra = makeOutput();
+
+    expect(runCli(["plugin", "run", makeRepository()], unknown.output)).toBe(1);
+    expect(unknown.errors[0]).toContain('expected "plugin validate"');
+
+    expect(runCli(["plugin", "validate"], missing.output)).toBe(1);
+    expect(missing.errors[0]).toContain("plugin package directory");
+
+    expect(runCli(["plugin", "validate", makeRepository(), "--execute"], extra.output)).toBe(1);
+    expect(extra.errors[0]).toContain("accepts only a plugin package directory");
   });
 
   it("rejects an unsupported command", () => {

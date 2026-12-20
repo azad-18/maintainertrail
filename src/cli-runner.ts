@@ -2,6 +2,7 @@ import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
+import { validatePluginPackage } from "./plugin-manifest.js";
 import { RELAY_VERSION } from "./version.js";
 import type { FindingSeverity } from "./types.js";
 
@@ -12,6 +13,7 @@ interface CliOutput {
 
 const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
 const handoffUsage = "Usage: relay handoff <directory> [--json | --output <directory>] | relay handoff verify <package-directory>";
+const pluginUsage = "Usage: relay plugin validate <plugin-package-directory>";
 const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
@@ -22,12 +24,35 @@ const severityRank: Record<FindingSeverity, number> = {
 function printHelp(output: CliOutput): void {
   output.log(auditUsage);
   output.log(handoffUsage);
+  output.log(pluginUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
   output.log("Use --output <directory> to create a new handoff package directory.");
   output.log("Use handoff verify <package-directory> to validate a generated package.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
+  output.log("Use plugin validate <directory> to check a plugin manifest and entrypoint without loading it.");
   output.log("Use --version to print the installed RELAY version.");
+}
+
+function runPluginValidation(directory: string, args: string[], output: CliOutput): number {
+  if (args.length !== 0) {
+    output.error("Error: plugin validate accepts only a plugin package directory.");
+    output.log(pluginUsage);
+    return 1;
+  }
+
+  try {
+    const result = validatePluginPackage(directory);
+    output.log("Plugin manifest valid: " + result.manifestPath);
+    output.log("Plugin: " + result.manifest.id + "@" + result.manifest.version);
+    output.log("Checks: " + result.manifest.checks.map((check) => check.id).join(", "));
+    output.log("Entrypoint exists and is a regular file: " + result.manifest.entrypoint);
+    output.log("Plugin code was not loaded or executed.");
+    return 0;
+  } catch (error) {
+    output.error(error instanceof Error ? error.message : "Plugin manifest validation failed.");
+    return 1;
+  }
 }
 
 function runHandoffVerification(directory: string, args: string[], output: CliOutput): number {
@@ -106,12 +131,27 @@ export function runCli(args: string[], output: CliOutput = {
 
   const helpRequested = (args.length === 1 && ["--help", "-h"].includes(args[0] ?? ""))
     || (args.length === 2
-      && ["audit", "handoff"].includes(args[0] ?? "")
+      && ["audit", "handoff", "plugin"].includes(args[0] ?? "")
       && ["--help", "-h"].includes(args[1] ?? ""));
 
   if (helpRequested) {
     printHelp(output);
     return 0;
+  }
+
+  if (args[0] === "plugin") {
+    if (args[1] !== "validate") {
+      output.error('Error: expected "plugin validate".');
+      output.log(pluginUsage);
+      return 1;
+    }
+    const pluginDirectory = args[2];
+    if (!pluginDirectory || pluginDirectory.startsWith("--")) {
+      output.error("Error: provide a plugin package directory.");
+      output.log(pluginUsage);
+      return 1;
+    }
+    return runPluginValidation(pluginDirectory, args.slice(3), output);
   }
 
   if (args[0] === "handoff") {
@@ -138,6 +178,7 @@ export function runCli(args: string[], output: CliOutput = {
     output.error('Error: expected the "audit" or "handoff" command.');
     output.log(usage);
     output.log(handoffUsage);
+    output.log(pluginUsage);
     return 1;
   }
 

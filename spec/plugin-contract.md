@@ -1,9 +1,9 @@
 # RELAY plugin contract
 
 **Manifest schema:** `1.0`  
-**Plugin API version:** `1.0` (proposed; implementation follows separately)
+**Plugin API version:** `1.0` (proposed; static manifest preflight implemented)
 
-The plugin system is an explicit extension point for repository-specific continuity checks. This document defines the initial interoperability and security boundary before the host loader is implemented.
+The plugin system is an explicit extension point for repository-specific continuity checks. This document defines the interoperability and security boundary before the runtime loader is implemented.
 
 ## Package layout
 
@@ -87,4 +87,7 @@ The host will provide repository access through a read-only context. Paths are r
 
 ## Implementation status
 
-This document and its JSON Schema define the proposed v1 contract. The runtime plugin loader, safe repository context, validation, and CLI configuration are not implemented by this specification-only milestone. They must be delivered with tests before plugins are enabled in production.
+The manifest preflight is implemented through `parsePluginManifest`, `validatePluginPackage`, and `relay plugin validate <directory>`. It validates the v1 manifest fields, strict SemVer syntax and host-version bounds, supported capabilities, unique check IDs, package-relative entrypoint syntax, and the existence of the entrypoint as a regular file. It rejects symlinked manifest files and symlinked entrypoint path components. Manifest input is limited to 1 MiB.
+
+The validator does not import plugin code, check the named `relayPlugin` export, or run plugin checks. It is not a sandbox. The runtime loader, read-only repository context, finding validation/namespacing, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
+

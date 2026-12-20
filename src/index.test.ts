@@ -12,9 +12,13 @@ import {
   createHandoffPackage,
   verifyHandoffPackage,
   HANDOFF_PACKAGE_SCHEMA_VERSION,
-  REPORT_SCHEMA_VERSION
+  REPORT_SCHEMA_VERSION,
+  parsePluginManifest,
+  validatePluginPackage,
+  PLUGIN_MANIFEST_SCHEMA_VERSION,
+  RELAY_PLUGIN_API_VERSION
 } from "./index.js";
-import type { AuditReport, FindingId, FindingSeverity, HandoffReport } from "./index.js";
+import type { AuditReport, FindingId, FindingSeverity, HandoffReport, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -37,6 +41,10 @@ describe("public RELAY core API", () => {
     expect(typeof renderHandoffMarkdown).toBe("function");
     expect(typeof createHandoffPackage).toBe("function");
     expect(typeof verifyHandoffPackage).toBe("function");
+    expect(typeof parsePluginManifest).toBe("function");
+    expect(typeof validatePluginPackage).toBe("function");
+    expect(PLUGIN_MANIFEST_SCHEMA_VERSION).toBe("1.0");
+    expect(RELAY_PLUGIN_API_VERSION).toBe("1.0");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
     expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.0");
@@ -60,6 +68,14 @@ describe("public RELAY core API", () => {
     expect(handoff.schemaVersion).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
     expect(handoff.gapSummary.total).toBe(handoff.gaps.length);
     expect(renderHandoffMarkdown(handoff)).toContain("# RELAY maintainer handoff report");
+    const plugin: RelayPluginManifest = parsePluginManifest({
+      schemaVersion: "1.0", id: "org.example.test", name: "Test plugin", version: "0.1.0",
+      apiVersion: "1.0", description: "A typed public API fixture.", entrypoint: "dist/index.js",
+      capabilities: ["repository.read"], checks: [{ id: "readme-check", description: "Checks README." }]
+    });
+    const validated: ValidatedPluginPackage | undefined = undefined;
+    expect(plugin.id).toBe("org.example.test");
+    expect(validated).toBeUndefined();
   });
 
   it("throws a clear error for a missing target directory", () => {
