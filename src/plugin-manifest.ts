@@ -325,13 +325,21 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
 function readRegularFile(path: string, maximumBytes: number): string {
   let descriptor: number | undefined;
   try {
-    if (!lstatSync(path).isFile()) {
+    const initialStats = lstatSync(path);
+    if (!initialStats.isFile()) {
       throw new Error("Path is not a regular non-symlink file: " + path);
     }
-    descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    descriptor = openSync(
+      path,
+      constants.O_RDONLY
+        | (constants.O_NOFOLLOW ?? 0)
+        | (constants.O_NONBLOCK ?? 0)
+    );
     const stats = fstatSync(descriptor);
-    if (!stats.isFile()) {
-      throw new Error("Path is not a regular file: " + path);
+    if (!stats.isFile()
+      || stats.dev !== initialStats.dev
+      || stats.ino !== initialStats.ino) {
+      throw new Error("Path is not the same regular file inspected before opening: " + path);
     }
     if (stats.size > maximumBytes) {
       throw new Error("File exceeds the " + maximumBytes + " byte validation limit: " + path);
@@ -359,6 +367,7 @@ function readRegularFile(path: string, maximumBytes: number): string {
 
 function resolveRegularEntrypoint(root: string, segments: string[]): string {
   let current = root;
+  let inspectedEntrypointStats: ReturnType<typeof lstatSync> | undefined;
   for (const [index, segment] of segments.entries()) {
     current = join(current, segment);
     let stats;
@@ -372,6 +381,7 @@ function resolveRegularEntrypoint(root: string, segments: string[]): string {
     if (isLast ? !stats.isFile() : !stats.isDirectory()) {
       throw new Error("Plugin entrypoint must use regular files and non-symlink directories: " + segments.join("/"));
     }
+    if (isLast) inspectedEntrypointStats = stats;
   }
 
   const realEntrypoint = realpathSync(current);
@@ -382,9 +392,18 @@ function resolveRegularEntrypoint(root: string, segments: string[]): string {
 
   let descriptor: number | undefined;
   try {
-    descriptor = openSync(current, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    if (!fstatSync(descriptor).isFile()) {
-      throw new Error("Plugin entrypoint is not a regular file: " + segments.join("/"));
+    descriptor = openSync(
+      current,
+      constants.O_RDONLY
+        | (constants.O_NOFOLLOW ?? 0)
+        | (constants.O_NONBLOCK ?? 0)
+    );
+    const openedStats = fstatSync(descriptor);
+    if (!openedStats.isFile()
+      || inspectedEntrypointStats === undefined
+      || openedStats.dev !== inspectedEntrypointStats.dev
+      || openedStats.ino !== inspectedEntrypointStats.ino) {
+      throw new Error("Plugin entrypoint is not the same regular file inspected before opening: " + segments.join("/"));
     }
   } catch {
     throw new Error("Plugin entrypoint is not a readable regular file: " + segments.join("/"));
