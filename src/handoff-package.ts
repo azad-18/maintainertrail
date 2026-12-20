@@ -86,6 +86,26 @@ function isOneOf(value: unknown, allowed: readonly string[]): value is string {
   return typeof value === "string" && allowed.includes(value);
 }
 
+function isHandoffEcosystem(
+  value: unknown,
+  allowedIds: readonly string[]
+): value is { id: string; markers: string[] } {
+  if (!isRecord(value) || !isOneOf(value.id, allowedIds) || !Array.isArray(value.markers)) {
+    return false;
+  }
+
+  const markers: unknown[] = value.markers;
+  return markers.length > 0
+    && markers.every((marker) => typeof marker === "string"
+      && marker.trim().length > 0
+      && !marker.includes("/")
+      && !marker.includes(String.fromCharCode(92))
+      && !marker.includes(String.fromCharCode(0)))
+    && new Set(markers).size === markers.length
+    && markers.every((marker, index) => index === 0
+      || (markers[index - 1] as string) < (marker as string));
+}
+
 function isHandoffReport(value: unknown): value is HandoffReportCompatible {
   if (!isRecord(value) || typeof value.schemaVersion !== "string"
     || typeof value.target !== "string" || value.target.length === 0
@@ -122,8 +142,30 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     return true;
   }
 
-  if (value.schemaVersion !== "2.0" || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
+  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")
+    || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
     return false;
+  }
+
+  if (value.schemaVersion === "2.1" && value.project.ecosystems !== undefined) {
+    const ecosystems = value.project.ecosystems;
+    const ecosystemIds = ["dotnet", "go", "java", "nodejs", "php", "python", "ruby", "rust"] as const;
+    if (!Array.isArray(ecosystems)) {
+      return false;
+    }
+
+    const validEcosystems = ecosystems.filter((ecosystem) =>
+      isHandoffEcosystem(ecosystem, ecosystemIds)
+    );
+    if (validEcosystems.length !== ecosystems.length) {
+      return false;
+    }
+
+    const ids = validEcosystems.map((ecosystem) => ecosystem.id);
+    if (new Set(ids).size !== validEcosystems.length
+      || ids.some((id, index) => index > 0 && ids[index - 1]! >= id)) {
+      return false;
+    }
   }
 
   const gaps = value.gaps;

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1, HandoffReportV2 } from "./handoff-types.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -51,7 +51,7 @@ describe("createHandoffPackage", () => {
     expect(result.outputDirectory).toBe(realpathSync(output));
     expect(result.files).toEqual(["handoff.json", "handoff.md", "manifest.json"]);
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
-    expect(manifest.handoffReportSchemaVersion).toBe("2.0");
+    expect(manifest.handoffReportSchemaVersion).toBe("2.1");
     expect(JSON.parse(reportJson).target).toBe(target);
     expect(markdown).toContain("README: present");
     expect(manifest.files).toEqual([
@@ -70,6 +70,7 @@ describe("createHandoffPackage", () => {
     expect(verification.valid).toBe(true);
     expect(verification.report.target).toBe(target);
   });
+
 
   it("refuses to overwrite an existing output directory", () => {
     const parent = makeDirectory();
@@ -126,6 +127,38 @@ describe("verifyHandoffPackage", () => {
     return { parent, target, output };
   }
 
+  it("continues to verify legacy schema 2.0 packages", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown> & {
+      project: Record<string, unknown>;
+      gaps: HandoffReportV2["gaps"];
+      gapSummary: HandoffReportV2["gapSummary"];
+    };
+    report.schemaVersion = "2.0";
+    delete report.project.ecosystems;
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV2);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.handoffReportSchemaVersion = "2.0";
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.0");
+  });
+
   it("rejects report tampering", () => {
     const { output } = createPackage();
     writeFileSync(join(output, "handoff.md"), "# altered report\n");
@@ -155,6 +188,59 @@ describe("verifyHandoffPackage", () => {
 
     expect(() => verifyHandoffPackage(output))
       .toThrow("Markdown does not match the structured JSON report");
+  });
+
+  it("rejects ecosystem markers that escape the repository root", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as HandoffReport;
+    report.project.ecosystems = [{ id: "python", markers: ["../pyproject.toml"] }];
+
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    expect(() => verifyHandoffPackage(output))
+      .toThrow("does not match its declared report schema");
+  });
+
+  it("rejects duplicate ecosystem IDs even when package checksums are updated", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as HandoffReport;
+    report.project.ecosystems = [
+      { id: "python", markers: ["pyproject.toml"] },
+      { id: "python", markers: ["requirements.txt"] }
+    ];
+
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    expect(() => verifyHandoffPackage(output))
+      .toThrow("does not match its declared report schema");
   });
 
   it("rejects duplicate gap IDs even when checksums and Markdown are updated", () => {

@@ -11,6 +11,8 @@ import { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 import type {
   HandoffDirectoryStatus,
   HandoffDocumentName,
+  HandoffEcosystem,
+  HandoffEcosystemId,
   HandoffFileStatus,
   HandoffPackageStatus,
   HandoffReport,
@@ -27,6 +29,65 @@ const nodeProjectMarkers = [
   ".nvmrc",
   ".node-version"
 ] as const;
+
+const ecosystemRootMarkers: Record<HandoffEcosystemId, readonly string[]> = {
+  dotnet: ["Directory.Build.props", "global.json"],
+  go: ["go.mod", "go.sum"],
+  java: ["build.gradle", "build.gradle.kts", "gradlew", "mvnw", "pom.xml", "settings.gradle", "settings.gradle.kts"],
+  nodejs: ["package.json", ...nodeProjectMarkers],
+  php: ["composer.json", "composer.lock"],
+  python: [
+    "Pipfile",
+    "Pipfile.lock",
+    "environment.yml",
+    "poetry.lock",
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.cfg",
+    "setup.py",
+    "tox.ini",
+    "uv.lock"
+  ],
+  ruby: [".ruby-version", "Gemfile", "Gemfile.lock"],
+  rust: ["Cargo.lock", "Cargo.toml"]
+};
+
+const ecosystemRootSuffixes: Partial<Record<HandoffEcosystemId, readonly string[]>> = {
+  dotnet: [".csproj", ".fsproj", ".sln", ".slnx", ".vbproj"],
+  ruby: [".gemspec"]
+};
+
+function inspectEcosystems(root: string, rootSearchable: boolean): HandoffEcosystem[] | undefined {
+  if (!rootSearchable) return undefined;
+
+  let regularRootFiles: string[];
+  try {
+    regularRootFiles = readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return undefined;
+  }
+
+  const ecosystems: HandoffEcosystem[] = [];
+
+  for (const id of Object.keys(ecosystemRootMarkers).sort() as HandoffEcosystemId[]) {
+    const exactMarkers = ecosystemRootMarkers[id];
+    const suffixes = ecosystemRootSuffixes[id] ?? [];
+    const markers = regularRootFiles.filter((name) => {
+      const lowerName = name.toLowerCase();
+      return exactMarkers.some((marker) => marker.toLowerCase() === lowerName)
+        || suffixes.some((suffix) => lowerName.endsWith(suffix));
+    });
+
+    if (markers.length > 0) {
+      ecosystems.push({ id, markers: [...new Set(markers)].sort() });
+    }
+  }
+
+  return ecosystems;
+}
 
 const recognizedScripts: readonly HandoffScriptName[] = [
   "build",
@@ -229,6 +290,7 @@ export function buildHandoffReport(directory: string): HandoffReport {
     && nodeProjectMarkers.some((marker) => fileStatus(join(root, marker)) === "present");
   const packageConfirmsNode = packagePathStatus === "present" || packagePathStatus === "not-file";
   const ecosystem = packageConfirmsNode || hasNodeMarker ? "nodejs" : "unknown";
+  const ecosystems = inspectEcosystems(root, rootSearchable);
 
   const documents = Object.fromEntries(
     Object.entries(documentationFiles).map(([name, filename]) => {
@@ -247,6 +309,7 @@ export function buildHandoffReport(directory: string): HandoffReport {
     target: root,
     project: {
       ecosystem,
+      ...(ecosystems === undefined ? {} : { ecosystems }),
       packageJson: packageInspection.status,
       scripts: packageInspection.scripts
     },

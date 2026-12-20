@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
 
 function makeReport(overrides: Partial<HandoffReportV1> = {}): HandoffReportV1 {
   return {
@@ -46,6 +46,39 @@ describe("renderHandoffMarkdown", () => {
     expect(markdown).toContain("CONTRIBUTING: missing");
     expect(markdown).toContain("This report inventories local repository paths");
     expect(markdown.endsWith("\n")).toBe(true);
+  });
+
+  it("distinguishes an unavailable ecosystem inventory from an empty one", () => {
+    const report: HandoffReport = {
+      ...makeReport(),
+      schemaVersion: "2.1",
+      gaps: [],
+      gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
+    };
+    const markdown = renderHandoffMarkdown(report);
+
+    expect(markdown).toContain("Inventory unavailable.");
+    expect(markdown).not.toContain("None detected");
+  });
+
+  it("renders ecosystem marker evidence in schema 2.1 reports", async () => {
+    const { buildHandoffReport } = await import("./handoff.js");
+    const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const directory = mkdtempSync(join(tmpdir(), "relay-handoff-ecosystems-"));
+
+    try {
+      writeFileSync(join(directory, "pyproject.toml"), "[project]\\n");
+      mkdirSync(join(directory, "src"));
+      writeFileSync(join(directory, "src", "nested.pyproject.toml"), "ignored");
+      const markdown = renderHandoffMarkdown(buildHandoffReport(directory));
+
+      expect(markdown).toContain("python (markers: pyproject.toml)");
+      expect(markdown).not.toContain("nested.pyproject.toml");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("escapes hostile paths and flattens newline characters before rendering", () => {
@@ -104,7 +137,7 @@ describe("renderHandoffMarkdown", () => {
 });
 
 
-describe("renderHandoffMarkdown schema 2.0", () => {
+describe("renderHandoffMarkdown schema 2.1", () => {
   it("renders evidence-backed continuity gaps with severity and recommendations", async () => {
     const { buildHandoffReport } = await import("./handoff.js");
     const { mkdtempSync, rmSync } = await import("node:fs");
@@ -116,8 +149,9 @@ describe("renderHandoffMarkdown schema 2.0", () => {
       const report = buildHandoffReport(directory);
       const markdown = renderHandoffMarkdown(report);
 
-      expect(report.schemaVersion).toBe("2.0");
+      expect(report.schemaVersion).toBe("2.1");
       expect(markdown).toContain("## Continuity gaps and recommended actions");
+      expect(markdown).toContain("Detected ecosystems:");
       expect(markdown).toContain("Finding ID: docs.readme");
       expect(markdown).toContain("Evidence:");
       expect(markdown).toContain("Recommendation:");

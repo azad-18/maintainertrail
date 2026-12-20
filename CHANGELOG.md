@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add evidence-backed root-level ecosystem detection for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP in handoff schema 2.1 while preserving schema 2.0 and 1.0 readers.
+
 - Align handoff package verification with the report contract by validating gap identifier syntax and rejecting duplicate gap IDs, even when package checksums are recomputed.
 
 - Bound repository `package.json` inspection to 1 MiB and handoff package verification entries to 50 MiB, using chunked reads that also enforce limits if a file grows after inspection.

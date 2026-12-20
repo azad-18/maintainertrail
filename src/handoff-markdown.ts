@@ -39,7 +39,19 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
     ["CHANGELOG", report.continuity.documents.changelog]
   ] as const;
 
-  const gapLines = report.schemaVersion === "2.0"
+  const ecosystemLines = report.schemaVersion === "2.1"
+    ? [
+      " - Detected ecosystems:",
+      ...(report.project.ecosystems === undefined
+        ? ["   - Inventory unavailable."]
+        : report.project.ecosystems.length > 0
+          ? report.project.ecosystems.map((ecosystem) => "   - " + safeText(ecosystem.id)
+            + " (markers: " + listOrNone(ecosystem.markers) + ")")
+          : ["   - None detected"])
+    ]
+    : [];
+
+  const gapLines = report.schemaVersion === "2.0" || report.schemaVersion === "2.1"
     ? [
       "## Continuity gaps and recommended actions",
       "",
@@ -68,6 +80,7 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
     "## Project",
     "",
     " - Ecosystem: " + safeText(report.project.ecosystem),
+    ...ecosystemLines,
     " - package.json: " + safeText(report.project.packageJson),
     " - Recognized scripts: " + listOrNone(report.project.scripts),
     "",

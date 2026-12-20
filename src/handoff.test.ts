@@ -43,6 +43,7 @@ describe("buildHandoffReport", () => {
     expect(report.target).toBe(resolve(directory));
     expect(report.project).toEqual({
       ecosystem: "unknown",
+      ecosystems: [],
       packageJson: "missing",
       scripts: []
     });
@@ -85,6 +86,7 @@ describe("buildHandoffReport", () => {
     const serialized = JSON.stringify(report);
 
     expect(report.project.ecosystem).toBe("nodejs");
+    expect(report.project.ecosystems).toEqual([{ id: "nodejs", markers: ["package.json"] }]);
     expect(report.project.packageJson).toBe("present");
     expect(report.project.scripts).toEqual(["build", "test", "typecheck"]);
     expect(serialized).not.toContain("TOKEN");
@@ -99,8 +101,35 @@ describe("buildHandoffReport", () => {
     const report = buildHandoffReport(directory);
 
     expect(report.project.ecosystem).toBe("nodejs");
+    expect(report.project.ecosystems).toEqual([{ id: "nodejs", markers: ["pnpm-lock.yaml"] }]);
     expect(report.project.packageJson).toBe("missing");
     expect(report.project.scripts).toEqual([]);
+  });
+
+  it("detects multiple ecosystems from sorted root-level regular-file markers", () => {
+    const directory = makeRepository();
+    writeRepositoryFile(directory, "PYPROJECT.TOML");
+    writeRepositoryFile(directory, "requirements.txt");
+    writeRepositoryFile(directory, "Cargo.toml");
+    writeRepositoryFile(directory, "go.mod");
+    writeRepositoryFile(directory, "pom.xml");
+    writeRepositoryFile(directory, "Sample.CSPROJ");
+    writeRepositoryFile(directory, "Gemfile");
+    writeRepositoryFile(directory, "composer.json");
+    writeRepositoryFile(directory, "nested/pyproject.toml");
+
+    const report = buildHandoffReport(directory);
+
+    expect(report.project.ecosystem).toBe("unknown");
+    expect(report.project.ecosystems).toEqual([
+      { id: "dotnet", markers: ["Sample.CSPROJ"] },
+      { id: "go", markers: ["go.mod"] },
+      { id: "java", markers: ["pom.xml"] },
+      { id: "php", markers: ["composer.json"] },
+      { id: "python", markers: ["PYPROJECT.TOML", "requirements.txt"] },
+      { id: "ruby", markers: ["Gemfile"] },
+      { id: "rust", markers: ["Cargo.toml"] }
+    ]);
   });
 
   it("reports malformed package metadata without inventing scripts", () => {
@@ -206,6 +235,7 @@ describe("buildHandoffReport", () => {
       const report = buildHandoffReport(directory);
 
       expect(report.project.packageJson).toBe("not-file");
+      expect(report.project.ecosystems).toEqual([]);
       expect(report.project.scripts).toEqual([]);
       expect(report.continuity.documents.readme).toBe("not-file");
       expect(report.maintainers.codeownersPath).toBeNull();
@@ -248,6 +278,7 @@ describe("RELAY handoff report contract", () => {
     expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
     expect(schema.properties?.gapSummary?.required).toEqual(["total", "high", "medium", "low"]);
     expect(schema.properties?.project?.required).toEqual(["ecosystem", "packageJson", "scripts"]);
+    expect(schema.properties?.project?.properties?.ecosystems).toBeDefined();
     expect(schema.properties?.operations?.required).toEqual(["workflowsDirectory", "workflows"]);
     expect(schema.properties?.maintainers?.required).toEqual(["codeownersPath", "codeownersStatus"]);
     expect(schema.properties?.continuity?.required).toEqual([
