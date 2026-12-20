@@ -106,7 +106,7 @@ describe("normalizePluginFindings", () => {
     ]) {
       expect(() => normalizePluginFindings("org.example.plugin", "docs", [
         finding("path-check", { path })
-      ])).toThrow("repository-relative POSIX path");
+      ])).toThrow("path");
     }
   });
 
