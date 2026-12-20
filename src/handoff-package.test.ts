@@ -186,7 +186,12 @@ describe("verifyHandoffPackage", () => {
 
 describe("legacy handoff package compatibility", () => {
   it("continues to verify schema 1.0 packages without rewriting their Markdown", () => {
-    const { output } = createPackage();
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const output = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Legacy project\n");
+    createHandoffPackage(target, output);
     const reportPath = join(output, "handoff.json");
     const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
     delete report.gaps;

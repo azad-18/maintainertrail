@@ -40,7 +40,7 @@ The absolute `target` can reveal a local username, directory layout, or CI runne
 
 ## Compatibility
 
-The handoff schema is versioned independently from the audit report schema. New reports use schema 2.0; consumers and the package verifier continue to accept legacy schema 1.0 reports. The 1.1 change adds required `gaps` and `gapSummary` fields to new reports:
+The handoff schema is versioned independently from the audit report schema. New reports use schema 2.0; consumers and the package verifier continue to accept legacy schema 1.0 reports. The 2.0 change adds required `gaps` and `gapSummary` fields to new reports and is a major-version change:
 
 - Non-shape changes do not increment the version.
 - Additive optional fields increment the minor version. Adding required fields is breaking and increments the major version. Schema 2.0 adds required gap fields while retaining the 1.0 reader and verifier path.
