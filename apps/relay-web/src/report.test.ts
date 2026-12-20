@@ -73,7 +73,7 @@ describe("parseRelayDocument", () => {
   it("rejects incomplete handoff sections", () => {
     expect(() => parseRelayDocument({
       ...handoffReport,
-      continuity: { documents: { readme: "present" } }
+      continuity: { ...handoffReport.continuity, documents: { readme: "present" } }
     })).toThrow("missing document status");
   });
 
