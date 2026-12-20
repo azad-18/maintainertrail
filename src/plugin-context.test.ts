@@ -73,6 +73,8 @@ describe("createPluginRepositoryContext", () => {
     expect(context.readFile("nested/./file.txt").status).toBe("invalid-path");
     expect(context.readFile("nested\\file.txt").status).toBe("invalid-path");
     expect(context.listDirectory("../outside").status).toBe("invalid-path");
+    expect(context.listDirectory("not-directory.txt").status).toBe("not-directory");
+    expect(context.readFile("x".repeat(1025)).status).toBe("invalid-path");
   });
 
   it.skipIf(process.platform === "win32")("never follows symlinked files or directories", () => {
@@ -93,6 +95,20 @@ describe("createPluginRepositoryContext", () => {
     if (rootListing.status !== "available") throw new Error("Expected directory listing");
     expect(rootListing.entries).toContainEqual({ name: "secret.txt", kind: "symlink" });
     expect(rootListing.entries).toContainEqual({ name: "linked-dir", kind: "symlink" });
+  });
+
+  it.skipIf(process.platform === "win32")("allows an explicitly selected symlinked repository root but not symlink traversal inside it", () => {
+    const root = makeRepository();
+    writeFileSync(join(root, "README.md"), "# Selected root\n");
+    const alias = join(root, "selected-root");
+    symlinkSync(root, alias, "dir");
+
+    const context = createPluginRepositoryContext(alias);
+    expect(context.target).toBe(root);
+    expect(context.readFile("README.md")).toMatchObject({
+      status: "present",
+      content: "# Selected root\n"
+    });
   });
 
   it("enforces configured file byte limits", () => {

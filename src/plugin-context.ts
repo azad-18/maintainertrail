@@ -278,7 +278,7 @@ export function createPluginRepositoryContext(
         };
       }
 
-      let directoryHandle;
+      let directoryHandle: ReturnType<typeof opendirSync> | undefined;
       const entries: PluginDirectoryEntry[] = [];
       try {
         directoryHandle = opendirSync(inspected.absolutePath);
