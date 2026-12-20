@@ -149,10 +149,11 @@ The action is in preview while RELAY remains unpublished. The example uses the m
 
 Every finding includes an identifier, severity, title, evidence, and recommendation. The JSON report uses schema version `1.0` and includes the absolute target path, findings, and severity counts.
 
-## Handoff discovery API (initial)
+## Handoff report and package
 
 The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 2.1 includes the repository inventory, optional evidence-backed multi-ecosystem markers, and the audit engine's continuity gaps and severity summary. Schema 2.0 and 1.0 reports remain readable and verifiable for compatibility. The report includes:
 
+- Evidence-backed root-level ecosystem markers for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP. The legacy `ecosystem` field remains Node.js-only; schema 2.1 adds the optional `project.ecosystems` inventory.
 - Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
 - Direct workflow filenames under `.github/workflows`.
 - The detected CODEOWNERS path, using GitHub's supported location priority.
