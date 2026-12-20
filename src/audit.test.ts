@@ -226,6 +226,20 @@ describe("auditRepository", () => {
     expect(report.findings.map((finding) => finding.id)).not.toContain("node.package-json-missing");
   });
 
+  it("includes evidence-backed Python continuity findings in the audit report", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "pyproject.toml"), "[project]\\nname = 'sample'\\n");
+
+    const report = auditRepository(directory);
+    const finding = report.findings.find((item) => item.id === "python.tests-not-detected");
+
+    expect(finding).toBeDefined();
+    expect(finding?.severity).toBe("low");
+    expect(finding?.evidence).toContain("pyproject.toml");
+    expect(report.summary.low).toBe(report.findings.filter((item) => item.severity === "low").length);
+    expect(report.summary.total).toBe(report.findings.length);
+  });
+
   it("does not report missing test and build scripts when both exist", () => {
     const directory = makeRepository();
     writeFileSync(join(directory, "package.json"), JSON.stringify({
