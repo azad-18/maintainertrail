@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 import type { AuditFinding, AuditReport } from "./types.js";
+import { inspectPythonContinuity } from "./python-continuity.js";
 
 function isTargetDirectory(path: string): boolean {
   // The selected target itself may be a symlink; the caller explicitly chose it.
@@ -247,6 +248,7 @@ export function auditRepository(directory: string): AuditReport {
   const detectedNodeMarkers = rootSearchable
     ? nodeProjectMarkers.filter((marker) => inspectFile(join(root, marker)).status === "file")
     : [];
+  findings.push(...inspectPythonContinuity(root));
   const packageInspection = inspectFile(packagePath);
 
   if (packageInspection.status === "missing") {

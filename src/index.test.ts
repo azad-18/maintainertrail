@@ -62,6 +62,7 @@ describe("public RELAY core API", () => {
     expect(HANDOFF_REPORT_SCHEMA_VERSION_V2).toBe("2.0");
     expect(RELAY_VERSION).toBe("0.1.0");
     expect(FINDING_IDS.docsReadme).toBe("docs.readme");
+    expect(FINDING_IDS.pythonTestsNotDetected).toBe("python.tests-not-detected");
   });
 
   it("returns typed audit and handoff reports without invoking the CLI entrypoint", () => {

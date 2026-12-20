@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add deterministic Python continuity analysis that detects Python project markers and reports when conventional root-level or direct `test/` / `tests/` test files are absent; do not follow symlinks or treat unreadable test directories as empty.
+
 - Add evidence-backed root-level ecosystem detection for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP in handoff schema 2.1 while preserving schema 2.0 and 1.0 readers.
 
 - Align handoff package verification with the report contract by validating gap identifier syntax and rejecting duplicate gap IDs, even when package checksums are recomputed.
