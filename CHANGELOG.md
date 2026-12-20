@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add a portable handoff report directory with Markdown, JSON, and a SHA-256 manifest; enforce output-path containment, no-overwrite behavior, owner-only file permissions, and checksum validation in CI.
+- Add `relay handoff <directory> --output <directory>` to create a new report package with Markdown, JSON, and SHA-256 manifest; refuse overwrite and destinations inside the inspected repository.
 - Add `relay handoff <directory>` with a safe Markdown renderer by default and `--json` output; document and test command parsing, hostile path escaping, and installed-package CLI behavior.
 - Add a typed, deterministic handoff discovery API with a separate versioned JSON Schema; inventory recognized package script names, workflow paths, CODEOWNERS location, documentation status, and license filename without copying raw script bodies or interpreting workflow contents.
 - Detect CODEOWNERS files in GitHub's supported locations, distinguish missing ownership from unreadable locations, test symlink/permission boundaries, and add a default owner policy for this repository.
