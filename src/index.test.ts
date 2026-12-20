@@ -7,6 +7,7 @@ import {
   buildHandoffReport,
   FINDING_IDS,
   HANDOFF_REPORT_SCHEMA_VERSION,
+  HANDOFF_REPORT_SCHEMA_VERSION_V2,
   RELAY_VERSION,
   renderHandoffMarkdown,
   createHandoffPackage,
@@ -23,7 +24,7 @@ import {
   normalizePluginFindings,
   PLUGIN_FINDING_LIMITS
 } from "./index.js";
-import type { AuditReport, FindingId, FindingSeverity, HandoffReport, PluginRepositoryContext, PluginFileResult, PluginDirectoryResult, PluginFinding, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
+import type { AuditReport, FindingId, FindingSeverity, HandoffEcosystem, HandoffReport, HandoffReportV2, PluginRepositoryContext, PluginFileResult, PluginDirectoryResult, PluginFinding, RelayPluginManifest, ValidatedPluginPackage } from "./index.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -57,7 +58,8 @@ describe("public RELAY core API", () => {
     expect(RELAY_PLUGIN_API_VERSION).toBe("1.0");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
-    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.0");
+    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.1");
+    expect(HANDOFF_REPORT_SCHEMA_VERSION_V2).toBe("2.0");
     expect(RELAY_VERSION).toBe("0.1.0");
     expect(FINDING_IDS.docsReadme).toBe("docs.readme");
   });
@@ -76,6 +78,11 @@ describe("public RELAY core API", () => {
     expect(report.summary.total).toBe(report.findings.length);
     expect(handoff.target).toBe(directory);
     expect(handoff.schemaVersion).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
+    expect(handoff.project.ecosystems).toEqual([]);
+    const ecosystem: HandoffEcosystem = { id: "python", markers: ["pyproject.toml"] };
+    const legacySchemaVersion: HandoffReportV2["schemaVersion"] = HANDOFF_REPORT_SCHEMA_VERSION_V2;
+    expect(ecosystem.id).toBe("python");
+    expect(legacySchemaVersion).toBe("2.0");
     expect(handoff.gapSummary.total).toBe(handoff.gaps.length);
     expect(renderHandoffMarkdown(handoff)).toContain("# RELAY maintainer handoff report");
     const plugin: RelayPluginManifest = parsePluginManifest({
