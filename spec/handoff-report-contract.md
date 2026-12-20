@@ -25,7 +25,34 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 
 - `project.ecosystem` is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`; RELAY does not guess another language ecosystem.
 - `project.packageJson` distinguishes regular metadata, missing paths, non-file paths (including symlinks), unreadable paths, and invalid JSON or top-level values.
-- `gaps` reuses the audit engine's findings without changing their IDs, severity, evidence, or recommendations. The handoff producer does not synthesize findings from inventory labels. `gapSummary` is recalculated from the gap array and must equal its per-severity counts.
+- `gaps` reuses the audit engine's findings without changing their IDs, severity, evidence, or recommendations. The handoff producer does not synthesize findings from inventory labels. Every gap ID must match `^[a-z0-9]+(?:[.-][a-z0-9]+)*# RELAY Handoff Report Contract
+
+**Current version: `2.0`**
+
+The current machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
+
+## Purpose
+
+The handoff report is a deterministic repository inventory and continuity-gap summary. It records observable paths, a small allowlist of operational script names, and audit findings with their existing evidence and recommendations. It does not claim that detected commands work, that workflows pass, or that named code owners have permission to review changes.
+
+## Top-level fields
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | Independent handoff report contract version, currently `2.0`. |
+| `target` | Absolute filesystem path of the inspected repository. |
+| `project` | Node.js ecosystem signal, package metadata status, and recognized script names. |
+| `operations` | Workflow directory status and sorted workflow file paths. |
+| `maintainers` | Supported CODEOWNERS path presence, without parsing its contents. |
+| `continuity` | Root documentation statuses and recognized root license path. |
+| `gaps` | Schema 2.0 only: audit findings projected as continuity gaps with stable IDs, severity, evidence, and recommendations. |
+| `gapSummary` | Schema 2.0 only: total and per-severity gap counts, consistent with `gaps`. |
+
+## Evidence semantics
+
+- `project.ecosystem` is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`; RELAY does not guess another language ecosystem.
+- `project.packageJson` distinguishes regular metadata, missing paths, non-file paths (including symlinks), unreadable paths, and invalid JSON or top-level values.
+ and be unique within the report. The verifier rejects duplicate or malformed IDs even if a package manifest is recomputed. `gapSummary` is recalculated from the gap array and must equal its per-severity counts.
 - `project.scripts` lists only non-empty names from the fixed allowlist: `build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`. Raw script bodies are intentionally excluded because arbitrary shell strings can contain embedded credentials or other sensitive values.
 - `operations.workflowsDirectory` describes whether the supported workflow directory could be inspected. `operations.workflows` contains sorted repository-relative paths for direct regular `.yml` and `.yaml` files. YAML is not parsed, and workflow run status is not queried.
 - `maintainers.codeownersPath` selects the first regular file in GitHub's supported order: `.github/CODEOWNERS`, root `CODEOWNERS`, then `docs/CODEOWNERS`. Contents, user identities, team membership, and write permissions are not validated.
@@ -34,7 +61,7 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 
 ## Filesystem and privacy behavior
 
-RELAY does not follow symlinks for package metadata, root documents, Node.js markers, workflow directories, CODEOWNERS paths, or license entries. The explicitly selected target directory may itself be a symlink. Package metadata is opened without following symlinks where the platform supports `O_NOFOLLOW`.
+RELAY does not follow symlinks for package metadata, root documents, Node.js markers, workflow directories, CODEOWNERS paths, or license entries. The explicitly selected target directory may itself be a symlink. Package metadata is opened without following symlinks where the platform supports `O_NOFOLLOW`; root `package.json` inspection is limited to 1 MiB, and larger files are reported as unreadable. Handoff package entries are limited to 50 MiB each during creation and verification.
 
 The absolute `target` can reveal a local username, directory layout, or CI runner path. Review or redact it before publishing reports in public issues, logs, or artifacts.
 
