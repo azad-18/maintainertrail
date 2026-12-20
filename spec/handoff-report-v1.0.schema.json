@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RELAY Handoff Report",
+  "description": "Versioned, deterministic inventory of repository operations and maintainer-continuity evidence.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "target",
+    "project",
+    "operations",
+    "maintainers",
+    "continuity"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "Handoff report contract version. See handoff-report-contract.md for compatibility rules."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute filesystem path of the inspected repository. This may contain local usernames or runner paths."
+    },
+    "project": {
+      "type": "object",
+      "required": ["ecosystem", "packageJson", "scripts"],
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "enum": ["nodejs", "unknown"]
+        },
+        "packageJson": {
+          "type": "string",
+          "enum": ["present", "missing", "not-file", "unreadable", "invalid"]
+        },
+        "scripts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["build", "dev", "format", "lint", "start", "test", "typecheck"]
+          },
+          "description": "Recognized non-empty script names only. Script command bodies are deliberately excluded."
+        }
+      }
+    },
+    "operations": {
+      "type": "object",
+      "required": ["workflowsDirectory", "workflows"],
+      "properties": {
+        "workflowsDirectory": {
+          "type": "string",
+          "enum": ["available", "missing", "not-directory", "unreadable"]
+        },
+        "workflows": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Sorted repository-relative paths of direct regular .yml and .yaml files. Workflow content and run status are not inspected."
+        }
+      }
+    },
+    "maintainers": {
+      "type": "object",
+      "required": ["codeownersPath", "codeownersStatus"],
+      "properties": {
+        "codeownersPath": {
+          "type": ["string", "null"]
+        },
+        "codeownersStatus": {
+          "type": "string",
+          "enum": ["present", "missing", "unreadable"]
+        }
+      }
+    },
+    "continuity": {
+      "type": "object",
+      "required": ["documents", "licenseDirectory", "licensePath"],
+      "properties": {
+        "documents": {
+          "type": "object",
+          "required": ["readme", "contributing", "security", "changelog"],
+          "properties": {
+            "readme": { "$ref": "#/$defs/fileStatus" },
+            "contributing": { "$ref": "#/$defs/fileStatus" },
+            "security": { "$ref": "#/$defs/fileStatus" },
+            "changelog": { "$ref": "#/$defs/fileStatus" }
+          }
+        },
+        "licenseDirectory": {
+          "type": "string",
+          "enum": ["available", "unreadable"]
+        },
+        "licensePath": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fileStatus": {
+      "type": "string",
+      "enum": ["present", "missing", "not-file", "unreadable"]
+    }
+  }
+}
