@@ -191,7 +191,8 @@ export function readRegularFileNoFollow(
   if (result.status === "present") {
     return { status: "present", content: result.content.toString("utf8") };
   }
-  return result.status === "too-large"
-    ? { status: "unreadable" }
-    : result;
+  if (result.status === "too-large") {
+    return { status: "unreadable" };
+  }
+  return { status: result.status };
 }
