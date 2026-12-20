@@ -100,7 +100,17 @@ export function inspectRootFile(root: string, expectedName: string): RootFileIns
  * inspection. O_NONBLOCK prevents a raced FIFO from stalling the process.
  * The opened descriptor's device/inode are checked before any bytes are read.
  */
-export function readRegularFileNoFollow(path: string): RegularFileReadResult {
+export type RegularFileBufferReadResult =
+  | { status: "present"; content: Buffer }
+  | { status: "missing" | "not-file" | "unreadable" };
+
+/**
+ * Reads bytes from the same regular file inspected before opening it.
+ * O_NOFOLLOW blocks symlink substitution where supported; O_NONBLOCK prevents
+ * a raced FIFO from stalling the process; device/inode comparison detects a
+ * path replacement before any bytes are read.
+ */
+export function readRegularFileNoFollowBuffer(path: string): RegularFileBufferReadResult {
   let initialStat;
 
   try {
@@ -130,7 +140,7 @@ export function readRegularFileNoFollow(path: string): RegularFileReadResult {
 
     return {
       status: "present",
-      content: readFileSync(descriptor, "utf8")
+      content: readFileSync(descriptor)
     };
   } catch (error) {
     return { status: statusForFilesystemError(error) };
@@ -139,4 +149,12 @@ export function readRegularFileNoFollow(path: string): RegularFileReadResult {
       closeSync(descriptor);
     }
   }
+}
+
+/** UTF-8 convenience wrapper for metadata files such as package.json. */
+export function readRegularFileNoFollow(path: string): RegularFileReadResult {
+  const result = readRegularFileNoFollowBuffer(path);
+  return result.status === "present"
+    ? { status: "present", content: result.content.toString("utf8") }
+    : result;
 }
