@@ -6,7 +6,7 @@ Thanks for considering a contribution.
 
 - Install Node.js 22 or later.
 - Clone the repository.
-- Install dependencies with `npm install`.
+- Install the exact locked dependencies with `npm ci`.
 
 ## Local checks
 
