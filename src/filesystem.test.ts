@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   lstatSync,
   mkdirSync,
@@ -12,7 +13,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   canSearchDirectory,
   inspectRootFile,
-  readRegularFileNoFollow
+  readRegularFileNoFollow,
+  readRegularFileNoFollowBuffer
 } from "./filesystem.js";
 
 const temporaryDirectories: string[] = [];
@@ -60,6 +62,27 @@ describe("filesystem safety helpers", () => {
       status: "present",
       content: "{\"name\":\"fixture\"}"
     });
+  });
+
+
+  it("reads exact bytes through the same identity-checked descriptor", () => {
+    const directory = makeDirectory();
+    const path = join(directory, "manifest.json");
+    const bytes = Buffer.from([0x7b, 0x22, 0x78, 0x22, 0x3a, 0x31, 0x7d, 0x0a]);
+    writeFileSync(path, bytes);
+
+    expect(readRegularFileNoFollowBuffer(path)).toEqual({
+      status: "present",
+      content: bytes
+    });
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a FIFO without opening or blocking on it", () => {
+    const directory = makeDirectory();
+    const fifo = join(directory, "handoff.json");
+    execFileSync("mkfifo", [fifo]);
+
+    expect(readRegularFileNoFollowBuffer(fifo)).toEqual({ status: "not-file" });
   });
 
   it("does not read directory or symlink paths as regular files", () => {
