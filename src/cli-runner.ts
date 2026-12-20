@@ -2,7 +2,7 @@ import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import { validatePluginPackage } from "./plugin-manifest.js";
+import { validatePluginPackages } from "./plugin-manifest.js";
 import { RELAY_VERSION } from "./version.js";
 import type { FindingSeverity } from "./types.js";
 
@@ -13,7 +13,7 @@ interface CliOutput {
 
 const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
 const handoffUsage = "Usage: relay handoff <directory> [--json | --output <directory>] | relay handoff verify <package-directory>";
-const pluginUsage = "Usage: relay plugin validate <plugin-package-directory>";
+const pluginUsage = "Usage: relay plugin validate <plugin-package-directory> [another-package-directory ...]";
 const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
@@ -30,23 +30,28 @@ function printHelp(output: CliOutput): void {
   output.log("Use --output <directory> to create a new handoff package directory.");
   output.log("Use handoff verify <package-directory> to validate a generated package.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
-  output.log("Use plugin validate <directory> to check a plugin manifest and entrypoint without loading it.");
+  output.log("Use plugin validate <directory> [more directories ...] to preflight explicit plugin packages without loading them.");
   output.log("Use --version to print the installed RELAY version.");
 }
 
-function runPluginValidation(directory: string, args: string[], output: CliOutput): number {
-  if (args.length !== 0) {
-    output.error("Error: plugin validate accepts only a plugin package directory.");
+function runPluginValidation(directories: string[], output: CliOutput): number {
+  if (directories.length === 0 || directories.some((directory) =>
+    directory.length === 0 || directory.startsWith("--")
+  )) {
+    output.error("Error: provide one or more plugin package directory paths; options are not supported.");
     output.log(pluginUsage);
     return 1;
   }
 
   try {
-    const result = validatePluginPackage(directory);
-    output.log("Plugin manifest valid: " + result.manifestPath);
-    output.log("Plugin: " + result.manifest.id + "@" + result.manifest.version);
-    output.log("Checks: " + result.manifest.checks.map((check) => check.id).join(", "));
-    output.log("Entrypoint exists and is a regular file: " + result.manifest.entrypoint);
+    const packages = validatePluginPackages(directories);
+    output.log("Plugin packages valid: " + packages.length);
+    for (const plugin of packages) {
+      output.log("Plugin: " + plugin.manifest.id + "@" + plugin.manifest.version);
+      output.log("Manifest: " + plugin.manifestPath);
+      output.log("Checks: " + plugin.manifest.checks.map((check) => check.id).join(", "));
+      output.log("Entrypoint exists and is a regular file: " + plugin.manifest.entrypoint);
+    }
     output.log("Plugin code was not loaded or executed.");
     return 0;
   } catch (error) {
@@ -145,13 +150,7 @@ export function runCli(args: string[], output: CliOutput = {
       output.log(pluginUsage);
       return 1;
     }
-    const pluginDirectory = args[2];
-    if (!pluginDirectory || pluginDirectory.startsWith("--")) {
-      output.error("Error: provide a plugin package directory.");
-      output.log(pluginUsage);
-      return 1;
-    }
-    return runPluginValidation(pluginDirectory, args.slice(3), output);
+    return runPluginValidation(args.slice(2), output);
   }
 
   if (args[0] === "handoff") {
