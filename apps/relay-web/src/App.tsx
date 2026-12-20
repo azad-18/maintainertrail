@@ -1,3 +1,4 @@
+import { Comparison } from "./HandoffComparison";
 import { useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { dragLeaveExitedDropZone } from "./drag-state";
@@ -99,6 +100,7 @@ function HandoffView({ report }: { report: HandoffReportView }) {
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const latestRead = useRef(0);
   const [report, setReport] = useState<RelayDocument | null>(null);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
@@ -106,12 +108,16 @@ export default function App() {
 
   async function openFile(file: File | undefined): Promise<void> {
     if (!file) return;
+    const read = ++latestRead.current;
+    if (inputRef.current) inputRef.current.value = "";
     setError("");
     try {
       const parsed = await readRelayFile(file);
+      if (read !== latestRead.current) return;
       setReport(parsed);
       setFileName(file.name);
     } catch (reason) {
+      if (read !== latestRead.current) return;
       setError(reason instanceof Error ? reason.message : "Unable to read this report.");
     }
   }
@@ -129,7 +135,7 @@ export default function App() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  return <div className="min-h-screen bg-slate-50 text-slate-800">
+  return <div className="min-h-screen [overflow-wrap:anywhere] bg-slate-50 text-slate-800">
     <header className="flex min-h-16 items-center justify-between border-b border-slate-800 bg-slate-950 px-4 text-white sm:px-8">
       <a href="./" className="flex items-center gap-3 font-extrabold tracking-widest"><span className="grid h-8 w-8 place-items-center rounded-lg border border-blue-300/40 text-blue-200">R</span>RELAY <span className="hidden border-l border-slate-700 pl-3 text-xs font-medium tracking-normal text-slate-400 sm:inline">Continuity Console</span></a>
       <div className="flex items-center gap-3"><span className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-emerald-300"><span className="h-2 w-2 rounded-full bg-emerald-400" />LOCAL ONLY</span>{report && <button type="button" onClick={reset} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500">Close report</button>}</div>
@@ -145,10 +151,10 @@ export default function App() {
             setDragging(false);
           }
         }} className={"flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center transition " + (dragging ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-white")}>
-        <span className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-3xl text-blue-800">↥</span><p className="text-[10px] font-extrabold tracking-[.18em] text-slate-400">LOCAL REPORT VIEWER</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Bring your repository signals into view.</h2><p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">Open a RELAY audit report or maintainer handoff JSON file. Your file stays in this browser session.</p><button type="button" onClick={() => inputRef.current?.click()} className="mt-6 rounded-lg bg-blue-900 px-5 py-3 text-xs font-bold text-white shadow-sm hover:bg-blue-800">Choose JSON report</button><span className="mt-4 text-[11px] text-slate-400">or drop a .json file here · up to 2 MB</span>
+        <span className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-3xl text-blue-800">↥</span><p className="text-[10px] font-extrabold tracking-[.18em] text-slate-400">LOCAL REPORT VIEWER</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Bring your repository signals into view.</h2><p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">Open a RELAY audit report or maintainer handoff JSON file. For comparison, open the baseline handoff first.</p><button type="button" onClick={() => inputRef.current?.click()} className="mt-6 rounded-lg bg-blue-900 px-5 py-3 text-xs font-bold text-white shadow-sm hover:bg-blue-800">Choose JSON report</button><span className="mt-4 text-[11px] text-slate-400">or drop a .json file here · up to 2 MB</span>
       </div> : <>
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-[9px] font-black text-blue-800">JSON</span><div className="min-w-0"><strong className="block break-all text-sm text-slate-800">{fileName}</strong><span className="text-xs text-slate-400">{report.kind === "audit" ? "Audit report" : "Maintainer handoff report"} · schema {report.schemaVersion}</span></div><div className="min-w-0 sm:ml-auto sm:max-w-[42%] sm:text-right"><span className="block text-[9px] font-bold tracking-widest text-slate-400">INSPECTED TARGET</span><strong title={report.target} className="block truncate text-xs font-medium text-slate-500">{report.target}</strong></div></div>
-        {report.kind === "audit" ? <AuditView report={report} /> : <HandoffView report={report} />}
+        {report.kind === "audit" ? <AuditView report={report} /> : <><Comparison baseline={report} /><HandoffView report={report} /></>}
         <p className="mt-4 text-xs leading-relaxed text-slate-500">ⓘ This report can contain absolute local paths. Review them before sharing or publishing.</p>
       </>}
       {error && <div role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><strong className="block">Could not open report</strong><span>{error}</span></div>}

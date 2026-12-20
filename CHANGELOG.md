@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Compare two local handoff JSON reports (2.0 or 2.1) in the web viewer using the same gap matching rules as the CLI.
+
 - Add `relay handoff compare` to list new, no-longer-reported, and changed continuity gaps between verified handoff packages.
 
 - Add deterministic Python continuity analysis that detects Python project markers and reports when conventional root-level or direct `test/` / `tests/` test files are absent; do not follow symlinks or treat unreadable test directories as empty.

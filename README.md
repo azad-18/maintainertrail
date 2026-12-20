@@ -116,6 +116,8 @@ npm run dev
 
 Open the forwarded Vite port in Codespaces. The viewer accepts audit report schema 1.0 and handoff report schemas 1.0, 2.0, and 2.1, up to 2 MB. It validates report structure, audit/gap summary counts, and finding fields before rendering evidence, recommendations, workflow inventory, ownership status, documentation coverage, and continuity gaps. React renders untrusted report strings as text; the application does not inject report content as HTML.
 
+To compare reports, open the **baseline** handoff JSON first, then select **Choose current report**. Each file can use schema 2.0 or 2.1. Schema 1.0 remains viewable but has no gaps to compare. The viewer matches stable IDs and shows new gaps, changes to severity, title, evidence or recommendation, and gaps no longer reported. A missing gap alone does not prove a fix. **Clear comparison** keeps the baseline open. **Close report** clears both files.
+
 The viewer does not verify handoff package checksums. Run `relay handoff verify <package-directory>` in the CLI before distributing a handoff package. Reports contain absolute local paths; review them before sharing.
 
 ## GitHub Action (preview)

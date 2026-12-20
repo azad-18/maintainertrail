@@ -1,3 +1,4 @@
+import { compareReports } from "./comparison";
 import { describe, expect, it } from "vitest";
 import { parseRelayDocument, readRelayFile } from "./report";
 
@@ -225,5 +226,39 @@ describe("readRelayFile", () => {
   it("rejects files larger than the browser memory limit", async () => {
     const file = new File(["x".repeat(2 * 1024 * 1024 + 1)], "large.json");
     await expect(readRelayFile(file)).rejects.toThrow("2 MB limit");
+  });
+});
+
+describe("handoff report comparison", () => {
+  const gap = { ...auditReport.findings[0], severity: "high" };
+  function report(schemaVersion: string, gaps: typeof gap[]) {
+    return parseRelayDocument({
+      ...handoffReport, schemaVersion, gaps,
+      project: { ...handoffReport.project, ecosystems: [] },
+      gapSummary: { total: gaps.length, high: gaps.length, medium: 0, low: 0 }
+    });
+  }
+
+  it("matches by ID across schemas and retains both versions of a changed field", () => {
+    const removed = { ...gap, id: "old" };
+    const added = { ...gap, id: "new" };
+    const after = { ...gap, evidence: "Updated evidence" };
+    expect(compareReports(report("2.0", [gap, removed]), report("2.1", [added, after]))).toEqual({
+      added: [added], noLongerReported: [removed],
+      changed: [{ before: gap, after, fields: ["evidence"] }]
+    });
+  });
+
+  it("ignores order and schema-only changes", () => {
+    const other = { ...gap, id: "other" };
+    expect(compareReports(report("2.1", [gap, other]), report("2.0", [other, gap])))
+      .toEqual({ added: [], changed: [], noLongerReported: [] });
+  });
+
+  it.each([handoffReport, auditReport])("excludes viewable $schemaVersion reports on either side", raw => {
+    const parsed = parseRelayDocument(raw);
+    const valid = report("2.1", []);
+    expect(() => compareReports(parsed, valid)).toThrow("two handoff reports");
+    expect(() => compareReports(valid, parsed)).toThrow("two handoff reports");
   });
 });

@@ -1,7 +1,7 @@
 import { HANDOFF_REPORT_SCHEMA_VERSION_V1 } from "./handoff-types.js";
 import type { HandoffGap, HandoffReportCompatible } from "./handoff-types.js";
 
-const comparableFields = ["severity", "title", "evidence", "recommendation"] as const;
+import { compareGaps } from "./compare-gaps.js";
 
 /**
  * Render changes to recorded continuity gaps, not changes to the repository itself.
@@ -18,41 +18,21 @@ export function renderHandoffComparison(
     throw new Error("Current handoff report uses schema 1.0, which does not record continuity gaps.");
   }
 
-  const before = new Map(baseline.gaps.map((gap) => [gap.id, gap]));
-  const after = new Map(current.gaps.map((gap) => [gap.id, gap]));
-  const ids = [...new Set([...before.keys(), ...after.keys()])].sort();
-  const added: string[] = [];
-  const noLongerReported: string[] = [];
-  const changed: string[] = [];
-
-  const formatGap = (gap: HandoffGap) => gap.id + " [" + gap.severity + "]";
-
-  for (const id of ids) {
-    const oldGap = before.get(id);
-    const newGap = after.get(id);
-
-    if (newGap !== undefined && oldGap === undefined) {
-      added.push(formatGap(newGap));
-    } else if (oldGap !== undefined && newGap === undefined) {
-      noLongerReported.push(formatGap(oldGap));
-    } else if (oldGap !== undefined && newGap !== undefined) {
-      const fields = comparableFields.filter((field) => oldGap[field] !== newGap[field]);
-      if (fields.length > 0) {
-        const severity = oldGap.severity === newGap.severity
-          ? newGap.severity : oldGap.severity + " -> " + newGap.severity;
-        changed.push(id + " [" + severity + "]: " + fields.join(", "));
-      }
-    }
-  }
+  const { added, noLongerReported, changed } = compareGaps(baseline.gaps, current.gaps);
+  const formatGap = (gap: HandoffGap) => "- " + gap.id + " [" + gap.severity + "]";
 
   const lines = [
     "RELAY handoff comparison:",
     "New gaps: " + added.length,
-    ...added.map((line) => "- " + line),
+    ...added.map(formatGap),
     "No longer reported: " + noLongerReported.length,
-    ...noLongerReported.map((line) => "- " + line),
+    ...noLongerReported.map(formatGap),
     "Changed gaps: " + changed.length,
-    ...changed.map((line) => "- " + line)
+    ...changed.map(({ before, after, fields }) => {
+      const severity = before.severity === after.severity
+        ? after.severity : before.severity + " -> " + after.severity;
+      return "- " + after.id + " [" + severity + "]: " + fields.join(", ");
+    })
   ];
   return lines.join("\n");
 }
