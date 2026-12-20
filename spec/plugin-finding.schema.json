@@ -33,19 +33,19 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 160,
-        "pattern": "\\\\S"
+        "pattern": "\\S"
       },
       "evidence": {
         "type": "string",
         "minLength": 1,
         "maxLength": 2048,
-        "pattern": "\\\\S"
+        "pattern": "\\S"
       },
       "recommendation": {
         "type": "string",
         "minLength": 1,
         "maxLength": 2048,
-        "pattern": "\\\\S"
+        "pattern": "\\S"
       },
       "path": {
         "type": "string",

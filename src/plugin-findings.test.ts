@@ -126,6 +126,12 @@ describe("normalizePluginFindings", () => {
     expect(schema.items.properties.evidence?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxEvidenceLength);
     expect(schema.items.properties.recommendation?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxRecommendationLength);
     expect(schema.items.properties.path?.maxLength).toBe(PLUGIN_FINDING_LIMITS.maxPathLength);
+    expect(new RegExp(schema.items.properties.title?.pattern ?? "").test("   ")).toBe(false);
+    expect(new RegExp(schema.items.properties.evidence?.pattern ?? "").test("\\n  ")).toBe(false);
+    const pathPattern = new RegExp(schema.items.properties.path?.pattern ?? "");
+    expect(pathPattern.test("docs/runbook.md")).toBe(true);
+    expect(pathPattern.test("docs/../outside.md")).toBe(false);
+    expect(pathPattern.test("docs/" + String.fromCharCode(0) + ".md")).toBe(false);
   });
 
   it("enforces text and identifier length limits", () => {
