@@ -480,18 +480,18 @@ describe("auditRepository", () => {
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "does not let an unreadable higher-priority CODEOWNERS hide behind the root file",
     () => {
-    const directory = makeRepository();
-    const githubDirectory = join(directory, ".github");
-    mkdirSync(githubDirectory);
-    writeFileSync(join(directory, "CODEOWNERS"), "* @fallback\\n");
+      const directory = makeRepository();
+      const githubDirectory = join(directory, ".github");
+      mkdirSync(githubDirectory);
+      writeFileSync(join(directory, "CODEOWNERS"), "* @fallback\\n");
 
-    chmodSync(githubDirectory, 0o200);
-    try {
-      const report = auditRepository(directory);
-      const ids = report.findings.map((finding) => finding.id);
+      chmodSync(githubDirectory, 0o200);
+      try {
+        const report = auditRepository(directory);
+        const ids = report.findings.map((finding) => finding.id);
 
-      expect(ids).toContain("maintainers.codeowners-unreadable");
-      expect(ids).not.toContain("maintainers.codeowners-missing");
+        expect(ids).toContain("maintainers.codeowners-unreadable");
+        expect(ids).not.toContain("maintainers.codeowners-missing");
       } finally {
         chmodSync(githubDirectory, 0o700);
       }
