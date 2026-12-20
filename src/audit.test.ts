@@ -447,4 +447,80 @@ describe("auditRepository", () => {
     expect(() => auditRepository(join(tmpdir(), "relay-directory-that-does-not-exist")))
       .toThrow("Target directory does not exist");
   });
+  it("accepts root documentation filenames with case-insensitive matching", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "readme.md"), "# Project\\n");
+    writeFileSync(join(directory, "contributing.md"), "# Contributing\\n");
+    writeFileSync(join(directory, "security.md"), "# Security\\n");
+    writeFileSync(join(directory, "changelog.md"), "# Changelog\\n");
+
+    const report = auditRepository(directory);
+    const ids = report.findings.map((finding) => finding.id);
+
+    expect(ids).not.toContain("docs.readme");
+    expect(ids).not.toContain("docs.contributing");
+    expect(ids).not.toContain("docs.security");
+    expect(ids).not.toContain("docs.changelog");
+  });
+
+  it("accepts a BOM-prefixed package.json as valid JSON", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "package.json"), "\\uFEFF" + JSON.stringify({
+      scripts: { test: "vitest run", build: "tsc" }
+    }));
+
+    const report = auditRepository(directory);
+    const ids = report.findings.map((finding) => finding.id);
+
+    expect(ids).not.toContain("node.package-json-invalid");
+    expect(ids).not.toContain("node.script.test");
+    expect(ids).not.toContain("node.script.build");
+  });
+
+  it("does not let an unreadable higher-priority CODEOWNERS hide behind the root file", () => {
+    const directory = makeRepository();
+    const githubDirectory = join(directory, ".github");
+    mkdirSync(githubDirectory);
+    writeFileSync(join(directory, "CODEOWNERS"), "* @fallback\\n");
+
+    chmodSync(githubDirectory, 0o200);
+    try {
+      const report = auditRepository(directory);
+      const ids = report.findings.map((finding) => finding.id);
+
+      expect(ids).toContain("maintainers.codeowners-unreadable");
+      expect(ids).not.toContain("maintainers.codeowners-missing");
+    } finally {
+      chmodSync(githubDirectory, 0o700);
+    }
+  });
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "does not infer Node.js metadata when the repository root cannot be searched",
+    () => {
+      const directory = makeRepository();
+      chmodSync(directory, 0o400);
+
+      try {
+        const report = auditRepository(directory);
+        const ids = report.findings.map((finding) => finding.id);
+
+        expect(ids).not.toContain("node.package-json-unreadable");
+        expect(ids).not.toContain("node.package-json-missing");
+      } finally {
+        chmodSync(directory, 0o700);
+      }
+    }
+  );
+
+  it("does not recognize a bare workflow extension dotfile", () => {
+    const directory = makeRepository();
+    const workflowsPath = join(directory, ".github", "workflows");
+    mkdirSync(workflowsPath, { recursive: true });
+    writeFileSync(join(workflowsPath, ".yml"), "name: Invalid workflow filename\\n");
+
+    const report = auditRepository(directory);
+    expect(report.findings.map((finding) => finding.id)).toContain("github.actions-missing");
+  });
+
 });
