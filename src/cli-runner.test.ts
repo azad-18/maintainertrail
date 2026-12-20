@@ -176,13 +176,13 @@ describe("runCli", () => {
     expect(missing.errors[0]).toContain("target directory");
 
     expect(runCli(["handoff", directory, "--json", "--json"], duplicate.output)).toBe(1);
-    expect(duplicate.errors[0]).toContain("only one optional --json");
+    expect(duplicate.errors[0]).toContain("either --json or one --output");
 
     expect(runCli(["handoff", directory, "--yaml"], unsupported.output)).toBe(1);
-    expect(unsupported.errors[0]).toContain("only one optional --json");
+    expect(unsupported.errors[0]).toContain("either --json or one --output");
 
     expect(runCli(["handoff", directory, "--fail-on", "high"], failOn.output)).toBe(1);
-    expect(failOn.errors[0]).toContain("only one optional --json");
+    expect(failOn.errors[0]).toContain("either --json or one --output");
   });
 
 
