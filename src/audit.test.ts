@@ -492,8 +492,9 @@ describe("auditRepository", () => {
 
       expect(ids).toContain("maintainers.codeowners-unreadable");
       expect(ids).not.toContain("maintainers.codeowners-missing");
-    } finally {
-      chmodSync(githubDirectory, 0o700);
+      } finally {
+        chmodSync(githubDirectory, 0o700);
+      }
     }
   );
 
