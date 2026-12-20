@@ -240,6 +240,18 @@ describe("auditRepository", () => {
     expect(ids).not.toContain("node.script.build");
   });
 
+  it("reports oversized package metadata as unreadable instead of parsing it", () => {
+    const directory = makeRepository();
+    writeFileSync(join(directory, "package.json"), " ".repeat(1024 * 1024 + 1));
+
+    const report = auditRepository(directory);
+    const finding = report.findings.find((item) => item.id === "node.package-json-unreadable");
+
+    expect(finding).toBeDefined();
+    expect(finding?.evidence).toContain("safely opened and read");
+    expect(report.findings.map((item) => item.id)).not.toContain("node.package-json-invalid");
+  });
+
   it("reports invalid package metadata", () => {
     const directory = makeRepository();
     writeFileSync(join(directory, "package.json"), "{ invalid json");
