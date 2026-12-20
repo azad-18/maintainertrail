@@ -1,5 +1,6 @@
 import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
+import { renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import { validatePluginPackages } from "./plugin-manifest.js";
@@ -20,6 +21,7 @@ interface ParsedArguments {
 const CLI_ERROR_EXIT_CODE = 2;
 const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medium|high>]";
 const handoffUsage = "Usage: relay handoff <directory> [--json | --output <directory>] | relay handoff verify <package-directory>";
+const handoffCompareUsage = "Usage: relay handoff compare <baseline-package> <current-package>";
 const pluginUsage = "Usage: relay plugin validate <plugin-package-directory> [another-package-directory ...]";
 const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
@@ -31,11 +33,13 @@ const severityRank: Record<FindingSeverity, number> = {
 function printHelp(output: CliOutput): void {
   output.log(auditUsage);
   output.log(handoffUsage);
+  output.log(handoffCompareUsage);
   output.log(pluginUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
   output.log("Use --output <directory> to create a new handoff package directory.");
   output.log("Use handoff verify <package-directory> to validate a generated package.");
+  output.log("Use handoff compare <baseline-package> <current-package> to compare recorded continuity gaps.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
   output.log("Use plugin validate <directory> [more directories ...] to preflight explicit plugin packages without loading them.");
   output.log("Use --version to print the installed RELAY version.");
@@ -162,6 +166,27 @@ function runHandoffVerification(directory: string, output: CliOutput): number {
   }
 }
 
+function runHandoffComparison(baselinePath: string, currentPath: string, output: CliOutput): number {
+  const verify = (path: string, label: string) => {
+    try {
+      return verifyHandoffPackage(path).report;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Handoff package verification failed.";
+      throw new Error(label + " package: " + message);
+    }
+  };
+
+  try {
+    const baseline = verify(baselinePath, "Baseline");
+    const current = verify(currentPath, "Current");
+    output.log(renderHandoffComparison(baseline, current));
+    return 0;
+  } catch (error) {
+    output.error(error instanceof Error ? error.message : "Handoff comparison failed.");
+    return CLI_ERROR_EXIT_CODE;
+  }
+}
+
 function runHandoff(directory: string, parsed: ParsedArguments, output: CliOutput): number {
   let json = false;
   let outputDirectory: string | undefined;
@@ -243,6 +268,17 @@ export function runCli(args: string[], output: CliOutput = {
   }
 
   if (args[0] === "handoff") {
+    if (args[1] === "compare") {
+      const parsed = splitArguments(args.slice(2));
+      const [baseline, current] = parsed.positionals;
+      if (!baseline || !current || parsed.positionals.length !== 2 || parsed.options.length > 0) {
+        output.error("Error: handoff compare accepts exactly two package directories.");
+        output.log(handoffCompareUsage);
+        return CLI_ERROR_EXIT_CODE;
+      }
+      return runHandoffComparison(baseline, current, output);
+    }
+
     if (args[1] === "verify") {
       const parsed = splitArguments(args.slice(2));
       if (parsed.positionals.length === 0) {
