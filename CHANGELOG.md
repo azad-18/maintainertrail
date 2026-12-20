@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Add pure plugin-finding output normalization with host-owned namespaced IDs, duplicate rejection, deterministic ordering, strict field/severity/path validation, limits, public TypeScript exports, and a versioned JSON Schema contract.
 - Add a bounded read-only plugin repository context with safe relative paths, no-follow file reads, deterministic directory listings, symlink identification, and explicit filesystem result states; export its API and test path, size, and entry limits.
 - Implement explicit plugin package preflight: validate manifest fields, strict SemVer and RELAY compatibility bounds, capabilities, unique check IDs, safe relative paths, regular non-symlink manifest/entrypoint files, and a 1 MiB manifest limit; add `relay plugin validate` without loading or executing plugin code.
 - Specify the proposed RELAY plugin manifest and API v1.0, including explicit loading, namespaced findings, deterministic ordering, safe read-only repository context requirements, and the plugin trust boundary; add a schema fixture test.

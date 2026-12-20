@@ -47,3 +47,6 @@ export type {
   PluginRepositoryContext,
   PluginRepositoryContextOptions
 } from "./plugin-context.js";
+
+export { normalizePluginFindings, PLUGIN_FINDING_LIMITS } from "./plugin-findings.js";
+export type { PluginFinding } from "./plugin-findings.js";

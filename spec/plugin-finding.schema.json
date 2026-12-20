@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RELAY raw plugin finding output",
+  "description": "Untrusted, un-namespaced findings returned by one plugin check before host validation and ID namespacing.",
+  "type": "array",
+  "maxItems": 100,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "severity",
+      "title",
+      "evidence",
+      "recommendation"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "severity": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "evidence": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      },
+      "recommendation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(/|$))(?!.*//)(?!.*\\\\).+$",
+        "description": "Optional repository-relative POSIX path; absolute, drive, parent traversal, empty segment, and backslash paths are rejected."
+      }
+    }
+  }
+}
