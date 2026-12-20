@@ -122,6 +122,13 @@ describe("parsePluginManifest", () => {
     })).toThrow("must not be greater");
   });
 
+  it("rejects repository URLs that embed userinfo credentials", () => {
+    expect(() => parsePluginManifest({
+      ...sampleManifest(),
+      repository: "https://maintainer:secret@example.com/org/project"
+    })).toThrow("must not embed usernames or passwords");
+  });
+
   it("rejects unsupported repository URI schemes", () => {
     expect(() => parsePluginManifest({ ...sampleManifest(), repository: "javascript:alert(1)" }))
       .toThrow("absolute HTTP or HTTPS URI");

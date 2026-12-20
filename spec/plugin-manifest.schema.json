@@ -108,8 +108,8 @@
       "type": "string",
       "format": "uri",
       "maxLength": 2048,
-      "pattern": "^https?://",
-      "description": "Absolute HTTP or HTTPS repository URL; RELAY does not fetch this URI."
+      "pattern": "^(?!https?://[^/?#]*@)https?://",
+      "description": "Absolute HTTP or HTTPS repository URL without embedded username/password userinfo; RELAY does not fetch this URI."
     },
     "tags": {
       "type": "array",
