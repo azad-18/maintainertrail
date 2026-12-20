@@ -154,9 +154,18 @@ function readBoundedFile(path: string, maximumBytes: number): BoundedReadResult 
     if (initialStats.isSymbolicLink()) return { status: "symlink" };
     if (!initialStats.isFile()) return { status: "not-file" };
 
-    descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    descriptor = openSync(
+      path,
+      constants.O_RDONLY
+        | (constants.O_NOFOLLOW ?? 0)
+        | (constants.O_NONBLOCK ?? 0)
+    );
     const openedStats = fstatSync(descriptor);
-    if (!openedStats.isFile()) return { status: "not-file" };
+    if (!openedStats.isFile()
+      || openedStats.dev !== initialStats.dev
+      || openedStats.ino !== initialStats.ino) {
+      return { status: "not-file" };
+    }
     if (openedStats.size > maximumBytes) return { status: "too-large" };
 
     // Bound the actual read too: a concurrently growing file cannot bypass the stat limit.
