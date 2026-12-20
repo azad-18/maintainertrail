@@ -88,7 +88,7 @@ npm run dev -- audit /path/to/your-project --fail-on medium
 npm run dev -- audit /path/to/your-project --fail-on low
 ```
 
-The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving machine-readable output and a meaningful process exit code. CLI exit codes are: `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code. CLI exit codes are: `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
 
 The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
