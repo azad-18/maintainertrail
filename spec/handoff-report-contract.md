@@ -1,8 +1,8 @@
 # RELAY Handoff Report Contract
 
-**Current version: `2.0`**
+**Current version: `2.1`**
 
-The current machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
+The current machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The 2.0 contract is preserved in [`handoff-report-v2.0.schema.json`](handoff-report-v2.0.schema.json), and the legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
 
 ## Purpose
 
@@ -14,7 +14,8 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 |---|---|
 | `schemaVersion` | Independent handoff report contract version, currently `2.0`. |
 | `target` | Absolute filesystem path of the inspected repository. |
-| `project` | Node.js ecosystem signal, package metadata status, and recognized script names. |
+| `project` | Legacy Node.js signal, detected ecosystem markers, package metadata status, and recognized script names. |
+| `project.ecosystems` | Schema 2.1 optional, sorted list of recognized ecosystems and root-level regular-file markers. |
 | `operations` | Workflow directory status and sorted workflow file paths. |
 | `maintainers` | Supported CODEOWNERS path presence, without parsing its contents. |
 | `continuity` | Root documentation statuses and recognized root license path. |
@@ -23,7 +24,8 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 
 ## Evidence semantics
 
-- `project.ecosystem` is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`; RELAY does not guess another language ecosystem.
+- `project.ecosystem` is a legacy Node.js-only signal retained for compatibility. It is `nodejs` when a root package.json path exists or a regular Node.js marker file is present. Otherwise it is `unknown`.
+- `project.ecosystems` in schema 2.1 detects `dotnet`, `go`, `java`, `nodejs`, `php`, `python`, `ruby`, and `rust` from explicit root-level regular files. Each entry lists the exact marker filenames. It does not inspect nested directories, parse project manifests, or infer an ecosystem from source-code extensions alone. Symlinks and directories do not count as markers.
 - `project.packageJson` distinguishes regular metadata, missing paths, non-file paths (including symlinks), unreadable paths, and invalid JSON or top-level values.
 - `gaps` reuses the audit engine's findings without changing their IDs, severity, evidence, or recommendations. The handoff producer does not synthesize findings from inventory labels. Every gap ID must match `^[a-z0-9]+(?:[.-][a-z0-9]+)*# RELAY Handoff Report Contract
 
@@ -67,10 +69,11 @@ The absolute `target` can reveal a local username, directory layout, or CI runne
 
 ## Compatibility
 
-The handoff schema is versioned independently from the audit report schema. New reports use schema 2.0; consumers and the package verifier continue to accept legacy schema 1.0 reports. The 2.0 change adds required `gaps` and `gapSummary` fields to new reports and is a major-version change:
+The handoff schema is versioned independently from the audit report schema. New reports use schema 2.1; consumers and the package verifier continue to accept schema 2.0 and legacy schema 1.0 reports. The 2.0 change adds required `gaps` and `gapSummary` fields to new reports and is a major-version change:
 
 - Non-shape changes do not increment the version.
-- Additive optional fields increment the minor version. Adding required fields is breaking and increments the major version. Schema 2.0 adds required gap fields while retaining the 1.0 reader and verifier path.
+- Additive optional fields increment the minor version. Schema 2.1 adds optional `project.ecosystems` while retaining the 2.0 and 1.0 reader and verifier paths.
+- Schema 2.0 added required gap fields while retaining the 1.0 reader and verifier path.
 - Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
 
 Consumers should ignore unknown properties and validate reports against the version they support.
