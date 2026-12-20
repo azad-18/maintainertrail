@@ -153,8 +153,7 @@ function runHandoffVerification(directory: string, output: CliOutput): number {
   }
 }
 
-function runHandoff(directory: string, args: string[], output: CliOutput): number {
-  const parsed = splitArguments(args, ["--output"]);
+function runHandoff(directory: string, parsed: ParsedArguments, output: CliOutput): number {
   let json = false;
   let outputDirectory: string | undefined;
 
@@ -267,14 +266,12 @@ export function runCli(args: string[], output: CliOutput = {
       return CLI_ERROR_EXIT_CODE;
     }
 
-    // Reuse the parsed token stream so options before the target remain valid.
     const directory = parsed.positionals[0] ?? "";
-    const originalArgs = args.slice(1);
-    const targetIndex = originalArgs.indexOf(directory);
-    const remainingArgs = targetIndex >= 0
-      ? [...originalArgs.slice(0, targetIndex), ...originalArgs.slice(targetIndex + 1)]
-      : [];
-    return runHandoff(directory, remainingArgs, output);
+    return runHandoff(directory, {
+      positionals: [],
+      options: parsed.options,
+      literalOptionValueIndexes: parsed.literalOptionValueIndexes
+    }, output);
   }
 
   if (args[0] !== "audit") {
