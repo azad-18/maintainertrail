@@ -1,5 +1,5 @@
 name: RELAY
-description: Run deterministic repository continuity checks with an evidence-backed JSON report.
+description: Run deterministic repository continuity checks and create a verifiable maintainer handoff package.
 inputs:
   fail-on:
     description: Severity threshold that makes the action fail (low, medium, or high).
@@ -9,6 +9,9 @@ outputs:
   report-path:
     description: Absolute path to the generated JSON report on the runner.
     value: ${{ steps.run-audit.outputs.report-path }}
+  handoff-package-path:
+    description: Absolute path to the generated handoff package directory on the runner.
+    value: ${{ steps.run-audit.outputs.handoff-package-path }}
 runs:
   using: composite
   steps:
@@ -51,6 +54,10 @@ runs:
         set -e
 
         echo "report-path=$report_path" >> "$GITHUB_OUTPUT"
+
+        handoff_package_path="$report_dir/handoff-package"
+        node "$RELAY_ACTION_PATH/dist/cli.js" handoff "$RELAY_WORKSPACE" --output "$handoff_package_path"
+        echo "handoff-package-path=$handoff_package_path" >> "$GITHUB_OUTPUT"
 
         if [ "$audit_exit_code" -ne 0 ]; then
           echo "::error::RELAY found findings at or above the '$RELAY_FAIL_ON' threshold. JSON report: $report_path"

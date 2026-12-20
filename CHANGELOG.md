@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Extend the composite GitHub Action to emit a verified handoff package directory alongside the audit JSON report, expose `handoff-package-path`, and smoke-test the package with the built CLI.
 - Add `relay handoff verify <package-directory>` and a public verification API to validate package structure, manifest schema, SHA-256 checksums, report shape, and Markdown/JSON consistency; reject symlinked entries and unexpected files.
 - Add a portable handoff report directory with Markdown, JSON, and a SHA-256 manifest; enforce output-path containment, no-overwrite behavior, owner-only file permissions, and checksum validation in CI.
 - Add `relay handoff <directory> --output <directory>` to create a new report package with Markdown, JSON, and SHA-256 manifest; refuse overwrite and destinations inside the inspected repository.

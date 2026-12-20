@@ -124,6 +124,11 @@ jobs:
       - name: Validate generated report
         env:
           RELAY_REPORT_PATH: ${{ steps.relay.outputs.report-path }}
+          RELAY_HANDOFF_PACKAGE_PATH: ${{ steps.relay.outputs.handoff-package-path }}
         run: |
           test -s "$RELAY_REPORT_PATH"
+          test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.json"
+          test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.md"
+          test -s "$RELAY_HANDOFF_PACKAGE_PATH/manifest.json"
+          node "$GITHUB_WORKSPACE/dist/cli.js" handoff verify "$RELAY_HANDOFF_PACKAGE_PATH"
           node -e "const fs = require('node:fs'); const report = JSON.parse(fs.readFileSync(process.env.RELAY_REPORT_PATH, 'utf8')); if (report.schemaVersion !== '1.0') throw new Error('Unexpected report schema version'); if (!Array.isArray(report.findings)) throw new Error('Report findings must be an array'); if (!report.summary || report.summary.total !== report.findings.length) throw new Error('Report summary is inconsistent'); if (report.summary.high > 0) throw new Error('The RELAY repository must not have high-severity findings in the action smoke test');"
