@@ -254,7 +254,7 @@ export function runCli(args: string[], output: CliOutput = {
       return runHandoffVerification(parsed.positionals[0] ?? "", output);
     }
 
-    const parsed = splitArguments(args.slice(1), ["--output"]);
+    const parsed = splitArguments(args.slice(1), ["--output", "--fail-on"]);
     if (parsed.positionals.length === 0) {
       output.error("Error: provide a target directory.");
       output.log(handoffUsage);
