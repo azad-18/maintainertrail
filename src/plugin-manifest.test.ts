@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { parsePluginManifest, validatePluginPackage } from "./plugin-manifest.js";
+import { MAX_PLUGIN_PACKAGES_PER_VALIDATION, parsePluginManifest, validatePluginPackage, validatePluginPackages } from "./plugin-manifest.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -56,6 +56,11 @@ describe("parsePluginManifest", () => {
     expect(manifest.id).toBe("org.example.maintainer-checks");
     expect(manifest.capabilities).toEqual(["repository.read", "report.findings"]);
     expect(manifest.checks[0]?.id).toBe("runbook-document");
+    expect(Object.isFrozen(manifest)).toBe(true);
+    expect(Object.isFrozen(manifest.capabilities)).toBe(true);
+    expect(Object.isFrozen(manifest.checks)).toBe(true);
+    expect(Object.isFrozen(manifest.checks[0])).toBe(true);
+    expect(Object.isFrozen(manifest.tags)).toBe(true);
   });
 
   it("rejects non-object values, unsupported schema versions, and unknown properties", () => {
@@ -203,5 +208,47 @@ describe("validatePluginPackage", () => {
     const directory = makePluginPackage();
     expect(() => validatePluginPackage(join(directory, "relay-plugin.json")))
       .toThrow("not a directory");
+  });
+});
+
+
+describe("validatePluginPackages", () => {
+  it("validates explicit package paths and returns a frozen stable-ID-sorted registry", () => {
+    const zeta = makePluginPackage({
+      ...sampleManifest(),
+      id: "org.example.zeta"
+    });
+    const alpha = makePluginPackage({
+      ...sampleManifest(),
+      id: "org.example.alpha"
+    });
+
+    const result = validatePluginPackages([zeta, alpha]);
+    expect(result.map((plugin) => plugin.manifest.id)).toEqual([
+      "org.example.alpha",
+      "org.example.zeta"
+    ]);
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(result.every((plugin) => Object.isFrozen(plugin))).toBe(true);
+  });
+
+  it("rejects duplicate plugin IDs across explicit package paths", () => {
+    const first = makePluginPackage();
+    const second = makePluginPackage({
+      ...sampleManifest(),
+      id: "org.example.maintainer-checks"
+    });
+
+    expect(() => validatePluginPackages([first, second]))
+      .toThrow("Duplicate plugin ID in supplied package set");
+  });
+
+  it("accepts an empty set and enforces set size and path argument limits", () => {
+    expect(validatePluginPackages([])).toEqual([]);
+    expect(() => validatePluginPackages(
+      Array.from({ length: MAX_PLUGIN_PACKAGES_PER_VALIDATION + 1 }, () => "unused")
+    )).toThrow("at most " + MAX_PLUGIN_PACKAGES_PER_VALIDATION + " packages");
+    expect(() => validatePluginPackages([""])).toThrow("must be a non-empty path");
+    expect(() => validatePluginPackages(null as unknown as string[])).toThrow("must be an array");
   });
 });

@@ -96,9 +96,69 @@ describe("runCli", () => {
     const io = makeOutput();
 
     expect(runCli(["plugin", "validate", directory], io.output)).toBe(0);
-    expect(io.logs.join("\n")).toContain("Plugin manifest valid:");
+    expect(io.logs.join("\n")).toContain("Plugin packages valid: 1");
     expect(io.logs.join("\n")).toContain("Plugin code was not loaded or executed.");
     expect(io.errors).toHaveLength(0);
+  });
+
+
+  it("validates multiple explicit plugin packages in deterministic order", () => {
+    const parent = makeRepository();
+    const alpha = join(parent, "alpha");
+    const zeta = join(parent, "zeta");
+    const makePackage = (directory: string, id: string): void => {
+      mkdirSync(join(directory, "dist"), { recursive: true });
+      writeFileSync(join(directory, "relay-plugin.json"), JSON.stringify({
+        schemaVersion: "1.0",
+        id,
+        name: id,
+        version: "0.1.0",
+        apiVersion: "1.0",
+        description: "A static plugin package fixture.",
+        entrypoint: "dist/index.js",
+        capabilities: ["repository.read"],
+        checks: [{ id: "readme-check", description: "Checks README presence." }]
+      }));
+      writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\n");
+    };
+    makePackage(alpha, "org.example.alpha");
+    makePackage(zeta, "org.example.zeta");
+    const io = makeOutput();
+
+    expect(runCli(["plugin", "validate", zeta, alpha], io.output)).toBe(0);
+    expect(io.logs[0]).toContain("Plugin packages valid: 2");
+    const rendered = io.logs.join("\n");
+    expect(rendered.indexOf("Plugin: org.example.alpha@0.1.0"))
+      .toBeLessThan(rendered.indexOf("Plugin: org.example.zeta@0.1.0"));
+    expect(rendered).toContain("Plugin code was not loaded or executed.");
+    expect(io.errors).toHaveLength(0);
+  });
+
+  it("rejects duplicate plugin IDs across explicit CLI package paths", () => {
+    const parent = makeRepository();
+    const first = join(parent, "first");
+    const second = join(parent, "second");
+    const writePackage = (directory: string): void => {
+      mkdirSync(join(directory, "dist"), { recursive: true });
+      writeFileSync(join(directory, "relay-plugin.json"), JSON.stringify({
+        schemaVersion: "1.0",
+        id: "org.example.duplicate",
+        name: "Duplicate fixture",
+        version: "0.1.0",
+        apiVersion: "1.0",
+        description: "A duplicate plugin identifier fixture.",
+        entrypoint: "dist/index.js",
+        capabilities: ["repository.read"],
+        checks: [{ id: "readme-check", description: "Checks README presence." }]
+      }));
+      writeFileSync(join(directory, "dist", "index.js"), "throw new Error('must not execute');\n");
+    };
+    writePackage(first);
+    writePackage(second);
+    const io = makeOutput();
+
+    expect(runCli(["plugin", "validate", first, second], io.output)).toBe(1);
+    expect(io.errors[0]).toContain("Duplicate plugin ID in supplied package set");
   });
 
   it("rejects unsupported plugin commands, missing paths, and extra arguments", () => {
@@ -113,7 +173,7 @@ describe("runCli", () => {
     expect(missing.errors[0]).toContain("plugin package directory");
 
     expect(runCli(["plugin", "validate", makeRepository(), "--execute"], extra.output)).toBe(1);
-    expect(extra.errors[0]).toContain("accepts only a plugin package directory");
+    expect(extra.errors[0]).toContain("one or more plugin package directory paths");
   });
 
   it("rejects an unsupported command", () => {

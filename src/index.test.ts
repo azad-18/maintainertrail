@@ -15,6 +15,8 @@ import {
   REPORT_SCHEMA_VERSION,
   parsePluginManifest,
   validatePluginPackage,
+  validatePluginPackages,
+  MAX_PLUGIN_PACKAGES_PER_VALIDATION,
   PLUGIN_MANIFEST_SCHEMA_VERSION,
   RELAY_PLUGIN_API_VERSION,
   createPluginRepositoryContext,
@@ -46,6 +48,8 @@ describe("public RELAY core API", () => {
     expect(typeof verifyHandoffPackage).toBe("function");
     expect(typeof parsePluginManifest).toBe("function");
     expect(typeof validatePluginPackage).toBe("function");
+    expect(typeof validatePluginPackages).toBe("function");
+    expect(MAX_PLUGIN_PACKAGES_PER_VALIDATION).toBe(64);
     expect(typeof createPluginRepositoryContext).toBe("function");
     expect(typeof normalizePluginFindings).toBe("function");
     expect(PLUGIN_FINDING_LIMITS.maxFindingsPerCheck).toBe(100);
@@ -96,6 +100,8 @@ describe("public RELAY core API", () => {
     const validated: ValidatedPluginPackage = validatePluginPackage(pluginDirectory);
     expect(plugin.id).toBe("org.example.test");
     expect(validated.manifest.id).toBe(plugin.id);
+    const pluginSet = validatePluginPackages([pluginDirectory]);
+    expect(pluginSet.map((item) => item.manifest.id)).toEqual([plugin.id]);
     writeFileSync(join(directory, "README.md"), "# Project read-only fixture\n");
     const context: PluginRepositoryContext = createPluginRepositoryContext(directory);
     const readResult: PluginFileResult = context.readFile("README.md");

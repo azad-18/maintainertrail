@@ -4,6 +4,7 @@ Not yet released.
 
 ## Unreleased
 
+- Add explicit plugin set preflight: validate caller-supplied package directories together, reject duplicate plugin IDs, cap sets at 64 packages, sort deterministically, and expose public API and CLI without executing plugin code.
 - Fix web report viewer drag-and-drop state so moving over nested drop-zone content does not clear the active drag state; add inside/outside transition tests.
 - Pin third-party GitHub Actions used by RELAY workflows and the composite Action to the exact commit SHAs resolved by successful CI; retain release comments and document Dependabot-based updates.
 - Reject plugin repository metadata URLs containing embedded username/password userinfo to prevent credentials being propagated as manifest metadata; align runtime validation, tests, and JSON Schema.

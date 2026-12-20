@@ -13,36 +13,37 @@ import { RELAY_VERSION } from "./version.js";
 
 export const PLUGIN_MANIFEST_SCHEMA_VERSION = "1.0" as const;
 export const RELAY_PLUGIN_API_VERSION = "1.0" as const;
+export const MAX_PLUGIN_PACKAGES_PER_VALIDATION = 64 as const;
 
 export type PluginCapability = "repository.read" | "report.findings";
 
 export interface RelayPluginCheckManifest {
-  id: string;
-  description: string;
+  readonly id: string;
+  readonly description: string;
 }
 
 export interface RelayPluginManifest {
-  schemaVersion: typeof PLUGIN_MANIFEST_SCHEMA_VERSION;
-  id: string;
-  name: string;
-  version: string;
-  apiVersion: typeof RELAY_PLUGIN_API_VERSION;
-  description: string;
-  entrypoint: string;
-  capabilities: PluginCapability[];
-  checks: RelayPluginCheckManifest[];
-  minRelayVersion?: string;
-  maxRelayVersion?: string;
-  license?: string;
-  repository?: string;
-  tags?: string[];
+  readonly schemaVersion: typeof PLUGIN_MANIFEST_SCHEMA_VERSION;
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly apiVersion: typeof RELAY_PLUGIN_API_VERSION;
+  readonly description: string;
+  readonly entrypoint: string;
+  readonly capabilities: readonly PluginCapability[];
+  readonly checks: readonly RelayPluginCheckManifest[];
+  readonly minRelayVersion?: string;
+  readonly maxRelayVersion?: string;
+  readonly license?: string;
+  readonly repository?: string;
+  readonly tags?: readonly string[];
 }
 
 export interface ValidatedPluginPackage {
-  rootDirectory: string;
-  manifestPath: string;
-  entrypointPath: string;
-  manifest: RelayPluginManifest;
+  readonly rootDirectory: string;
+  readonly manifestPath: string;
+  readonly entrypointPath: string;
+  readonly manifest: RelayPluginManifest;
 }
 
 interface ParsedSemVer {
@@ -298,7 +299,12 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
     }
   }
 
-  return {
+  const immutableChecks = Object.freeze(
+    checks.map((check) => Object.freeze({ ...check }))
+  );
+  const immutableTags = tags === undefined ? undefined : Object.freeze([...tags]);
+
+  return Object.freeze({
     schemaVersion: PLUGIN_MANIFEST_SCHEMA_VERSION,
     id: value.id,
     name: value.name,
@@ -306,14 +312,14 @@ export function parsePluginManifest(value: unknown): RelayPluginManifest {
     apiVersion: RELAY_PLUGIN_API_VERSION,
     description: value.description,
     entrypoint: entrypointSegments.join("/"),
-    capabilities,
-    checks,
+    capabilities: Object.freeze([...capabilities]),
+    checks: immutableChecks,
     ...(minRelayVersion === undefined ? {} : { minRelayVersion: minRelayVersion as string }),
     ...(maxRelayVersion === undefined ? {} : { maxRelayVersion: maxRelayVersion as string }),
     ...(license === undefined ? {} : { license: license as string }),
     ...(repository === undefined ? {} : { repository }),
-    ...(tags === undefined ? {} : { tags })
-  };
+    ...(immutableTags === undefined ? {} : { tags: immutableTags })
+  });
 }
 
 function readRegularFile(path: string, maximumBytes: number): string {
@@ -428,4 +434,47 @@ export function validatePluginPackage(directory: string): ValidatedPluginPackage
     entrypointPath,
     manifest
   };
+}
+
+
+/**
+ * Validates a caller-supplied plugin set without discovering or executing packages.
+ * Duplicate plugin IDs are rejected; successful results are immutable and sorted by ID.
+ */
+export function validatePluginPackages(
+  directories: readonly string[]
+): readonly ValidatedPluginPackage[] {
+  if (!Array.isArray(directories)) {
+    throw new Error("Plugin package set must be an array of explicit directories.");
+  }
+  if (directories.length > MAX_PLUGIN_PACKAGES_PER_VALIDATION) {
+    throw new Error(
+      "A plugin package set may contain at most "
+      + MAX_PLUGIN_PACKAGES_PER_VALIDATION
+      + " packages."
+    );
+  }
+
+  const packages = directories.map((directory, index) => {
+    if (typeof directory !== "string" || directory.trim().length === 0) {
+      throw new Error("Plugin package directory " + (index + 1) + " must be a non-empty path.");
+    }
+    return validatePluginPackage(directory);
+  });
+
+  const seenIds = new Set<string>();
+  for (const plugin of packages) {
+    if (seenIds.has(plugin.manifest.id)) {
+      throw new Error("Duplicate plugin ID in supplied package set: " + plugin.manifest.id + ".");
+    }
+    seenIds.add(plugin.manifest.id);
+  }
+
+  packages.sort((left, right) =>
+    left.manifest.id < right.manifest.id ? -1
+      : left.manifest.id > right.manifest.id ? 1
+        : 0
+  );
+
+  return Object.freeze(packages.map((plugin) => Object.freeze(plugin)));
 }
