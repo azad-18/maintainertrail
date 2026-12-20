@@ -75,7 +75,7 @@ function isInsideRoot(root: string, candidate: string): boolean {
   );
 }
 
-function normalizeRelativePath(path: string): string[] | undefined {
+function normalizeRelativePath(path: unknown): string[] | undefined {
   if (typeof path !== "string"
     || path.length === 0
     || path.length > MAXIMUM_PATH_LENGTH
@@ -282,6 +282,13 @@ export function createPluginRepositoryContext(
       const entries: PluginDirectoryEntry[] = [];
       try {
         directoryHandle = opendirSync(inspected.absolutePath);
+        const openedPath = realpathSync(inspected.absolutePath);
+        if (!isInsideRoot(target, openedPath) || relative(inspected.absolutePath, openedPath) !== "") {
+          return {
+            status: "symlink",
+            ...(path === undefined ? {} : { path: relativePath })
+          };
+        }
         while (true) {
           const entry = directoryHandle.readSync();
           if (entry === null) break;

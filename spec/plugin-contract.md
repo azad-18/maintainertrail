@@ -91,3 +91,9 @@ The manifest preflight is implemented through `parsePluginManifest`, `validatePl
 
 The validator does not import plugin code, check the named `relayPlugin` export, or run plugin checks. It is not a sandbox. The runtime loader, finding validation/namespacing, deterministic execution, and structured plugin error isolation remain unimplemented. They require their own tests and security review before plugin execution is enabled.
 
+
+## Read-only repository context
+
+The public API `createPluginRepositoryContext(target, options?)` is implemented for callers that need bounded, read-only repository evidence. It exposes only `readFile(path)` and `listDirectory(path?)`; it has no write, shell, network, credential, or token methods. `readFile` defaults to a 256 KiB maximum and can be configured up to 1 MiB. `listDirectory` returns sorted direct entries and defaults to 1,000 entries, with a hard maximum of 5,000; exceeding the configured limit returns `too-many-entries` instead of a partial inventory. Symlink entries are marked as `symlink` and are never read or traversed. The explicitly selected target root may itself be a symlink and is resolved to its canonical directory.
+
+The context is a safe local API surface, not a sandbox or a guarantee against every concurrent filesystem race. It does not make future in-process plugin code untrusted-code-safe. Plugin execution remains disabled until a separate isolation and security design is completed.
