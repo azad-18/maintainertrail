@@ -92,7 +92,7 @@ Consumers should:
 - Treat changes to field meaning, requiredness, or stable IDs as compatibility changes.
 - Review and redact the absolute `target` path before publishing a report.
 
-Handoff schema 1.0 and 2.0 remain readable and verifiable. New handoff reports use schema 2.1 and include optional root-level ecosystem evidence.
+Handoff schema 1.0 and 2.0 remain readable and verifiable. New handoff reports use schema 2.1 and include optional root-level ecosystem evidence when the repository root can be listed.
 
 ## Supported runtime and verification
 
