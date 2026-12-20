@@ -28,6 +28,8 @@ export { RELAY_VERSION } from "./version.js";
 export {
   parsePluginManifest,
   validatePluginPackage,
+  validatePluginPackages,
+  MAX_PLUGIN_PACKAGES_PER_VALIDATION,
   PLUGIN_MANIFEST_SCHEMA_VERSION,
   RELAY_PLUGIN_API_VERSION
 } from "./plugin-manifest.js";
