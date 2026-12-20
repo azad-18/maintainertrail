@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Harden handoff package verification against concurrent file substitution by reusing identity-checked, non-blocking, no-follow byte reads; add FIFO regression coverage.
+
 - Fix eight verified repository audit regressions: harden package reads, correct inaccessible-root inference and CODEOWNERS precedence, accept BOM-prefixed package JSON, make root documentation matching case-insensitive, reject empty workflow filename stems, distinguish CLI threshold failures from execution errors, validate Action report output before publishing paths, and require each handoff manifest file exactly once. Add focused regression tests.
 - Add explicit plugin set preflight: validate caller-supplied package directories together, reject duplicate plugin IDs, cap sets at 64 packages, sort deterministically, and expose public API and CLI without executing plugin code.
 - Fix web report viewer drag-and-drop state so moving over nested drop-zone content does not clear the active drag state; add inside/outside transition tests.
