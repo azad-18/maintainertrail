@@ -80,12 +80,16 @@ describe("inspectPythonContinuity", () => {
     expect(inspectPythonContinuity(root)).toEqual([]);
   });
 
-  it("does not claim tests are absent when a test directory cannot be inspected", () => {
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("does not claim tests are absent when a test directory cannot be inspected", () => {
     const root = makeRepository();
     writeFileSync(join(root, "pyproject.toml"), "");
-    mkdirSync(join(root, "tests"));
-    // This test remains portable under elevated CI users; the empty readable directory is
-    // expected to produce the finding. Permission-specific behavior is covered by CI on Unix.
-    expect(inspectPythonContinuity(root)[0]?.id).toBe("python.tests-not-detected");
-  });
+    const tests = join(root, "tests");
+    mkdirSync(tests);
+    chmodSync(tests, 0);
+    try {
+      expect(inspectPythonContinuity(root)).toEqual([]);
+    } finally {
+      chmodSync(tests, 0o700);
+    }
+  });;
 });
