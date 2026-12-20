@@ -71,37 +71,6 @@ describe("createHandoffPackage", () => {
     expect(verification.report.target).toBe(target);
   });
 
-  it("continues to verify legacy schema 2.0 packages", () => {
-    const { output } = createPackage();
-    const reportPath = join(output, "handoff.json");
-    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown> & {
-      project: Record<string, unknown>;
-      gaps: HandoffReportV2["gaps"];
-      gapSummary: HandoffReportV2["gapSummary"];
-    };
-    report.schemaVersion = "2.0";
-    delete report.project.ecosystems;
-    const reportText = JSON.stringify(report, null, 2) + "\n";
-    const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV2);
-    writeFileSync(reportPath, reportText);
-    writeFileSync(join(output, "handoff.md"), markdown);
-
-    const manifestPath = join(output, "manifest.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-      handoffReportSchemaVersion: string;
-      files: Array<{ path: string; sha256: string }>;
-    };
-    manifest.handoffReportSchemaVersion = "2.0";
-    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
-      createHash("sha256").update(reportText).digest("hex");
-    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
-      createHash("sha256").update(markdown).digest("hex");
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-
-    const verified = verifyHandoffPackage(output);
-    expect(verified.valid).toBe(true);
-    expect(verified.report.schemaVersion).toBe("2.0");
-  });
 
   it("refuses to overwrite an existing output directory", () => {
     const parent = makeDirectory();
@@ -157,6 +126,38 @@ describe("verifyHandoffPackage", () => {
     createHandoffPackage(target, output);
     return { parent, target, output };
   }
+
+  it("continues to verify legacy schema 2.0 packages", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown> & {
+      project: Record<string, unknown>;
+      gaps: HandoffReportV2["gaps"];
+      gapSummary: HandoffReportV2["gapSummary"];
+    };
+    report.schemaVersion = "2.0";
+    delete report.project.ecosystems;
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV2);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.handoffReportSchemaVersion = "2.0";
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find((file) => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdown).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.0");
+  });
 
   it("rejects report tampering", () => {
     const { output } = createPackage();
