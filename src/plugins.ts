@@ -207,6 +207,15 @@ export function runPlugins(target: string, plugins: readonly RelayPlugin[]): Plu
     for (const check of checks) {
       try {
         const raw = check.run(context);
+        if (!Array.isArray(raw) || raw.length > 1000) {
+          errors.push({
+            pluginId: manifest.id,
+            checkId: check.id,
+            code: "invalid-output",
+            message: "Plugin check returned too many or invalid findings."
+          });
+          continue;
+        }
         const parsed = z.array(RelayPluginFindingSchema).safeParse(raw);
         if (!parsed.success) {
           errors.push({
