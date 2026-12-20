@@ -91,5 +91,5 @@ describe("inspectPythonContinuity", () => {
     } finally {
       chmodSync(tests, 0o700);
     }
-  });;
+  });
 });
