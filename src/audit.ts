@@ -267,14 +267,16 @@ export function auditRepository(directory: string): AuditReport {
       evidence: "The root package.json path exists but is not a regular, non-symlink file.",
       recommendation: "Replace the package.json directory, symlink, or special file with a regular JSON file inside the repository."
     });
-  } else if (packageInspection.status === "unreadable" && rootSearchable) {
-    findings.push({
-      id: FINDING_IDS.nodePackageJsonUnreadable,
-      severity: "high",
-      title: "package.json could not be inspected",
-      evidence: packageInspection.error,
-      recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
-    });
+  } else if (packageInspection.status === "unreadable") {
+    if (rootSearchable) {
+      findings.push({
+        id: FINDING_IDS.nodePackageJsonUnreadable,
+        severity: "high",
+        title: "package.json could not be inspected",
+        evidence: packageInspection.error,
+        recommendation: "Check directory permissions and ensure the audit process can inspect the root package.json."
+      });
+    }
   } else {
     let packageContent: string | undefined;
 
