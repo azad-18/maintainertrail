@@ -1,7 +1,8 @@
 export { auditRepository } from "./audit.js";
 export { buildHandoffReport } from "./handoff.js";
 export { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION } from "./handoff-package.js";
-export type { HandoffPackageManifest, HandoffPackageResult } from "./handoff-package.js";
+export type { HandoffPackageManifest, HandoffPackageResult, HandoffPackageVerification } from "./handoff-package.js";
+export { verifyHandoffPackage } from "./handoff-package.js";
 export { renderHandoffMarkdown } from "./handoff-markdown.js";
 export { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
 export { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";

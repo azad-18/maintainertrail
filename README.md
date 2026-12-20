@@ -56,6 +56,9 @@ npm run dev -- handoff /path/to/your-project --json
 
 # Create a new portable report package directory (must not already exist)
 npm run dev -- handoff /path/to/your-project --output ./handoff-package
+
+# Verify the generated package before sharing it
+npm run dev -- handoff verify ./handoff-package
 ```
 
 Display command usage with:
@@ -156,7 +159,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
 - RELAY does not follow symlinks for root documentation files, Node.js marker files, package metadata, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
 - CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
-- The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, or verify owner permissions. The output package is a directory containing reports and a checksum manifest, not a compressed archive. Its manifest follows the [handoff package manifest schema](spec/handoff-package-manifest.schema.json).
+- The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, or verify owner permissions. The output package is a directory containing reports and a checksum manifest, not a compressed archive. Its manifest follows the [handoff package manifest schema](spec/handoff-package-manifest.schema.json). Run `relay handoff verify <package-directory>` to validate the manifest, file checksums, report structure, and JSON/Markdown consistency. Verification detects changes relative to the included manifest; it does not authenticate the manifest or prove who created the package.
 
 ## Development
 

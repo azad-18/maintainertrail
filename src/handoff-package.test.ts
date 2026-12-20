@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION } from "./handoff-package.js";
+import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -62,6 +62,9 @@ describe("createHandoffPackage", () => {
     ]);
     expect(lstatSync(output).isDirectory()).toBe(true);
     expect(lstatSync(join(output, "handoff.json")).isFile()).toBe(true);
+    const verification = verifyHandoffPackage(output);
+    expect(verification.valid).toBe(true);
+    expect(verification.report.target).toBe(target);
   });
 
   it("refuses to overwrite an existing output directory", () => {
@@ -104,5 +107,71 @@ describe("createHandoffPackage", () => {
 
     expect(() => createHandoffPackage(target, join(missingParent, "package"))).toThrow();
     expect(() => lstatSync(missingParent)).toThrow();
+  });
+});
+
+
+describe("verifyHandoffPackage", () => {
+  function createPackage(): { parent: string; target: string; output: string } {
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const output = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Verified project\n");
+    createHandoffPackage(target, output);
+    return { parent, target, output };
+  }
+
+  it("rejects report tampering", () => {
+    const { output } = createPackage();
+    writeFileSync(join(output, "handoff.md"), "# altered report\n");
+    expect(() => verifyHandoffPackage(output)).toThrow("checksum mismatch: handoff.md");
+  });
+
+  it("rejects JSON/Markdown disagreement even when a checksum is updated", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
+    report.target = "/changed/target";
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    writeFileSync(reportPath, reportText);
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find((file) => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    expect(() => verifyHandoffPackage(output))
+      .toThrow("Markdown does not match the structured JSON report");
+  });
+
+  it("rejects unexpected files", () => {
+    const { output } = createPackage();
+    writeFileSync(join(output, "extra.txt"), "unexpected");
+    expect(() => verifyHandoffPackage(output)).toThrow("must contain exactly");
+  });
+
+  it("rejects symlinked package entries", () => {
+    const { parent, output } = createPackage();
+    const reportPath = join(output, "handoff.md");
+    const externalFile = join(parent, "external.md");
+    writeFileSync(externalFile, "external content");
+    rmSync(reportPath);
+    symlinkSync(externalFile, reportPath);
+    expect(() => verifyHandoffPackage(output)).toThrow("not a regular file");
+  });
+
+  it("rejects malformed manifests and invalid package directories", () => {
+    const { output } = createPackage();
+    writeFileSync(join(output, "manifest.json"), JSON.stringify({
+      schemaVersion: "9.9",
+      handoffReportSchemaVersion: "1.0",
+      files: []
+    }));
+    expect(() => verifyHandoffPackage(output)).toThrow("does not match schema version");
+    expect(() => verifyHandoffPackage(join(output, "missing"))).toThrow();
   });
 });

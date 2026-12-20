@@ -54,3 +54,9 @@ The CLI can create a new output directory using `relay handoff <target> --output
 - `manifest.json`: package schema version, handoff report schema version, and SHA-256 checksums for both report files.
 
 The destination directory must not already exist, its parent must exist, and it must be outside the inspected repository. RELAY resolves the destination parent before checking containment so a symlinked parent cannot bypass the repository-boundary check. It creates the directory with owner-only permissions where supported and refuses to overwrite existing paths. The package contains report data only; it does not copy arbitrary source files, workflow contents, script bodies, or credentials. The absolute target path remains in the report and may reveal local directory information.
+
+## Package verification
+
+Run `relay handoff verify <package-directory>` to validate a generated package. Verification requires exactly the three expected regular files, validates the manifest structure and supported version, checks the SHA-256 values for the JSON and Markdown reports, validates the report's required structure, and confirms the Markdown rendering matches the JSON report. Symlinked entries and unexpected files are rejected.
+
+The manifest is stored alongside the files it describes. Verification therefore detects accidental corruption and changes that are not accompanied by a matching manifest update; it does not provide cryptographic authenticity or prove who created the package. For trusted distribution, deliver the manifest through a separate trusted channel or sign the package in a future release.

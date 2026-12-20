@@ -224,6 +224,33 @@ describe("runCli", () => {
     expect(inside.errors[0]).toContain("outside the target repository");
   });
 
+
+  it("verifies a generated handoff package from the CLI", () => {
+    const parent = makeRepository();
+    const target = join(parent, "target");
+    const outputDirectory = join(parent, "package");
+    mkdirSync(target);
+    writeFileSync(join(target, "README.md"), "# Example\n");
+    const created = makeOutput();
+    const verified = makeOutput();
+
+    expect(runCli(["handoff", target, "--output", outputDirectory], created.output)).toBe(0);
+    expect(runCli(["handoff", "verify", outputDirectory], verified.output)).toBe(0);
+    expect(verified.logs.join("\n")).toContain("Handoff package verified:");
+    expect(verified.errors).toHaveLength(0);
+  });
+
+  it("rejects missing package paths and extra verification arguments", () => {
+    const missing = makeOutput();
+    const extra = makeOutput();
+
+    expect(runCli(["handoff", "verify"], missing.output)).toBe(1);
+    expect(missing.errors[0]).toContain("package directory");
+
+    expect(runCli(["handoff", "verify", makeRepository(), "--json"], extra.output)).toBe(1);
+    expect(extra.errors[0]).toContain("only a package directory");
+  });
+
   it("returns a nonzero exit code when a handoff target directory is invalid", () => {
     const io = makeOutput();
     const missingDirectory = join(tmpdir(), "relay-cli-handoff-directory-that-does-not-exist");
@@ -282,3 +309,4 @@ describe("runCli", () => {
     expect(io.errors[0]).toContain("Target directory does not exist");
   });
 });
+
