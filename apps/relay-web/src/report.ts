@@ -52,6 +52,10 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
+function isOneOf<const Values extends readonly string[]>(value: unknown, values: Values): value is Values[number] {
+  return typeof value === "string" && values.includes(value);
+}
+
 function parseAuditReport(value: Record<string, unknown>): AuditReportView {
   if (!isNonEmptyString(value.target) || !Array.isArray(value.findings) || !isRecord(value.summary)) {
     throw new Error("Audit report is missing target, findings, or summary data.");
@@ -104,8 +108,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     || !isRecord(value.project)
     || !isRecord(value.operations)
     || !isRecord(value.maintainers)
-    || !isRecord(value.continuity)
-    || !isRecord(value.continuity.documents)) {
+    || !isRecord(value.continuity)) {
     throw new Error("Handoff report is missing required sections.");
   }
 
@@ -113,23 +116,32 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
   const operations = value.operations;
   const maintainers = value.maintainers;
   const continuity = value.continuity;
-  const documents = continuity.documents;
+  const documentsValue = continuity.documents;
+  if (!isRecord(documentsValue)) {
+    throw new Error("Handoff report is missing document status data.");
+  }
+  const documents = documentsValue;
 
-  if ((project.ecosystem !== "nodejs" && project.ecosystem !== "unknown")
-    || !["present", "missing", "not-file", "unreadable", "invalid"].includes(String(project.packageJson))
+  const ecosystem = project.ecosystem;
+  const packageJson = project.packageJson;
+  const workflowsDirectory = operations.workflowsDirectory;
+  const codeownersStatus = maintainers.codeownersStatus;
+  const licenseDirectory = continuity.licenseDirectory;
+  if (!isOneOf(ecosystem, ["nodejs", "unknown"] as const)
+    || !isOneOf(packageJson, ["present", "missing", "not-file", "unreadable", "invalid"] as const)
     || !isStringArray(project.scripts)
-    || !["available", "missing", "not-directory", "unreadable"].includes(String(operations.workflowsDirectory))
+    || !isOneOf(workflowsDirectory, ["available", "missing", "not-directory", "unreadable"] as const)
     || !isStringArray(operations.workflows)
     || (maintainers.codeownersPath !== null && typeof maintainers.codeownersPath !== "string")
-    || !["present", "missing", "unreadable"].includes(String(maintainers.codeownersStatus))
-    || !["available", "unreadable"].includes(String(continuity.licenseDirectory))
+    || !isOneOf(codeownersStatus, ["present", "missing", "unreadable"] as const)
+    || !isOneOf(licenseDirectory, ["available", "unreadable"] as const)
     || (continuity.licensePath !== null && typeof continuity.licensePath !== "string")) {
     throw new Error("Handoff report contains invalid field values.");
   }
 
-  const documentNames = ["readme", "contributing", "security", "changelog"];
+  const documentNames = ["readme", "contributing", "security", "changelog"] as const;
   for (const name of documentNames) {
-    if (!["present", "missing", "not-file", "unreadable"].includes(String(documents[name]))) {
+    if (!isOneOf(documents[name], ["present", "missing", "not-file", "unreadable"] as const)) {
       throw new Error("Handoff report is missing document status: " + name + ".");
     }
   }
@@ -139,17 +151,17 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     schemaVersion: "1.0",
     target: value.target,
     project: {
-      ecosystem: project.ecosystem,
-      packageJson: project.packageJson,
+      ecosystem,
+      packageJson,
       scripts: project.scripts
     },
     operations: {
-      workflowsDirectory: operations.workflowsDirectory,
+      workflowsDirectory,
       workflows: operations.workflows
     },
     maintainers: {
       codeownersPath: maintainers.codeownersPath,
-      codeownersStatus: maintainers.codeownersStatus
+      codeownersStatus
     },
     continuity: {
       documents: {
@@ -158,7 +170,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
         security: documents.security as string,
         changelog: documents.changelog as string
       },
-      licenseDirectory: continuity.licenseDirectory,
+      licenseDirectory,
       licensePath: continuity.licensePath
     }
   };
