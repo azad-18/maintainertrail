@@ -73,7 +73,7 @@ Print the current project version with:
 npm run dev -- --version
 ```
 
-Unknown or duplicate options are rejected. Invalid commands and inaccessible target directories return a nonzero exit code.
+Unknown or duplicate options are rejected. Use the POSIX `--` delimiter to pass a target directory whose name begins with `-` (for example, `relay audit -- -repository`). Help flags are recognized after the command and target.
 
 By default, a completed audit returns exit code `0` even when findings are present. Use `--fail-on` to make the command suitable for CI:
 
@@ -88,7 +88,7 @@ npm run dev -- audit /path/to/your-project --fail-on medium
 npm run dev -- audit /path/to/your-project --fail-on low
 ```
 
-The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code.
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving machine-readable output and a meaningful process exit code. CLI exit codes are: `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
 
 The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
@@ -140,7 +140,7 @@ The action is in preview while RELAY remains unpublished. The example uses the m
 
 | Area | What RELAY checks |
 |---|---|
-| Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files |
+| Project documentation | Root-level `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CHANGELOG.md` files, matched case-insensitively and deterministically across platforms |
 | Maintainer ownership | Checks for a regular `.github/CODEOWNERS`, root `CODEOWNERS`, or `docs/CODEOWNERS` file |
 | License | Checks for a recognized root-level license filename such as `LICENSE`, `LICENCE`, `COPYING`, or `UNLICENSE`; reports when the root cannot be listed |
 | Node.js metadata | Parses a regular, non-symlink root `package.json` when present and checks for usable `test` and `build` scripts |
@@ -200,7 +200,7 @@ Findings are signals for maintainer review, not automatic proof that a project i
 - License detection checks recognized root filenames only. It does not parse the license text, verify SPDX identifiers, or determine whether the terms are legally appropriate for the project.
 - If RELAY cannot list the repository root, it reports `license.directory-unreadable` rather than claiming the project has no license.
 - RELAY does not follow symlinks for root documentation files, Node.js marker files, package metadata, or GitHub Actions workflow directories. A symlink is not treated as evidence that the repository contains the corresponding file or directory.
-- CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY detects presence in any supported location but does not validate contents or precedence. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+- CODEOWNERS detection checks file presence only. It does not parse ownership patterns, verify that referenced users or teams exist, or confirm that owners have repository write access. GitHub searches `.github/CODEOWNERS`, the root `CODEOWNERS`, then `docs/CODEOWNERS`; RELAY follows that precedence and reports an unreadable higher-priority location rather than assuming a lower-priority file applies. See [GitHub's CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 - The handoff discovery API inventories local paths only. It does not inspect GitHub-hosted workflow runs, validate script behavior, parse CODEOWNERS rules, or verify owner permissions. The output package is a directory containing reports and a checksum manifest, not a compressed archive. Its manifest follows the [handoff package manifest schema](spec/handoff-package-manifest.schema.json). Run `relay handoff verify <package-directory>` to validate the manifest, file checksums, report structure, and JSON/Markdown consistency. Verification detects changes relative to the included manifest; it does not authenticate the manifest or prove who created the package.
 
 ## Development
