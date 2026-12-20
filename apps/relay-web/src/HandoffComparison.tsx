@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { compareReports } from "./comparison";
+import { compareReports, comparisonMarkdown, countChanges, filterChanges, type SeverityFilter } from "./comparison";
 import { readRelayFile, type HandoffReportView } from "./report";
 
 type Result = {
@@ -56,11 +56,48 @@ export function Comparison({ baseline }: { baseline: HandoffReportView }) {
   </section>;
 }
 
-function Changes({ changes: { added, changed, noLongerReported } }: Pick<Result, "changes">) {
-  if (!added.length && !changed.length && !noLongerReported.length) {
-    return <p className="mt-4 font-semibold">No changes in reported gaps.</p>;
-  }
+function downloadSummary(changes: Result["changes"]) {
+  const blob = new Blob([comparisonMarkdown(changes)], { type: "text/markdown;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "relay-comparison.md";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function Changes({ changes }: Pick<Result, "changes">) {
+  const [severity, setSeverity] = useState<SeverityFilter>("all");
+  const [query, setQuery] = useState("");
+  const total = countChanges(changes);
+  const visible = filterChanges(changes, severity, query);
+  const shown = countChanges(visible);
+  const { added, changed, noLongerReported } = visible;
+
+  if (!total) return <p role="status" className="mt-4 font-semibold">No changes in reported gaps.</p>;
   return <>
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <input type="search" aria-label="Search comparison" placeholder="Search comparison"
+        className="min-w-0 w-full rounded-lg border border-slate-300 p-3 sm:w-auto sm:flex-1"
+        value={query} onChange={event => setQuery(event.target.value)} />
+      <select aria-label="Filter comparison by severity" className="rounded-lg border border-slate-300 p-3"
+        value={severity} onChange={event => setSeverity(event.target.value as SeverityFilter)}>
+        <option value="all">All severities</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <button type="button" className="p-3 font-semibold text-blue-900"
+        onClick={() => { setSeverity("all"); setQuery(""); }}>Reset filters</button>
+    </div>
+    <p className="mt-2 text-xs text-slate-600">Search and severity match either version of a gap.</p>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <p role="status" className="font-semibold">Showing {shown} of {total} changes
+        {shown < total && <span> · {total - shown} filtered out</span>}
+      </p>
+      <button type="button" className="rounded-lg border border-blue-200 px-3 py-3 text-blue-900"
+        onClick={() => downloadSummary(changes)}>Download all {total} changes (.md)</button>
+    </div>
+    {!shown ? <p className="mt-4 rounded-lg bg-amber-50 p-4">No changes match these filters. Reset filters to see all changes.</p> : <>
     <div className="mt-4 grid gap-3 md:grid-cols-2">
       {([["New gaps", added], ["No longer reported", noLongerReported]] as const).map(([label, gaps]) =>
         <div key={label} className="rounded-xl bg-slate-50 p-4">
@@ -70,7 +107,7 @@ function Changes({ changes: { added, changed, noLongerReported } }: Pick<Result,
     </div>
     <h3 className="mt-4 font-bold">Changed gaps · {changed.length}</h3>
     {changed.map(({ before, after, fields }) => <article key={after.id} className="mt-3 rounded-xl border border-slate-200 p-4">
-      <code>{after.id}</code>
+      <code>{after.id}</code> · {before.severity === after.severity ? after.severity : before.severity + " → " + after.severity}
       {fields.map(field => <div key={field} className="mt-3">
         <h4 className="font-semibold capitalize">{field}</h4>
         <div className="mt-1 grid gap-2 whitespace-pre-wrap md:grid-cols-2">
@@ -79,5 +116,6 @@ function Changes({ changes: { added, changed, noLongerReported } }: Pick<Result,
         </div>
       </div>)}
     </article>)}
+    </>}
   </>;
 }

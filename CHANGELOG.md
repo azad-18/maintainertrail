@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Search and filter handoff changes by severity in the viewer and download a local Markdown summary of all changes.
+
 - Compare two local handoff JSON reports (2.0 or 2.1) in the web viewer using the same gap matching rules as the CLI.
 
 - Add `relay handoff compare` to list new, no-longer-reported, and changed continuity gaps between verified handoff packages.
