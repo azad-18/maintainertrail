@@ -32,7 +32,7 @@ function inspectPythonTestDirectory(directory: string): TestDirectoryInspection 
     if (!metadata.isDirectory()) return "unknown";
     const entries = readdirSync(directory, { withFileTypes: true });
     if (entries.some((entry) =>
-      entry.isFile() && /^(?:test_.*|.*_test)\\.py$/i.test(entry.name)
+      entry.isFile() && /^(?:test_.*|.*_test)\.py$/i.test(entry.name)
     )) return "found";
     // Nested directories, symlinks, and special entries may contain tests that this
     // intentionally shallow scanner does not inspect.
