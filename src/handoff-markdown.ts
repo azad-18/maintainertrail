@@ -42,10 +42,12 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
   const ecosystemLines = report.schemaVersion === "2.1"
     ? [
       " - Detected ecosystems:",
-      ...(report.project.ecosystems && report.project.ecosystems.length > 0
-        ? report.project.ecosystems.map((ecosystem) => "   - " + safeText(ecosystem.id)
-          + " (markers: " + listOrNone(ecosystem.markers) + ")")
-        : ["   - None detected"])
+      ...(report.project.ecosystems === undefined
+        ? ["   - Inventory unavailable."]
+        : report.project.ecosystems.length > 0
+          ? report.project.ecosystems.map((ecosystem) => "   - " + safeText(ecosystem.id)
+            + " (markers: " + listOrNone(ecosystem.markers) + ")")
+          : ["   - None detected"])
     ]
     : [];
 
