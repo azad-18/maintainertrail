@@ -113,7 +113,7 @@ describe("parsePluginManifest", () => {
   it("checks Relay compatibility bounds and rejects inverted bounds", () => {
     expect(() => parsePluginManifest({ ...sampleManifest(), minRelayVersion: "0.2.0" }))
       .toThrow("requires RELAY 0.2.0");
-    expect(() => parsePluginManifest({ ...sampleManifest(), maxRelayVersion: "0.0.9" }))
+    expect(() => parsePluginManifest({ ...sampleManifest(), minRelayVersion: "0.0.1", maxRelayVersion: "0.0.9" }))
       .toThrow("supports RELAY versions up to 0.0.9");
     expect(() => parsePluginManifest({
       ...sampleManifest(),
@@ -148,7 +148,8 @@ describe("validatePluginPackage", () => {
     temporaryDirectories.push(missing);
     expect(() => validatePluginPackage(missing)).toThrow("Unable to read plugin manifest");
 
-    const malformed = makePluginPackage("not-json");
+    const malformed = makePluginPackage();
+    writeFileSync(join(malformed, "relay-plugin.json"), "{ invalid json");
     expect(() => validatePluginPackage(malformed)).toThrow("not valid JSON");
 
     const oversized = makePluginPackage();
