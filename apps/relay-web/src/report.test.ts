@@ -67,7 +67,7 @@ describe("parseRelayDocument", () => {
 
   it("rejects an unsupported schema version", () => {
     expect(() => parseRelayDocument({ ...auditReport, schemaVersion: "3.0" }))
-      .toThrow("Expected version 1.0 or 2.0");
+      .toThrow("Expected version 1.0, 2.0, or 2.1");
   });
 
   it("accepts schema 2.0 handoff gaps and validates their summary", () => {
@@ -87,6 +87,52 @@ describe("parseRelayDocument", () => {
     if (parsed.kind !== "handoff") throw new Error("Expected handoff report");
     expect(parsed.gaps).toHaveLength(1);
     expect(parsed.gapSummary?.high).toBe(1);
+  });
+
+  it("accepts schema 2.1 ecosystem inventories and preserves their evidence markers", () => {
+    const parsed = parseRelayDocument({
+      ...handoffReport,
+      schemaVersion: "2.1",
+      project: {
+        ...handoffReport.project,
+        ecosystems: [
+          { id: "go", markers: ["go.mod"] },
+          { id: "python", markers: ["pyproject.toml", "requirements.txt"] }
+        ]
+      },
+      gaps: [],
+      gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
+    });
+    expect(parsed.kind).toBe("handoff");
+    if (parsed.kind !== "handoff") throw new Error("Expected handoff report");
+    expect(parsed.schemaVersion).toBe("2.1");
+    expect(parsed.project.ecosystems).toEqual([
+      { id: "go", markers: ["go.mod"] },
+      { id: "python", markers: ["pyproject.toml", "requirements.txt"] }
+    ]);
+    expect(parsed.gapSummary?.total).toBe(0);
+  });
+
+  it("rejects duplicate or unsorted ecosystem IDs and markers", () => {
+    const base = {
+      ...handoffReport,
+      schemaVersion: "2.1",
+      gaps: [],
+      gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
+    };
+    expect(() => parseRelayDocument({
+      ...base,
+      project: { ...handoffReport.project, ecosystems: [
+        { id: "python", markers: ["pyproject.toml"] },
+        { id: "python", markers: ["requirements.txt"] }
+      ] }
+    })).toThrow("identifiers must be unique and sorted");
+    expect(() => parseRelayDocument({
+      ...base,
+      project: { ...handoffReport.project, ecosystems: [
+        { id: "python", markers: ["requirements.txt", "pyproject.toml"] }
+      ] }
+    })).toThrow("markers must be unique and sorted");
   });
 
   it("rejects duplicate gap IDs in handoff reports", () => {
