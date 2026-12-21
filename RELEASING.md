@@ -1,18 +1,20 @@
-# RELAY Release Process
+# MaintainerTrail Release Process
 
-RELAY is currently unpublished and its CLI and report contracts are still evolving. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
+MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report contracts are still evolving. The existing npm package name (`relay-continuity-audit`) and CLI executable (`relay`) are intentionally retained for compatibility during development. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
 
 ## Release prerequisites
 
 Before preparing a version:
 
 - The release commit is on `main`, with a clean working tree and all required CI checks passing.
+- The `main` branch requires pull requests and successful CI checks before changes can be merged. Confirm this in GitHub repository settings; a green workflow alone does not enforce branch protection.
 - There are no unresolved release-blocking defects or known security regressions.
 - The README accurately describes shipped behavior and labels previews and limitations.
 - The audit, handoff, plugin, and package schemas match the implementation and their compatibility documentation.
 - The changelog contains user-visible changes, compatibility notes, and known limitations.
 - The package contents have been inspected; no tests, private fixtures, credentials, or unrelated files are included.
 - Root and web dependency audits report no unresolved high-severity vulnerabilities.
+- The repository and package metadata identify `azad-18/maintainertrail`.
 
 ## Prepare a release
 
@@ -56,7 +58,7 @@ After publishing, install the exact published version in a clean environment and
 - Create an annotated Git tag matching the package version, for example `v0.1.0`.
 - Create a GitHub Release with the corresponding changelog notes and verified package artifacts.
 - Keep third-party Actions pinned to full commit SHAs in workflows and `action.yml`.
-- Tell Action users to pin RELAY to the full release commit SHA, not a mutable branch or tag, for reproducible production workflows.
+- Tell Action users to pin MaintainerTrail to the full release commit SHA, not a mutable branch or tag, for reproducible production workflows.
 - Do not update a moving major Action tag until the tagged commit has passed release verification.
 
 ## Post-release checks

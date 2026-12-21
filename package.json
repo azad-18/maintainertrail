@@ -2,8 +2,24 @@
   "name": "relay-continuity-audit",
   "version": "0.1.0",
   "private": true,
-  "description": "Evidence-based repository continuity checks for open-source projects.",
+  "description": "MaintainerTrail: evidence-based repository continuity audits and maintainer handoff reports.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/azad-18/maintainertrail.git"
+  },
+  "homepage": "https://github.com/azad-18/maintainertrail#readme",
+  "bugs": {
+    "url": "https://github.com/azad-18/maintainertrail/issues"
+  },
+  "keywords": [
+    "maintainer-continuity",
+    "repository-audit",
+    "open-source-maintenance",
+    "handoff",
+    "repository-health",
+    "github-actions"
+  ],
   "engines": {
     "node": ">=22.0.0"
   },
