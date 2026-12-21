@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Identify unknown or duplicate options in text-mode handoff comparisons instead of reporting an incorrect package count.
+
 - Add `npm run build:offline` in `apps/relay-web` to build the viewer as one portable HTML file.
 
 - Add optional local `baseline-package` and `fail-on-regression` inputs to the composite Action. The new `comparison-path` output points to comparison JSON even when a policy threshold is reached.

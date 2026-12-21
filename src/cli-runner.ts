@@ -312,7 +312,7 @@ export function runCli(args: string[], output: CliOutput = {
       const invalidFlags = flags.size !== parsed.options.length ||
         parsed.options.some(flag => flag !== "--json" && flag !== "--inventory");
       if (!baseline || !current || parsed.positionals.length !== 2 || invalidFlags) {
-        output.error(json && invalidFlags
+        output.error(invalidFlags
           ? "Error: unknown or duplicate comparison option."
           : "Error: handoff compare accepts exactly two package directories.");
         if (!json) output.log(handoffCompareUsage);

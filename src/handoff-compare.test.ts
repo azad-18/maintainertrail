@@ -103,7 +103,7 @@ it("fails without a comparison if either package does not verify", () => {
   }
 });
 
-it.each([[], ["one"], ["one", "two", "three"], ["one", "two", "--unknown"]])(
+it.each([[], ["one"], ["one", "two", "three"], ["one", "two", "--", "--inventory"]])(
   "rejects invalid input %j",
   (...args) => {
     const result = invoke(args);
@@ -193,11 +193,14 @@ it("keeps absolute inventory paths out of CLI output", () => {
 });
 
 it.each([
-  ["--inventory", "--inventory"], ["--inventory", "--unknown"], ["--inventory=true"], ["--", "--inventory"]
-])("rejects invalid inventory arguments %j", (...args) => {
+  ["--inventory", "--inventory"], ["--inventory", "--unknown"], ["--inventory=true"], ["--unknown"]
+])("rejects invalid comparison options %j", (...args) => {
   const result = invoke(["one", "two", ...args]);
   expect(result.code).toBe(2);
-  expect(result.errors[0]).toContain("exactly two package directories");
+  expect(result.errors).toEqual(["Error: unknown or duplicate comparison option."]);
+  expect(result.logs).toHaveLength(1);
+  const json = invoke(["one", "two", ...args, "--json"]);
+  expect(json).toEqual({ ...result, logs: [] });
 });
 
 it("prints one comparison JSON value and only includes inventory on request", () => {
