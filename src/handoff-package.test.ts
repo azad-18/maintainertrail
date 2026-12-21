@@ -167,7 +167,7 @@ describe("verifyHandoffPackage", () => {
     })).toBe(0);
     expect(logs.join("\n")).toContain("No operational inventory changes.");
     logs.length = 0;
-    expect(runCli(["handoff", "compare", output, latest.output, "--json", "--inventory"], {
+    expect(runCli(["handoff", "compare", output, latest.output, "--json", "--inventory", "--fail-on-regression", "low"], {
       log: line => logs.push(line),
       error: message => { throw new Error(message); }
     })).toBe(0);
@@ -380,6 +380,12 @@ describe("legacy handoff package compatibility", () => {
 
     const verification = verifyHandoffPackage(output);
     expect(verification.report.schemaVersion).toBe("1.0");
+    const errors: string[] = [];
+    expect(runCli(["handoff", "compare", output, output, "--json", "--fail-on-regression", "low"], {
+      log: line => { throw new Error("Unexpected stdout: " + line); },
+      error: message => errors.push(message)
+    })).toBe(2);
+    expect(errors[0]).toContain("schema 1.0");
   });
 });
 

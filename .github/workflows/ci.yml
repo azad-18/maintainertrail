@@ -84,6 +84,15 @@ jobs:
           assert.deepEqual(comparison.counts, { added: 0, noLongerReported: 0, changed: 0 });
           assert.deepEqual(comparison.inventory.workflows, { status: "known", added: [], removed: [] });
           NODE
+          mkdir "$RUNNER_TEMP/regression-source"
+          touch "$RUNNER_TEMP/regression-source/README.md"
+          "$installed_relay" handoff "$RUNNER_TEMP/regression-source" --output "$RUNNER_TEMP/regression-before"
+          mkdir "$RUNNER_TEMP/regression-empty"
+          "$installed_relay" handoff "$RUNNER_TEMP/regression-empty" --output "$RUNNER_TEMP/regression-after"
+          status=0
+          "$installed_relay" handoff compare "$RUNNER_TEMP/regression-before" "$RUNNER_TEMP/regression-after" --json --inventory --fail-on-regression high > "$RUNNER_TEMP/regression.json" || status=$?
+          test "$status" -eq 1
+          node -e 'const result = require(process.argv[1]); require("node:assert/strict").deepEqual(result.added, [{ id: "docs.readme", severity: "high" }])' "$RUNNER_TEMP/regression.json"
           plugin_fixture="$RUNNER_TEMP/relay-plugin-validation-fixture"
           mkdir -p "$plugin_fixture/dist"
           cp spec/examples/relay-plugin.json "$plugin_fixture/relay-plugin.json"

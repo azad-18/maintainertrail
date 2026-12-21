@@ -1,4 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { renderHandoffMarkdown } from "./handoff-markdown.js";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
@@ -6,7 +8,7 @@ import { runCli } from "./cli-runner.js";
 import { buildHandoffReport } from "./handoff.js";
 import { handoffComparisonJson, renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage } from "./handoff-package.js";
-import type { HandoffGap } from "./handoff-types.js";
+import type { HandoffGap, HandoffReport } from "./handoff-types.js";
 
 const workspaces: string[] = [];
 
@@ -295,4 +297,76 @@ it("reports the failing package on stderr without exposing paths or partial JSON
       code: 2, logs: [], errors: [label + " package: verification failed."]
     });
   }
+});
+
+// Model two producer versions reporting the same ID at different severities.
+// Rebuild both artifacts and their manifest so the real verifier runs in every case.
+function snapshot(root: string, name: string, severity: HandoffGap["severity"], unreadable = false) {
+  const directory = makePackage(root, name);
+  const report = JSON.parse(readFileSync(join(directory, "handoff.json"), "utf8")) as HandoffReport;
+  report.gaps = [{ id: "docs.readme", severity, title: name, evidence: name, recommendation: name }];
+  report.gapSummary = { total: 1, low: 0, medium: 0, high: 0 };
+  report.gapSummary[severity] = 1;
+  if (unreadable) report.operations.workflowsDirectory = "unreadable";
+  const manifestPath = join(directory, "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    files: Array<{ path: string; sha256: string }>;
+  };
+  for (const entry of manifest.files) {
+    const content = entry.path === "handoff.json" ? JSON.stringify(report) : renderHandoffMarkdown(report);
+    writeFileSync(join(directory, entry.path), content);
+    entry.sha256 = createHash("sha256").update(content).digest("hex");
+  }
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  return directory;
+}
+
+it.each([
+  ["low", "medium", "medium", 1],
+  ["low", "medium", "high", 0],
+  ["medium", "high", "low", 1],
+  ["medium", "high", "high", 1],
+  ["high", "medium", "low", 0],
+  ["high", "high", "low", 0]
+] as const)("gates %s to %s at %s while preserving JSON", (from, to, threshold, code) => {
+  const root = makeWorkspace();
+  const before = snapshot(root, "before", from);
+  const after = snapshot(root, "after", to, true);
+  const normal = invoke([before, after, "--inventory", "--json"]);
+  const result = invoke(["--json", "--fail-on-regression", threshold, "--inventory", "--", before, after]);
+  expect(normal.code).toBe(0);
+  expect(result).toEqual({ code, logs: normal.logs, errors: [] });
+  const json = JSON.parse(result.logs[0]!);
+  expect(json.inventory.workflows).toEqual({ status: "unknown" });
+  expect(json.changed[0]).toMatchObject({ beforeSeverity: from, afterSeverity: to });
+});
+
+it("gates only new gaps at or above the threshold and keeps the text output", () => {
+  const root = makeWorkspace();
+  const before = makePackage(root, "before");
+  const after = makePackage(root, "after", { "pyproject.toml": "" });
+  const plain = invoke([before, after]);
+  expect(plain.code).toBe(0);
+  expect(invoke([before, after, "--fail-on-regression", "low"])).toEqual({ ...plain, code: 1 });
+  expect(invoke([before, after, "--fail-on-regression", "medium"])).toEqual(plain);
+  expect(invoke([after, before, "--fail-on-regression", "low"]).code).toBe(0);
+  expect(invoke([before, before, "--fail-on-regression", "low"]).code).toBe(0);
+});
+
+it.each([[], ["critical"], ["--help"], ["HIGH"], ["--inventory"], ["--", "low"], ["low", "--fail-on-regression", "high"]])(
+  "rejects invalid regression thresholds %j", (...values) => {
+    const result = invoke(["--json", "before", "after", "--fail-on-regression", ...values]);
+    expect(result.code).toBe(2);
+    expect(result.logs).toEqual([]);
+    expect(result.errors[0]).toContain("--fail-on-regression");
+  }
+);
+
+it("keeps verification failures distinct from a regression", () => {
+  const root = makeWorkspace();
+  const pkg = makePackage(root, "good");
+  writeFileSync(join(pkg, "handoff.json"), "invalid");
+  expect(invoke([pkg, pkg, "--fail-on-regression", "low", "--json"])).toEqual({
+    code: 2, logs: [], errors: ["Baseline package: verification failed."]
+  });
 });
