@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add `--fail-on-regression <low|medium|high>` to handoff comparisons. Exit 1 for qualifying new or worsened gaps while preserving text and JSON output.
+
 - Add `relay handoff compare --json` for machine-readable gap changes, with optional structured `--inventory` data.
 
 - Add optional `--inventory` to `relay handoff compare` for workflow, ownership and documentation changes across verified packages.

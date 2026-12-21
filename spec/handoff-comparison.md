@@ -2,7 +2,20 @@
 
 Run `relay handoff compare before after --json` on two verified handoff package directories. The CLI verifies both packages before emitting one JSON object on stdout. Either input can use handoff schema 2.0 or 2.1. Comparison version 1.0 is independent of the input versions. Legacy handoff 1.0 has no gaps and cannot be compared.
 
-A comparison exits with code 0 even when gaps change. In JSON mode invalid arguments, failed verification or incompatible packages produce exit code 2, an error on stderr and empty stdout. Explicit help still prints help. Each flag can appear once, in either order. Use `relay handoff compare --json -- before --inventory` to treat the last token as a literal directory name.
+By default a comparison exits with code 0 even when gaps change. In JSON mode invalid arguments, failed verification or incompatible packages produce exit code 2, an error on stderr and empty stdout. Explicit help still prints help. Each flag can appear once, in either order. Use `relay handoff compare --json -- before --inventory` to treat the last token as a literal directory name.
+
+## Optional CI threshold
+
+```sh
+relay handoff compare before after --json --inventory --fail-on-regression medium
+```
+
+With `--fail-on-regression <low|medium|high>`, a verified comparison returns 1 when at least one of these conditions holds, otherwise 0.
+
+- An ID in `added` has severity at or above the threshold.
+- An ID in `changed` has a strictly higher severity than before and its new severity is at or above the threshold.
+
+The order is `low < medium < high`. At threshold `medium`, both low → medium and medium → high trigger the gate. Unchanged, improved or disappeared gaps, text-only edits and inventory changes (including unknown inventory) do not. Both successful exit codes produce the same comparison payload. Invalid thresholds, duplicate options, verification failures and incompatible packages return 2. Place options before the POSIX `--` delimiter.
 
 ## Example
 

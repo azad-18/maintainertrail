@@ -4,7 +4,7 @@ import type { HandoffGap, HandoffReportCompatible } from "./handoff-types.js";
 import { compareInventory, ownershipPath } from "./compare-inventory.js";
 import { compareGaps } from "./compare-gaps.js";
 
-function gapChanges(baseline: HandoffReportCompatible, current: HandoffReportCompatible) {
+export function gapChanges(baseline: HandoffReportCompatible, current: HandoffReportCompatible) {
   if (baseline.schemaVersion === HANDOFF_REPORT_SCHEMA_VERSION_V1) {
     throw new Error("Baseline handoff report uses schema 1.0, which does not record continuity gaps.");
   }
@@ -42,9 +42,10 @@ function inventoryJson(baseline: HandoffReportCompatible, current: HandoffReport
 export function handoffComparisonJson(
   baseline: HandoffReportCompatible,
   current: HandoffReportCompatible,
-  includeInventory = false
+  includeInventory = false,
+  changes = gapChanges(baseline, current)
 ) {
-  const { added, noLongerReported, changed } = gapChanges(baseline, current);
+  const { added, noLongerReported, changed } = changes;
   const summarize = ({ id, severity }: HandoffGap) => ({ id, severity });
   return {
     kind: "handoff-comparison",
@@ -66,9 +67,10 @@ export function handoffComparisonJson(
 export function renderHandoffComparison(
   baseline: HandoffReportCompatible,
   current: HandoffReportCompatible,
-  includeInventory = false
+  includeInventory = false,
+  changes = gapChanges(baseline, current)
 ): string {
-  const { added, noLongerReported, changed } = gapChanges(baseline, current);
+  const { added, noLongerReported, changed } = changes;
   const formatGap = (gap: HandoffGap) => "- " + gap.id + " [" + gap.severity + "]";
 
   const lines = [

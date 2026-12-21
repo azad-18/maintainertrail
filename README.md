@@ -69,11 +69,13 @@ npm run dev -- handoff compare ./previous-handoff ./latest-handoff --inventory
 relay handoff compare ./previous-handoff ./latest-handoff --json --inventory
 ```
 
+To fail CI on new or worsened gaps, run `relay handoff compare ./previous-handoff ./latest-handoff --fail-on-regression medium`. Choose `low`, `medium` or `high`. Exit code `1` means a new ID or a severity increase reached or exceeded that level. Existing high-severity gaps, text edits, improvements and inventory changes alone do not trigger the gate. The complete comparison is still printed, including with `--json --inventory`.
+
 For CI, use `--json` to emit one [versioned comparison object](spec/handoff-comparison.md) with counts, stable gap IDs, severity transitions and changed field names. Add `--inventory` for structured workflow, CODEOWNERS and documentation details.
 
 With `--inventory`, RELAY appends workflow files added or removed, CODEOWNERS status or location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. Missing workflow directories count as empty. Unreadable or ambiguous inventories produce an unknown result while other status changes remain visible. Without this flag the CLI prints only gap changes.
 
-RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. A successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
+RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. By default, a successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
 
 Display command usage with:
 
@@ -102,7 +104,7 @@ npm run dev -- audit /path/to/your-project --fail-on medium
 npm run dev -- audit /path/to/your-project --fail-on low
 ```
 
-The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code. CLI exit codes are: `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code. Audit exit codes are `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
 
 The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
