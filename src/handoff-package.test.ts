@@ -1,3 +1,4 @@
+import { runActionComparison } from "./action-comparison.js";
 import { runCli } from "./cli-runner.js";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -172,6 +173,11 @@ describe("verifyHandoffPackage", () => {
       error: message => { throw new Error(message); }
     })).toBe(0);
     expect(JSON.parse(logs.join("")).counts).toEqual({ added: 0, noLongerReported: 0, changed: 0 });
+    const messages: string[] = [];
+    expect(runActionComparison({
+      workspace: latest.target, runnerTemp: tmpdir(), baseline: output, current: latest.output, threshold: "low"
+    }, { log: line => messages.push(line), error: message => { throw new Error(message); } })).toBe(0);
+    expect(JSON.parse(messages.join("")).counts).toEqual({ added: 0, noLongerReported: 0, changed: 0 });
   });
 
   it("rejects report tampering", () => {
@@ -386,6 +392,11 @@ describe("legacy handoff package compatibility", () => {
       error: message => errors.push(message)
     })).toBe(2);
     expect(errors[0]).toContain("schema 1.0");
+    const messages: string[] = [];
+    expect(runActionComparison({
+      workspace: target, runnerTemp: parent, baseline: output, current: output, threshold: "low"
+    }, { log: line => { throw new Error(line); }, error: line => messages.push(line) })).toBe(2);
+    expect(messages[0]).toContain("Baseline handoff report uses schema 1.0");
   });
 });
 

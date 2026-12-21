@@ -194,15 +194,66 @@ jobs:
 
       - name: Validate generated report
         env:
+          RELAY_COMPARISON_PATH: ${{ steps.relay.outputs.comparison-path }}
           RELAY_REPORT_PATH: ${{ steps.relay.outputs.report-path }}
           RELAY_HANDOFF_PACKAGE_PATH: ${{ steps.relay.outputs.handoff-package-path }}
         run: |
+          test -z "$RELAY_COMPARISON_PATH"
           test -s "$RELAY_REPORT_PATH"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.json"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.md"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/manifest.json"
           node "$GITHUB_WORKSPACE/dist/cli.js" handoff verify "$RELAY_HANDOFF_PACKAGE_PATH"
           node -e "const fs = require('node:fs'); const report = JSON.parse(fs.readFileSync(process.env.RELAY_REPORT_PATH, 'utf8')); if (report.schemaVersion !== '1.0') throw new Error('Unexpected report schema version'); if (!Array.isArray(report.findings)) throw new Error('Report findings must be an array'); if (!report.summary || report.summary.total !== report.findings.length) throw new Error('Report summary is inconsistent'); if (report.summary.high > 0) throw new Error('The RELAY repository must not have high-severity findings in the action smoke test');"
+
+      - name: Compare the unchanged workspace with its local baseline
+        id: unchanged
+        uses: ./
+        with:
+          baseline-package: ${{ steps.relay.outputs.handoff-package-path }}
+          fail-on-regression: low
+
+      - name: Verify clean comparison and introduce a medium gap
+        env:
+          COMPARISON: ${{ steps.unchanged.outputs.comparison-path }}
+        run: |
+          node -e 'require("node:assert/strict").deepEqual(require(process.env.COMPARISON).counts, { added: 0, noLongerReported: 0, changed: 0 })'
+          mv CONTRIBUTING.md "$RUNNER_TEMP/CONTRIBUTING.md.saved"
+
+      - name: Expect a regression below the independent high audit threshold
+        id: regression
+        uses: ./
+        continue-on-error: true
+        with:
+          fail-on: high
+          baseline-package: ${{ steps.relay.outputs.handoff-package-path }}
+          fail-on-regression: medium
+
+      - name: Restore contribution guide
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/CONTRIBUTING.md.saved" ]; then
+            mv "$RUNNER_TEMP/CONTRIBUTING.md.saved" CONTRIBUTING.md
+          fi
+
+      - name: Validate outputs on regression
+        if: always()
+        env:
+          OUTCOME: ${{ steps.regression.outcome }}
+          REPORT: ${{ steps.regression.outputs.report-path }}
+          HANDOFF: ${{ steps.regression.outputs.handoff-package-path }}
+          COMPARISON: ${{ steps.regression.outputs.comparison-path }}
+        run: |
+          test "$OUTCOME" = "failure"
+          node dist/cli.js handoff verify "$HANDOFF"
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          assert.equal(require(process.env.REPORT).summary.high, 0);
+          const comparison = require(process.env.COMPARISON);
+          assert.equal(comparison.kind, "handoff-comparison");
+          assert.deepEqual(comparison.added, [{ id: "docs.contributing", severity: "medium" }]);
+          NODE
+
   action-threshold-smoke:
     runs-on: ubuntu-latest
     steps:

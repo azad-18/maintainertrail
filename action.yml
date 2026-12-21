@@ -5,7 +5,18 @@ inputs:
     description: Severity threshold that makes the action fail (low, medium, or high).
     required: false
     default: high
+  baseline-package:
+    description: Local handoff package directory below the workspace or runner temp.
+    required: false
+    default: ""
+  fail-on-regression:
+    description: Optional additional threshold for new or worsened gaps (low, medium, or high). Requires baseline-package.
+    required: false
+    default: ""
 outputs:
+  comparison-path:
+    description: Path to comparison JSON when a local baseline was successfully compared.
+    value: ${{ steps.run-audit.outputs.comparison-path }}
   report-path:
     description: Absolute path to the generated JSON report on the runner.
     value: ${{ steps.run-audit.outputs.report-path }}
@@ -33,6 +44,8 @@ runs:
       env:
         RELAY_ACTION_PATH: ${{ github.action_path }}
         RELAY_WORKSPACE: ${{ github.workspace }}
+        RELAY_BASELINE: ${{ inputs.baseline-package }}
+        RELAY_REGRESSION: ${{ inputs.fail-on-regression }}
         RELAY_FAIL_ON: ${{ inputs.fail-on }}
       run: |
         set -euo pipefail
@@ -76,9 +89,26 @@ runs:
         echo "report-path=$report_path" >> "$GITHUB_OUTPUT"
         echo "handoff-package-path=$handoff_package_path" >> "$GITHUB_OUTPUT"
 
+        comparison_exit_code=0
+        if [ -n "$RELAY_BASELINE" ]; then
+          comparison_path="$report_dir/comparison.json"
+          node "$RELAY_ACTION_PATH/dist/action-comparison.js" "$handoff_package_path" > "$comparison_path" || comparison_exit_code=$?
+          if [ "$comparison_exit_code" -gt 1 ] || [ ! -s "$comparison_path" ]; then
+            echo "::error::RELAY comparison failed. Check the local baseline package and regression threshold."
+            exit 2
+          fi
+          echo "comparison-path=$comparison_path" >> "$GITHUB_OUTPUT"
+        elif [ -n "$RELAY_REGRESSION" ]; then
+          echo "::error::fail-on-regression requires baseline-package."
+          exit 2
+        fi
+
+        if [ "$comparison_exit_code" -eq 1 ]; then
+          echo "::error::RELAY found new or worsened gaps at or above the '$RELAY_REGRESSION' threshold."
+        fi
         if [ "$audit_exit_code" -eq 1 ]; then
           echo "::error::RELAY found findings at or above the '$RELAY_FAIL_ON' threshold. JSON report: $report_path"
           exit 1
         fi
 
-        exit 0
+        exit "$comparison_exit_code"

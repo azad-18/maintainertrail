@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add optional local `baseline-package` and `fail-on-regression` inputs to the composite Action. The new `comparison-path` output points to comparison JSON even when a policy threshold is reached.
+
 - Add `--fail-on-regression <low|medium|high>` to handoff comparisons. Exit 1 for qualifying new or worsened gaps while preserving text and JSON output.
 
 - Add `relay handoff compare --json` for machine-readable gap changes, with optional structured `--inventory` data.
