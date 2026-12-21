@@ -42,10 +42,10 @@ Audit another repository by providing its path:
 npm run dev -- audit /path/to/your-project
 ```
 
-Use `--json` to print the structured report instead of the human-readable summary:
+Use `--json` for structured output. When running from source, add `--silent` before `dev` to keep npm’s script banner out of the JSON. These examples work without a global `relay` command.
 
 ```sh
-npm run dev -- audit /path/to/your-project --json
+npm run --silent dev -- audit /path/to/your-project --json
 ```
 
 Generate a readable maintainer handoff report:
@@ -54,7 +54,7 @@ Generate a readable maintainer handoff report:
 npm run dev -- handoff /path/to/your-project
 
 # Print the same inventory as JSON
-npm run dev -- handoff /path/to/your-project --json
+npm run --silent dev -- handoff /path/to/your-project --json
 
 # Create a new portable report package directory (must not already exist)
 npm run dev -- handoff /path/to/your-project --output ./handoff-package
@@ -67,9 +67,17 @@ Compare two handoff packages from the same project:
 
 ```sh
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff
+npm run dev -- handoff compare ./previous-handoff ./latest-handoff --inventory
+npm run --silent dev -- handoff compare ./previous-handoff ./latest-handoff --json --inventory
 ```
 
-RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. A successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
+To fail CI on new or worsened gaps, run `npm run --silent dev -- handoff compare ./previous-handoff ./latest-handoff --fail-on-regression medium`. Choose `low`, `medium` or `high`. Exit code `1` means a new ID or a severity increase reached or exceeded that level. Existing high-severity gaps, text edits, improvements and inventory changes alone do not trigger the gate. The complete comparison is still printed, including with `--json --inventory`.
+
+For CI, use `--json` to emit one [versioned comparison object](spec/handoff-comparison.md) with counts, stable gap IDs, severity transitions and changed field names. Add `--inventory` for structured workflow, CODEOWNERS and documentation details.
+
+With `--inventory`, RELAY appends workflow files added or removed, CODEOWNERS status or location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. Missing workflow directories count as empty. Unreadable or ambiguous inventories produce an unknown result while other status changes remain visible. Without this flag the CLI prints only gap changes.
+
+RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. By default, a successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
 
 Display command usage with:
 
@@ -98,7 +106,7 @@ npm run dev -- audit /path/to/your-project --fail-on medium
 npm run dev -- audit /path/to/your-project --fail-on low
 ```
 
-The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code. CLI exit codes are: `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
+The report is still printed when a failure threshold is reached. Combine `--json` and `--fail-on` to retain machine-readable output while receiving a meaningful process exit code. Audit exit codes are `0` for a completed invocation that did not reach the threshold, `1` only for a completed audit that reached `--fail-on`, and `2` for invalid arguments or an execution error. A completed audit may contain findings and still return `0` when no threshold was requested.
 
 The JSON output follows the versioned [audit report schema](spec/audit-report.schema.json). See the [report contract](spec/audit-report-contract.md) for field meanings, summary invariants, and compatibility rules. The `target` field contains an absolute local path; redact it before publishing reports where local paths should remain private.
 
@@ -150,7 +158,22 @@ jobs:
           fail-on: high
 ```
 
-The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns two outputs: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It always provides two outputs after a completed audit and handoff: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
+
+### Compare with a trusted local baseline
+
+To compare against an earlier handoff package, supply its directory in the Action’s `with` block. This example assumes a trusted earlier step placed the package in runner temp.
+
+```yaml
+with:
+  fail-on: high
+  baseline-package: ${{ runner.temp }}/previous-handoff
+  fail-on-regression: medium
+```
+
+- `baseline-package` alone enables [comparison JSON](spec/handoff-comparison.md) at `steps.relay.outputs.comparison-path`. The path is empty when omitted or comparison fails to complete. A relative directory resolves from the workspace. Absolute directories must be below the workspace or runner temp. URLs, parent traversal and symlinked package paths are unsupported. The Action does not fetch a baseline.
+- `fail-on-regression` requires a baseline. Choose `low`, `medium` or `high` to fail on a new or worsened gap reaching that level. The normal audit threshold remains active independently. In this example an existing high gap fails the audit and a new medium gap fails the comparison. All three outputs remain available after either policy failure.
+- Use a trusted snapshot of the same project, independent of the change under review. Verification checks package consistency, not provenance. An invalid package, unsupported schema (including 1.0), or invalid threshold fails the Action as an error. Use handoff schema 2.0 or 2.1. The runner paths are local to this job.
 
 The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 
@@ -182,7 +205,7 @@ The library exposes `buildHandoffReport` as a deterministic maintainer handoff r
 
 Use `--output <directory>` to create a new package directory containing `handoff.md`, `handoff.json`, and a SHA-256 `manifest.json`. The destination must not exist and must be outside the inspected repository; RELAY refuses to overwrite existing data. The absolute target path in the report can reveal local directory information, so review it before sharing.
 
-The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run --silent dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
 
 ## Plugin manifest validation (preview)
 

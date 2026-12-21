@@ -74,6 +74,30 @@ jobs:
           test -s "$RUNNER_TEMP/relay-handoff-package/handoff.json"
           test -s "$RUNNER_TEMP/relay-handoff-package/manifest.json"
           "$installed_relay" handoff verify "$RUNNER_TEMP/relay-handoff-package" | grep -q "^Handoff package verified:"
+          "$installed_relay" handoff compare "$RUNNER_TEMP/relay-handoff-package" "$RUNNER_TEMP/relay-handoff-package" --inventory | grep -Fx "No operational inventory changes."
+          "$installed_relay" handoff compare "$RUNNER_TEMP/relay-handoff-package" "$RUNNER_TEMP/relay-handoff-package" --json --inventory > "$RUNNER_TEMP/comparison.json"
+          node - "$RUNNER_TEMP/comparison.json" <<'NODE'
+          const assert = require("node:assert/strict");
+          const comparison = JSON.parse(require("node:fs").readFileSync(process.argv[2], "utf8"));
+          assert.equal(comparison.kind, "handoff-comparison");
+          assert.equal(comparison.schemaVersion, "1.0");
+          assert.deepEqual(comparison.counts, { added: 0, noLongerReported: 0, changed: 0 });
+          assert.deepEqual(comparison.inventory.workflows, { status: "known", added: [], removed: [] });
+          NODE
+          mkdir "$RUNNER_TEMP/regression-source"
+          touch "$RUNNER_TEMP/regression-source/README.md"
+          "$installed_relay" handoff "$RUNNER_TEMP/regression-source" --output "$RUNNER_TEMP/regression-before"
+          mkdir "$RUNNER_TEMP/regression-empty"
+          "$installed_relay" handoff "$RUNNER_TEMP/regression-empty" --output "$RUNNER_TEMP/regression-after"
+          status=0
+          "$installed_relay" handoff compare "$RUNNER_TEMP/regression-before" "$RUNNER_TEMP/regression-after" --json --inventory --fail-on-regression high > "$RUNNER_TEMP/regression.json" || status=$?
+          test "$status" -eq 1
+          node -e 'const result = require(process.argv[1]); require("node:assert/strict").deepEqual(result.added, [{ id: "docs.readme", severity: "high" }])' "$RUNNER_TEMP/regression.json"
+          # The source quick-start must preserve both JSON stdout and the policy exit code.
+          status=0
+          npm run --silent dev -- handoff compare "$RUNNER_TEMP/regression-before" "$RUNNER_TEMP/regression-after" --json --inventory --fail-on-regression high > "$RUNNER_TEMP/source-regression.json" || status=$?
+          test "$status" -eq 1
+          cmp "$RUNNER_TEMP/regression.json" "$RUNNER_TEMP/source-regression.json"
           plugin_fixture="$RUNNER_TEMP/relay-plugin-validation-fixture"
           mkdir -p "$plugin_fixture/dist"
           cp spec/examples/relay-plugin.json "$plugin_fixture/relay-plugin.json"
@@ -175,15 +199,66 @@ jobs:
 
       - name: Validate generated report
         env:
+          RELAY_COMPARISON_PATH: ${{ steps.relay.outputs.comparison-path }}
           RELAY_REPORT_PATH: ${{ steps.relay.outputs.report-path }}
           RELAY_HANDOFF_PACKAGE_PATH: ${{ steps.relay.outputs.handoff-package-path }}
         run: |
+          test -z "$RELAY_COMPARISON_PATH"
           test -s "$RELAY_REPORT_PATH"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.json"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/handoff.md"
           test -s "$RELAY_HANDOFF_PACKAGE_PATH/manifest.json"
           node "$GITHUB_WORKSPACE/dist/cli.js" handoff verify "$RELAY_HANDOFF_PACKAGE_PATH"
           node -e "const fs = require('node:fs'); const report = JSON.parse(fs.readFileSync(process.env.RELAY_REPORT_PATH, 'utf8')); if (report.schemaVersion !== '1.0') throw new Error('Unexpected report schema version'); if (!Array.isArray(report.findings)) throw new Error('Report findings must be an array'); if (!report.summary || report.summary.total !== report.findings.length) throw new Error('Report summary is inconsistent'); if (report.summary.high > 0) throw new Error('The RELAY repository must not have high-severity findings in the action smoke test');"
+
+      - name: Compare the unchanged workspace with its local baseline
+        id: unchanged
+        uses: ./
+        with:
+          baseline-package: ${{ steps.relay.outputs.handoff-package-path }}
+          fail-on-regression: low
+
+      - name: Verify clean comparison and introduce a medium gap
+        env:
+          COMPARISON: ${{ steps.unchanged.outputs.comparison-path }}
+        run: |
+          node -e 'require("node:assert/strict").deepEqual(require(process.env.COMPARISON).counts, { added: 0, noLongerReported: 0, changed: 0 })'
+          mv CONTRIBUTING.md "$RUNNER_TEMP/CONTRIBUTING.md.saved"
+
+      - name: Expect a regression below the independent high audit threshold
+        id: regression
+        uses: ./
+        continue-on-error: true
+        with:
+          fail-on: high
+          baseline-package: ${{ steps.relay.outputs.handoff-package-path }}
+          fail-on-regression: medium
+
+      - name: Restore contribution guide
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/CONTRIBUTING.md.saved" ]; then
+            mv "$RUNNER_TEMP/CONTRIBUTING.md.saved" CONTRIBUTING.md
+          fi
+
+      - name: Validate outputs on regression
+        if: always()
+        env:
+          OUTCOME: ${{ steps.regression.outcome }}
+          REPORT: ${{ steps.regression.outputs.report-path }}
+          HANDOFF: ${{ steps.regression.outputs.handoff-package-path }}
+          COMPARISON: ${{ steps.regression.outputs.comparison-path }}
+        run: |
+          test "$OUTCOME" = "failure"
+          node dist/cli.js handoff verify "$HANDOFF"
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          assert.equal(require(process.env.REPORT).summary.high, 0);
+          const comparison = require(process.env.COMPARISON);
+          assert.equal(comparison.kind, "handoff-comparison");
+          assert.deepEqual(comparison.added, [{ id: "docs.contributing", severity: "medium" }]);
+          NODE
+
   action-threshold-smoke:
     runs-on: ubuntu-latest
     steps:

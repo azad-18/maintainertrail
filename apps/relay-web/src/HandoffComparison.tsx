@@ -2,7 +2,7 @@ import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { compareReports, comparisonMarkdown, countChanges, filterChanges, type SeverityFilter } from "./comparison";
-import { compareInventory } from "./inventory";
+import { compareInventory } from "../../../src/compare-inventory";
 import { readRelayFile, type HandoffReportView } from "./report";
 
 type Result = {

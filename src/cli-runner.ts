@@ -1,6 +1,6 @@
 import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
-import { renderHandoffComparison } from "./handoff-compare.js";
+import { gapChanges, handoffComparisonJson, renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import { validatePluginPackages } from "./plugin-manifest.js";
@@ -33,13 +33,15 @@ const severityRank: Record<FindingSeverity, number> = {
 function printHelp(output: CliOutput): void {
   output.log(auditUsage);
   output.log(handoffUsage);
-  output.log(handoffCompareUsage);
+  output.log(handoffCompareUsage + " [--json] [--inventory] [--fail-on-regression <low|medium|high>]");
   output.log(pluginUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
   output.log("Use --output <directory> to create a new handoff package directory.");
   output.log("Use handoff verify <package-directory> to validate a generated package.");
   output.log("Use handoff compare <baseline-package> <current-package> to compare recorded continuity gaps.");
+  output.log("Add --inventory to compare workflows, CODEOWNERS and document statuses.");
+  output.log("Use --fail-on-regression with compare to exit 1 for new or worsened gaps at or above the threshold.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
   output.log("Use plugin validate <directory> [more directories ...] to preflight explicit plugin packages without loading them.");
   output.log("Use --version to print the installed RELAY version.");
@@ -63,7 +65,8 @@ function hasHelpFlag(args: string[]): boolean {
       continue;
     }
 
-    if (token === "--output" || token === "--fail-on") {
+    if (token === "--output" || token === "--fail-on" ||
+        (args[0] === "handoff" && args[1] === "compare" && token === "--fail-on-regression")) {
       if (args[index + 1] === "--") {
         positionalOnly = true;
         index += 2;
@@ -166,21 +169,38 @@ function runHandoffVerification(directory: string, output: CliOutput): number {
   }
 }
 
-function runHandoffComparison(baselinePath: string, currentPath: string, output: CliOutput): number {
+function hasRegression(changes: ReturnType<typeof gapChanges>, threshold: FindingSeverity): boolean {
+  const minimum = severityRank[threshold];
+  return changes.added.some(gap => severityRank[gap.severity] >= minimum) ||
+    changes.changed.some(({ before, after }) =>
+      severityRank[after.severity] > severityRank[before.severity] &&
+      severityRank[after.severity] >= minimum
+    );
+}
+
+function runHandoffComparison(
+  baselinePath: string,
+  currentPath: string,
+  options: { inventory: boolean; json: boolean; threshold: FindingSeverity | undefined },
+  output: CliOutput
+): number {
   const verify = (path: string, label: string) => {
     try {
       return verifyHandoffPackage(path).report;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Handoff package verification failed.";
-      throw new Error(label + " package: " + message);
+      throw new Error(label + " package: " + (options.json ? "verification failed." : message));
     }
   };
 
   try {
     const baseline = verify(baselinePath, "Baseline");
     const current = verify(currentPath, "Current");
-    output.log(renderHandoffComparison(baseline, current));
-    return 0;
+    const changes = gapChanges(baseline, current);
+    output.log(options.json
+      ? JSON.stringify(handoffComparisonJson(baseline, current, options.inventory, changes))
+      : renderHandoffComparison(baseline, current, options.inventory, changes));
+    return options.threshold && hasRegression(changes, options.threshold) ? 1 : 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Handoff comparison failed.");
     return CLI_ERROR_EXIT_CODE;
@@ -269,14 +289,36 @@ export function runCli(args: string[], output: CliOutput = {
 
   if (args[0] === "handoff") {
     if (args[1] === "compare") {
-      const parsed = splitArguments(args.slice(2));
+      const parsed = splitArguments(args.slice(2), ["--fail-on-regression"]);
+      const thresholdIndex = parsed.options.indexOf("--fail-on-regression");
+      let threshold: FindingSeverity | undefined;
+      if (thresholdIndex !== -1) {
+        const value = parsed.options[thresholdIndex + 1];
+        if (parsed.literalOptionValueIndexes.has(thresholdIndex + 1) ||
+            (value !== "low" && value !== "medium" && value !== "high")) {
+          output.error("Error: --fail-on-regression requires low, medium or high.");
+          return CLI_ERROR_EXIT_CODE;
+        }
+        threshold = value;
+        parsed.options.splice(thresholdIndex, 2);
+        if (parsed.options.includes("--fail-on-regression")) {
+          output.error("Error: duplicate --fail-on-regression option.");
+          return CLI_ERROR_EXIT_CODE;
+        }
+      }
       const [baseline, current] = parsed.positionals;
-      if (!baseline || !current || parsed.positionals.length !== 2 || parsed.options.length > 0) {
-        output.error("Error: handoff compare accepts exactly two package directories.");
-        output.log(handoffCompareUsage);
+      const flags = new Set(parsed.options);
+      const json = flags.has("--json");
+      const invalidFlags = flags.size !== parsed.options.length ||
+        parsed.options.some(flag => flag !== "--json" && flag !== "--inventory");
+      if (!baseline || !current || parsed.positionals.length !== 2 || invalidFlags) {
+        output.error(json && invalidFlags
+          ? "Error: unknown or duplicate comparison option."
+          : "Error: handoff compare accepts exactly two package directories.");
+        if (!json) output.log(handoffCompareUsage);
         return CLI_ERROR_EXIT_CODE;
       }
-      return runHandoffComparison(baseline, current, output);
+      return runHandoffComparison(baseline, current, { inventory: flags.has("--inventory"), json, threshold }, output);
     }
 
     if (args[1] === "verify") {

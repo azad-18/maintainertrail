@@ -4,6 +4,16 @@ Not yet released.
 
 ## Unreleased
 
+- Add optional local `baseline-package` and `fail-on-regression` inputs to the composite Action. The new `comparison-path` output points to comparison JSON even when a policy threshold is reached.
+
+- Add `--fail-on-regression <low|medium|high>` to handoff comparisons. Exit 1 for qualifying new or worsened gaps while preserving text and JSON output.
+
+- Add `relay handoff compare --json` for machine-readable gap changes, with optional structured `--inventory` data.
+
+- Add optional `--inventory` to `relay handoff compare` for workflow, ownership and documentation changes across verified packages.
+
+- Move the plugin manifest schema `$id` to the repository’s raw GitHub URL. Consumers using the previous URI should [update their schema mappings](spec/plugin-contract.md#manifest-schema-identifier).
+
 - Redesign the local report viewer with paired file controls, compact change totals, a prominent Markdown download and separate inventory and baseline details.
 
 - Introduce MaintainerTrail as the display name in the viewer and README. Existing `relay` commands and file formats are unchanged.
