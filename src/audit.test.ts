@@ -39,6 +39,21 @@ describe("auditRepository", () => {
     expect(report.summary.total).toBe(report.findings.length);
   });
 
+  it("describes the root changelog check without claiming release notes are missing", () => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, "docs"));
+    writeFileSync(join(directory, "docs", "changelog.mdx"), "# Release notes");
+
+    const finding = auditRepository(directory).findings.find((item) => item.id === "docs.changelog");
+
+    expect(finding).toMatchObject({
+      title: "No root CHANGELOG.md found",
+      severity: "low",
+      evidence: "Expected root file was not found: CHANGELOG.md"
+    });
+    expect(finding?.recommendation).toContain("If release notes already live elsewhere");
+  });
+
   it.each([
     ["README.md", "docs.readme"],
     ["CONTRIBUTING.md", "docs.contributing"],
