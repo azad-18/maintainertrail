@@ -1,6 +1,6 @@
 import { auditRepository } from "./audit.js";
 import { buildHandoffReport } from "./handoff.js";
-import { renderHandoffComparison } from "./handoff-compare.js";
+import { handoffComparisonJson, renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import { validatePluginPackages } from "./plugin-manifest.js";
@@ -33,7 +33,7 @@ const severityRank: Record<FindingSeverity, number> = {
 function printHelp(output: CliOutput): void {
   output.log(auditUsage);
   output.log(handoffUsage);
-  output.log(handoffCompareUsage + " [--inventory]");
+  output.log(handoffCompareUsage + " [--json] [--inventory]");
   output.log(pluginUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
@@ -167,20 +167,27 @@ function runHandoffVerification(directory: string, output: CliOutput): number {
   }
 }
 
-function runHandoffComparison(baselinePath: string, currentPath: string, inventory: boolean, output: CliOutput): number {
+function runHandoffComparison(
+  baselinePath: string,
+  currentPath: string,
+  options: { inventory: boolean; json: boolean },
+  output: CliOutput
+): number {
   const verify = (path: string, label: string) => {
     try {
       return verifyHandoffPackage(path).report;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Handoff package verification failed.";
-      throw new Error(label + " package: " + message);
+      throw new Error(label + " package: " + (options.json ? "verification failed." : message));
     }
   };
 
   try {
     const baseline = verify(baselinePath, "Baseline");
     const current = verify(currentPath, "Current");
-    output.log(renderHandoffComparison(baseline, current, inventory));
+    output.log(options.json
+      ? JSON.stringify(handoffComparisonJson(baseline, current, options.inventory))
+      : renderHandoffComparison(baseline, current, options.inventory));
     return 0;
   } catch (error) {
     output.error(error instanceof Error ? error.message : "Handoff comparison failed.");
@@ -272,13 +279,18 @@ export function runCli(args: string[], output: CliOutput = {
     if (args[1] === "compare") {
       const parsed = splitArguments(args.slice(2));
       const [baseline, current] = parsed.positionals;
-      const inventory = parsed.options.length === 1 && parsed.options[0] === "--inventory";
-      if (!baseline || !current || parsed.positionals.length !== 2 || (parsed.options.length > 0 && !inventory)) {
-        output.error("Error: handoff compare accepts exactly two package directories.");
-        output.log(handoffCompareUsage);
+      const flags = new Set(parsed.options);
+      const json = flags.has("--json");
+      const invalidFlags = flags.size !== parsed.options.length ||
+        parsed.options.some(flag => flag !== "--json" && flag !== "--inventory");
+      if (!baseline || !current || parsed.positionals.length !== 2 || invalidFlags) {
+        output.error(json && invalidFlags
+          ? "Error: unknown or duplicate comparison option."
+          : "Error: handoff compare accepts exactly two package directories.");
+        if (!json) output.log(handoffCompareUsage);
         return CLI_ERROR_EXIT_CODE;
       }
-      return runHandoffComparison(baseline, current, inventory, output);
+      return runHandoffComparison(baseline, current, { inventory: flags.has("--inventory"), json }, output);
     }
 
     if (args[1] === "verify") {

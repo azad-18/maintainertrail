@@ -75,6 +75,15 @@ jobs:
           test -s "$RUNNER_TEMP/relay-handoff-package/manifest.json"
           "$installed_relay" handoff verify "$RUNNER_TEMP/relay-handoff-package" | grep -q "^Handoff package verified:"
           "$installed_relay" handoff compare "$RUNNER_TEMP/relay-handoff-package" "$RUNNER_TEMP/relay-handoff-package" --inventory | grep -Fx "No operational inventory changes."
+          "$installed_relay" handoff compare "$RUNNER_TEMP/relay-handoff-package" "$RUNNER_TEMP/relay-handoff-package" --json --inventory > "$RUNNER_TEMP/comparison.json"
+          node - "$RUNNER_TEMP/comparison.json" <<'NODE'
+          const assert = require("node:assert/strict");
+          const comparison = JSON.parse(require("node:fs").readFileSync(process.argv[2], "utf8"));
+          assert.equal(comparison.kind, "handoff-comparison");
+          assert.equal(comparison.schemaVersion, "1.0");
+          assert.deepEqual(comparison.counts, { added: 0, noLongerReported: 0, changed: 0 });
+          assert.deepEqual(comparison.inventory.workflows, { status: "known", added: [], removed: [] });
+          NODE
           plugin_fixture="$RUNNER_TEMP/relay-plugin-validation-fixture"
           mkdir -p "$plugin_fixture/dist"
           cp spec/examples/relay-plugin.json "$plugin_fixture/relay-plugin.json"

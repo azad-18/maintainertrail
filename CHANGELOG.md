@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add `relay handoff compare --json` for machine-readable gap changes, with optional structured `--inventory` data.
+
 - Add optional `--inventory` to `relay handoff compare` for workflow, ownership and documentation changes across verified packages.
 
 - Move the plugin manifest schema `$id` to the repository’s raw GitHub URL. Consumers using the previous URI should [update their schema mappings](spec/plugin-contract.md#manifest-schema-identifier).

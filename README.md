@@ -66,7 +66,10 @@ Compare two handoff packages from the same project:
 ```sh
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff --inventory
+relay handoff compare ./previous-handoff ./latest-handoff --json --inventory
 ```
+
+For CI, use `--json` to emit one [versioned comparison object](spec/handoff-comparison.md) with counts, stable gap IDs, severity transitions and changed field names. Add `--inventory` for structured workflow, CODEOWNERS and documentation details.
 
 With `--inventory`, RELAY appends workflow files added or removed, CODEOWNERS status or location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. Missing workflow directories count as empty. Unreadable or ambiguous inventories produce an unknown result while other status changes remain visible. Without this flag the CLI prints only gap changes.
 
