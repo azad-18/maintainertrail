@@ -10,12 +10,14 @@ describe("RELAY plugin manifest specification", () => {
   it("publishes a versioned Draft 2020-12 schema with a strict required contract", () => {
     const schema = JSON.parse(readFileSync(manifestSchemaPath, "utf8")) as {
       $schema: string;
+      $id: string;
       additionalProperties: boolean;
       required: string[];
       properties: Record<string, { const?: string; enum?: string[]; items?: { enum?: string[] } }>;
     };
 
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect(schema.$id).toBe("https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json");
     expect(schema.additionalProperties).toBe(false);
     expect(schema.required).toEqual([
       "schemaVersion", "id", "name", "version", "apiVersion",

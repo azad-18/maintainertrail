@@ -11,6 +11,12 @@ A plugin package publishes a `relay-plugin.json` manifest at its package root an
 
 The manifest is validated against [`plugin-manifest.schema.json`](plugin-manifest.schema.json). A sample is available at [`examples/relay-plugin.json`](examples/relay-plugin.json).
 
+## Manifest schema identifier
+
+The canonical `$id` is `https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json`. This path tracks `main`. For reproducible validation, register a local copy from a pinned commit under this identifier.
+
+If your validator uses the previous `$id` ending in `/spec/plugin-manifest.schema.json`, update its registry keys, external `$ref` values and cached mappings. Preserve any JSON Pointer fragments. For references you cannot change immediately, map the old URI to the same local schema in your resolver. No redirect is provided. The manifest fields, validation rules and API version remain unchanged. Existing `relay-plugin.json` files need no edits.
+
 ## Manifest fields
 
 | Field | Contract |
