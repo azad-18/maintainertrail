@@ -316,6 +316,11 @@ jobs:
       - name: Build web application
         run: npm run build --prefix apps/relay-web
 
+      - name: Build CLI for the offline handoff test
+        run: |
+          npm ci
+          npm run build
+
       - name: Check standalone viewer without a web server
         working-directory: apps/relay-web
         run: |
