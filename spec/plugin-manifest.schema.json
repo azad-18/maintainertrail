@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json",
+  "$id": "https://raw.githubusercontent.com/azad-18/maintainertrail/main/spec/plugin-manifest.schema.json",
   "title": "RELAY Plugin Manifest",
   "description": "Explicit metadata contract for a trusted RELAY plugin package.",
   "type": "object",
