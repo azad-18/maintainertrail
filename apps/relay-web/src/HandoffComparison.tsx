@@ -13,16 +13,26 @@ type Result = {
 
 type ComparisonProps = {
   baseline: HandoffReportView;
+  sample?: HandoffReportView;
   fileName: string;
   replace: () => void;
   children: ReactNode;
 };
 
-export function Comparison({ baseline, fileName, replace, children }: ComparisonProps) {
+function buildResult(baseline: HandoffReportView, current: HandoffReportView, name: string): Result {
+  return {
+    changes: compareReports(baseline, current),
+    inventory: compareInventory(baseline, current),
+    name: name + " · v" + current.schemaVersion
+  };
+}
+
+export function Comparison({ baseline, fileName, replace, children, sample }: ComparisonProps) {
   const currentButton = useRef<HTMLButtonElement>(null);
   const [revision, setRevision] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
-  const [result, setResult] = useState<Result>();
+  const [result, setResult] = useState<Result | undefined>(() =>
+    sample ? buildResult(baseline, sample, "after.json") : undefined);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -32,13 +42,8 @@ export function Comparison({ baseline, fileName, replace, children }: Comparison
     try {
       const current = await readRelayFile(file);
       if (current.kind !== "handoff") throw new Error("Choose a handoff report for comparison.");
-      const changes = compareReports(baseline, current);
+      setResult(buildResult(baseline, current, file.name));
       setRevision(value => value + 1);
-      setResult({
-        inventory: compareInventory(baseline, current),
-        name: file.name + " · v" + current.schemaVersion,
-        changes
-      });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not compare reports.");
     } finally {
@@ -47,6 +52,10 @@ export function Comparison({ baseline, fileName, replace, children }: Comparison
   }
 
   return <>
+    {sample ? <div className="single flex-wrap">
+      <span>Fictional project · Orchard</span>
+      <button className="link" autoFocus onClick={replace}>Open my own report</button>
+    </div> : <>
     <input ref={picker} type="file" hidden accept="application/json,.json"
       aria-label="Current handoff report" onChange={event => {
         const file = event.target.files?.[0];
@@ -66,12 +75,13 @@ export function Comparison({ baseline, fileName, replace, children }: Comparison
         {result && <Icon name="swap" />}
       </button>
     </div>
+    </>}
     {loading && <p role="status">Reading current report…</p>}
     {error && <p role="alert">{error} {result && "Showing the previous comparison."}</p>}
     {result ? <>
       <div className="resultHead">
         <h2>Gap changes</h2>
-        <button className="primary" onClick={() => downloadSummary(result.changes)}>
+        <button className="primary" onClick={() => downloadSummary(result.changes, Boolean(sample))}>
           <Icon name="download" />Download Markdown
         </button>
       </div>
@@ -85,11 +95,11 @@ export function Comparison({ baseline, fileName, replace, children }: Comparison
         <aside>
           <Inventory inventory={result.inventory} />
           <p className="note">Markdown includes all gap changes, even filtered ones. Paths, evidence and inventory are excluded.</p>
-          <button className="link" onClick={() => {
+          {!sample && <button className="link" onClick={() => {
             setResult(undefined);
             setError("");
             currentButton.current?.focus();
-          }} disabled={loading}>Clear comparison</button>
+          }} disabled={loading}>Clear comparison</button>}
         </aside>
       </div>
       <details className="baseline"><summary>Baseline report</summary>{children}</details>
@@ -120,11 +130,12 @@ function Inventory({ inventory: { workflows, transitions } }: Pick<Result, "inve
   </section>;
 }
 
-function downloadSummary(changes: Result["changes"]) {
-  const blob = new Blob([comparisonMarkdown(changes)], { type: "text/markdown;charset=utf-8" });
+function downloadSummary(changes: Result["changes"], sample: boolean) {
+  const notice = sample ? "**SAMPLE · Fictional project Orchard**\n\n" : "";
+  const blob = new Blob([notice, comparisonMarkdown(changes)], { type: "text/markdown;charset=utf-8" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "relay-comparison.md";
+  link.download = sample ? "relay-sample-comparison.md" : "relay-comparison.md";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

@@ -1,3 +1,4 @@
+import { sampleFiles } from "./sample";
 import { Icon } from "./Icon";
 import { Comparison } from "./HandoffComparison";
 import { useMemo, useRef, useState } from "react";
@@ -103,13 +104,14 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [sample, setSample] = useState<HandoffReportView>();
   const latestRead = useRef(0);
   const [report, setReport] = useState<RelayDocument | null>(null);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
 
-  async function openFile(file: File | undefined): Promise<void> {
+  async function openFile(file: File | undefined, sampleCurrent?: File): Promise<void> {
     if (!file) return;
     setLoading(true);
     const read = ++latestRead.current;
@@ -117,7 +119,12 @@ export default function App() {
     setError("");
     try {
       const parsed = await readRelayFile(file);
+      const current = sampleCurrent && await readRelayFile(sampleCurrent);
+      if (current && (current.kind !== "handoff" || parsed.kind !== "handoff")) {
+        throw new Error("Sample handoffs unavailable.");
+      }
       if (read !== latestRead.current) return;
+      setSample(current);
       setRevision(read);
       setReport(parsed);
       setFileName(file.name);
@@ -138,6 +145,7 @@ export default function App() {
   function reset(): void {
     latestRead.current++;
     setLoading(false);
+    setSample(undefined);
     setReport(null);
     setFileName("");
     setError("");
@@ -154,12 +162,12 @@ export default function App() {
         </svg>RELAY
       </div>
       <span className="privacy"><Icon name="lock" />Local only</span>
-      {report && <button className="link" onClick={reset}>Close report</button>}
+      {report && <button className="link" onClick={reset}>{sample ? "Exit sample" : "Close report"}</button>}
     </div></header>
     <main className={report ? "frame" : "frame start"}>
       <input ref={inputRef} type="file" accept="application/json,.json" hidden aria-label="Open report JSON"
         onChange={event => void openFile(event.target.files?.[0])} />
-      <h1>{!report ? "Open a repository report" : comparable ? "Handoff review" :
+      <h1>{!report ? "Open a repository report" : sample ? "Sample comparison" : comparable ? "Handoff review" :
         report.kind === "audit" ? "Audit findings" : "Handoff report"}</h1>
       {error && <p role="alert">Could not open report. {error}</p>}
       {loading && <p role="status">Reading report…</p>}
@@ -173,9 +181,10 @@ export default function App() {
           <button className="primary" autoFocus={revision > 0} onClick={choose}><Icon name="open" />Open JSON report</button>
           <span>or drop a JSON file here · up to 2 MB</span>
         </div>
+        <button className="link block mx-auto mb-3" onClick={() => void openFile(...sampleFiles())}>Try sample comparison</button>
         <p className="privacy"><Icon name="lock" />Files stay in this browser tab. No uploads or saved history.</p>
       </> : <div key={revision}>
-        {comparable ? <Comparison baseline={report} fileName={fileName} replace={choose}>
+        {comparable ? <Comparison baseline={report} sample={sample} fileName={fileName} replace={choose}>
           <HandoffView report={report} />
         </Comparison> : <>
           <div className="single"><Icon name="file" /><strong>{fileName}</strong> · v{report.schemaVersion}
