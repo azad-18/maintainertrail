@@ -10,6 +10,7 @@
     "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "build:offline": "npm run typecheck && node build-offline.mjs",
+    "test:offline": "node offline-smoke.mjs",
     "build": "npm run typecheck && vite build"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "playwright-core": "1.66.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vite": "8.4.2"
