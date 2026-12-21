@@ -156,7 +156,22 @@ jobs:
           fail-on: high
 ```
 
-The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It returns two outputs: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
+The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It always provides two outputs after a completed audit and handoff: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
+
+### Compare with a trusted local baseline
+
+To compare against an earlier handoff package, supply its directory in the Action’s `with` block. This example assumes a trusted earlier step placed the package in runner temp.
+
+```yaml
+with:
+  fail-on: high
+  baseline-package: ${{ runner.temp }}/previous-handoff
+  fail-on-regression: medium
+```
+
+- `baseline-package` alone enables [comparison JSON](spec/handoff-comparison.md) at `steps.relay.outputs.comparison-path`. The path is empty when omitted or comparison fails to complete. A relative directory resolves from the workspace. Absolute directories must be below the workspace or runner temp. URLs, parent traversal and symlinked package paths are unsupported. The Action does not fetch a baseline.
+- `fail-on-regression` requires a baseline. Choose `low`, `medium` or `high` to fail on a new or worsened gap reaching that level. The normal audit threshold remains active independently. In this example an existing high gap fails the audit and a new medium gap fails the comparison. All three outputs remain available after either policy failure.
+- Use a trusted snapshot of the same project, independent of the change under review. Verification checks package consistency, not provenance. An invalid package, unsupported schema (including 1.0), or invalid threshold fails the Action as an error. Use handoff schema 2.0 or 2.1. The runner paths are local to this job.
 
 The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 
