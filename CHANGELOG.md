@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Show workflow, CODEOWNERS and documentation changes in local handoff comparisons, including when gaps stay unchanged.
+
 - Report `go.root-tests-not-detected` for Go module roots with source files and no detected root `*_test.go` file. Skip uncertain layouts.
 
 - Search and filter handoff changes by severity in the viewer and download a local Markdown summary of all changes.

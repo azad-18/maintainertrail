@@ -118,7 +118,9 @@ Open the forwarded Vite port in Codespaces. The viewer accepts audit report sche
 
 To compare reports, open the **baseline** handoff JSON first, then select **Choose current report**. Each file can use schema 2.0 or 2.1. Schema 1.0 remains viewable but has no gaps to compare. The viewer matches stable IDs and shows new gaps, changes to severity, title, evidence or recommendation, and gaps no longer reported. A missing gap alone does not prove a fix. **Clear comparison** keeps the baseline open. **Close report** clears both files.
 
-Search comparison results by ID, title, severity, evidence, recommendation or changed field name. Severity and search each match either version of a gap. **Reset filters** restores all changes. The Markdown download always includes all changes, even hidden ones. It contains counts, IDs, severities and changed field names, omitting paths, filenames, titles and raw evidence or recommendations. Review IDs before sharing.
+**Operational inventory changes** shows workflow files added or removed, CODEOWNERS status and location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. A missing workflow directory counts as empty. Unreadable or ambiguous inventories show an unknown result. Only gap changes are searched, filtered and exported. The comparison omits report target paths.
+
+Search comparison results by ID, title, severity, evidence, recommendation or changed field name. Severity and search each match either version of a gap. **Reset filters** restores all changes. The Markdown download always includes all gap changes, even hidden ones. It contains counts, IDs, severities and changed field names, omitting paths, filenames, titles and raw evidence or recommendations. Review IDs before sharing.
 
 The viewer does not verify handoff package checksums. Run `relay handoff verify <package-directory>` in the CLI before distributing a handoff package. Reports contain absolute local paths; review them before sharing.
 
