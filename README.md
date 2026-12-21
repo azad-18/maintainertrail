@@ -4,7 +4,9 @@
 
 **MaintainerTrail** (formerly RELAY) helps open-source maintainers audit a repository and compare handoff reports locally. Each finding includes evidence and a recommended action.
 
-The CLI command remains `relay`. Links and clone instructions still point to the current GitHub repository, [azad-18/relay](https://github.com/azad-18/relay). Package names, imports, report formats and download filenames are unchanged.
+The GitHub repository is now [azad-18/maintainertrail](https://github.com/azad-18/maintainertrail). The CLI command (`relay`), package names, imports, report formats and download filenames are unchanged.
+
+For an existing clone, run `git remote set-url origin https://github.com/azad-18/maintainertrail.git` to use the new address.
 
 The long-term goal is to help maintainers understand project health, document critical workflows, assess release readiness, and prepare reliable maintainer handoffs.
 
@@ -25,8 +27,8 @@ The current implementation focuses on deterministic checks. It does not require 
 Clone the repository and install its development dependencies:
 
 ```sh
-git clone https://github.com/azad-18/relay.git
-cd relay
+git clone https://github.com/azad-18/maintainertrail.git
+cd maintainertrail
 npm install
 ```
 
@@ -155,10 +157,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Audit repository continuity
         id: relay
-        uses: azad-18/relay@main
+        uses: azad-18/maintainertrail@main
         with:
           fail-on: high
 ```
+
+If an existing workflow uses `azad-18/relay@…`, change the repository path to `azad-18/maintainertrail` and keep your chosen ref. [GitHub does not redirect Action calls after a repository rename](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
 The action accepts `fail-on` values `low`, `medium`, or `high` (default: `high`). It always provides two outputs after a completed audit and handoff: `steps.relay.outputs.report-path` points to the audit JSON file, and `steps.relay.outputs.handoff-package-path` points to a directory containing `handoff.json`, `handoff.md`, and `manifest.json`. The handoff package is generated even when the audit fails its configured severity threshold. Later steps that must run after a threshold failure should use `if: always()`. The handoff report includes the absolute workspace path; review or redact it before sharing artifacts outside the workflow.
 
