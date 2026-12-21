@@ -166,6 +166,12 @@ describe("verifyHandoffPackage", () => {
       error: message => { throw new Error(message); }
     })).toBe(0);
     expect(logs.join("\n")).toContain("No operational inventory changes.");
+    logs.length = 0;
+    expect(runCli(["handoff", "compare", output, latest.output, "--json", "--inventory"], {
+      log: line => logs.push(line),
+      error: message => { throw new Error(message); }
+    })).toBe(0);
+    expect(JSON.parse(logs.join("")).counts).toEqual({ added: 0, noLongerReported: 0, changed: 0 });
   });
 
   it("rejects report tampering", () => {

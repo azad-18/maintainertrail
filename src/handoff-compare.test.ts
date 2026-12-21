@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { runCli } from "./cli-runner.js";
 import { buildHandoffReport } from "./handoff.js";
-import { renderHandoffComparison } from "./handoff-compare.js";
+import { handoffComparisonJson, renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage } from "./handoff-package.js";
 import type { HandoffGap } from "./handoff-types.js";
 
@@ -101,7 +101,7 @@ it("fails without a comparison if either package does not verify", () => {
   }
 });
 
-it.each([[], ["one"], ["one", "two", "three"], ["one", "two", "--json"]])(
+it.each([[], ["one"], ["one", "two", "three"], ["one", "two", "--unknown"]])(
   "rejects invalid input %j",
   (...args) => {
     const result = invoke(args);
@@ -191,9 +191,108 @@ it("keeps absolute inventory paths out of CLI output", () => {
 });
 
 it.each([
-  ["--inventory", "--inventory"], ["--inventory", "--json"], ["--inventory=true"], ["--", "--inventory"]
+  ["--inventory", "--inventory"], ["--inventory", "--unknown"], ["--inventory=true"], ["--", "--inventory"]
 ])("rejects invalid inventory arguments %j", (...args) => {
   const result = invoke(["one", "two", ...args]);
   expect(result.code).toBe(2);
   expect(result.errors[0]).toContain("exactly two package directories");
+});
+
+it("prints one comparison JSON value and only includes inventory on request", () => {
+  const root = makeWorkspace();
+  const before = makePackage(root, "before", { ".github/workflows/old.yml": "" });
+  const after = makePackage(root, "after", {
+    ".github/workflows/new.yml": "", "README.md": "", "CODEOWNERS": "", "pyproject.toml": ""
+  });
+  const plain = invoke([before, after, "--json"]);
+  expect(plain.code).toBe(0);
+  expect(plain.errors).toEqual([]);
+  expect(plain.logs).toHaveLength(1);
+  expect(plain.logs[0]).not.toContain(root);
+  const comparison = JSON.parse(plain.logs[0]!);
+  expect(comparison).toEqual({
+    kind: "handoff-comparison", schemaVersion: "1.0",
+    counts: { added: 1, noLongerReported: 2, changed: 0 },
+    added: [{ id: "python.tests-not-detected", severity: "low" }],
+    noLongerReported: [
+      { id: "docs.readme", severity: "high" },
+      { id: "maintainers.codeowners-missing", severity: "medium" }
+    ],
+    changed: []
+  });
+  const both = invoke([before, after, "--json", "--inventory"]);
+  expect(both).toEqual(invoke(["--inventory", "--json", "--", before, after]));
+  expect(JSON.parse(both.logs[0]!)).toEqual({
+    ...comparison,
+    inventory: {
+      workflows: { status: "known", added: [".github/workflows/new.yml"], removed: [".github/workflows/old.yml"] },
+      codeowners: { before: { status: "missing", path: null }, after: { status: "present", path: "CODEOWNERS" } },
+      documents: [
+        { name: "readme", before: "missing", after: "present" },
+        ...["contributing", "security", "changelog"].map(name => ({ name, before: "missing", after: "missing" }))
+      ]
+    }
+  });
+});
+
+it("emits sorted severity transitions and changed field names without finding text", () => {
+  const report = buildHandoffReport(makeWorkspace());
+  const gap: HandoffGap = { id: "z", severity: "low", title: "Private", evidence: "Private", recommendation: "Private" };
+  const before = { ...report, gaps: [gap, { ...gap, id: "a" }] };
+  const after = { ...report, gaps: [
+    { ...gap, evidence: "https://user:password@example.invalid", recommendation: "Private update" },
+    { ...gap, id: "a", severity: "high" as const, title: "Private update" }
+  ] };
+  const result = handoffComparisonJson(before, after);
+  expect(result.counts).toEqual({ added: 0, noLongerReported: 0, changed: 2 });
+  expect(result.changed).toEqual([
+    { id: "a", beforeSeverity: "low", afterSeverity: "high", fields: ["severity", "title"] },
+    { id: "z", beforeSeverity: "low", afterSeverity: "low", fields: ["evidence", "recommendation"] }
+  ]);
+  expect(JSON.stringify(result)).not.toMatch(/Private|password/);
+  expect(() => handoffComparisonJson({ ...report, schemaVersion: "1.0" }, after)).toThrow("schema 1.0");
+});
+
+it("distinguishes unchanged, unreadable and unsafe inventory data", () => {
+  const report = buildHandoffReport(makeWorkspace());
+  expect(handoffComparisonJson(report, report, true).inventory?.workflows)
+    .toEqual({ status: "known", added: [], removed: [] });
+  const current = buildHandoffReport(makeWorkspace());
+  current.operations.workflowsDirectory = "unreadable";
+  current.maintainers.codeownersStatus = "unreadable";
+  current.continuity.documents.security = "unreadable";
+  const unknown = handoffComparisonJson(report, current, true).inventory!;
+  expect(unknown.workflows).toEqual({ status: "unknown" });
+  expect(unknown.codeowners.after).toEqual({ status: "unreadable", path: null });
+  expect(unknown.documents[2]?.after).toBe("unreadable");
+  current.maintainers = { codeownersStatus: "present", codeownersPath: "/private/CODEOWNERS" };
+  for (const path of ["/private/ci.yml", ".github/workflows/user:password@host.yml", ".github/workflows/bad\nname.yml"]) {
+    current.operations = { workflowsDirectory: "available", workflows: [path] };
+    const result = handoffComparisonJson(report, current, true);
+    expect(result.inventory?.workflows).toEqual({ status: "unknown" });
+    expect(result.inventory?.codeowners.after.path).toBeNull();
+    expect(JSON.stringify(result)).not.toMatch(/private|password/);
+  }
+});
+
+it.each([
+  ["--json"], ["one", "two", "--json", "--json"], ["--json", "one", "two", "--bogus"],
+  ["one", "--json", "two", "--inventory", "--inventory"], ["one", "two", "--json", "--", "--inventory"]
+])("rejects invalid JSON comparison arguments with empty stdout %j", (...args) => {
+  const result = invoke(args);
+  expect(result.code).toBe(2);
+  expect(result.logs).toEqual([]);
+  expect(result.errors).toHaveLength(1);
+});
+
+it("reports the failing package on stderr without exposing paths or partial JSON", () => {
+  const root = makeWorkspace();
+  const good = makePackage(root, "good");
+  const bad = makePackage(root, "bad");
+  writeFileSync(join(bad, "handoff.json"), "invalid");
+  for (const [before, after, label] of [[bad, good, "Baseline"], [good, bad, "Current"]] as const) {
+    expect(invoke([before, after, "--json", "--inventory"])).toEqual({
+      code: 2, logs: [], errors: [label + " package: verification failed."]
+    });
+  }
 });

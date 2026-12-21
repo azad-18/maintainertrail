@@ -15,11 +15,15 @@ function workflowFiles({ workflowsDirectory, workflows }: Snapshot["operations"]
   return new Set(workflows);
 }
 
-function ownership({ codeownersStatus, codeownersPath }: Snapshot["maintainers"]) {
-  if (codeownersStatus !== "present") return codeownersStatus;
+export function ownershipPath({ codeownersStatus, codeownersPath }: Snapshot["maintainers"]) {
   const paths = ["CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS"];
-  return codeownersPath && paths.includes(codeownersPath)
-    ? "present · " + codeownersPath : "present · path unavailable";
+  return codeownersStatus === "present" && codeownersPath && paths.includes(codeownersPath)
+    ? codeownersPath : null;
+}
+
+function ownership(maintainers: Snapshot["maintainers"]) {
+  if (maintainers.codeownersStatus !== "present") return maintainers.codeownersStatus;
+  return "present · " + (ownershipPath(maintainers) ?? "path unavailable");
 }
 
 export function compareInventory(baseline: Snapshot, current: Snapshot) {
