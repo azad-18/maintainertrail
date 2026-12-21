@@ -1,0 +1,38 @@
+import type { HandoffReportView } from "./report";
+
+type Snapshot = Pick<HandoffReportView, "operations" | "maintainers" | "continuity">;
+type Transition = { label: string; before: string; after: string };
+
+function workflowFiles({ workflowsDirectory, workflows }: Snapshot["operations"]) {
+  // A missing directory is known empty. An unreadable or ambiguous one is not.
+  if (workflowsDirectory === "missing" && !workflows.length) return new Set<string>();
+  if (workflowsDirectory !== "available" ||
+      !workflows.every(path => /^\.github\/workflows\/[^/\\\r\n]+\.ya?ml$/i.test(path))) return null;
+  return new Set(workflows);
+}
+
+function ownership({ codeownersStatus, codeownersPath }: Snapshot["maintainers"]) {
+  if (codeownersStatus !== "present") return codeownersStatus;
+  const paths = ["CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS"];
+  return codeownersPath && paths.includes(codeownersPath)
+    ? "present · " + codeownersPath : "present · path unavailable";
+}
+
+export function compareInventory(baseline: Snapshot, current: Snapshot) {
+  const before = workflowFiles(baseline.operations);
+  const after = workflowFiles(current.operations);
+  const workflows = before && after ? {
+    added: [...after].filter(path => !before.has(path)).sort(),
+    removed: [...before].filter(path => !after.has(path)).sort()
+  } : null;
+
+  const transitions: Transition[] = [];
+  function record(label: string, from: string, to: string) {
+    if (from !== to) transitions.push({ label, before: from, after: to });
+  }
+  record("CODEOWNERS", ownership(baseline.maintainers), ownership(current.maintainers));
+  for (const key of ["readme", "contributing", "security", "changelog"]) {
+    record(key.toUpperCase(), baseline.continuity.documents[key], current.continuity.documents[key]);
+  }
+  return { workflows, transitions };
+}
