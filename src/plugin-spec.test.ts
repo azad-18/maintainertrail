@@ -17,7 +17,7 @@ describe("RELAY plugin manifest specification", () => {
     };
 
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
-    expect(schema.$id).toBe("https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json");
+    expect(schema.$id).toBe("https://raw.githubusercontent.com/azad-18/maintainertrail/main/spec/plugin-manifest.schema.json");
     expect(schema.additionalProperties).toBe(false);
     expect(schema.required).toEqual([
       "schemaVersion", "id", "name", "version", "apiVersion",
