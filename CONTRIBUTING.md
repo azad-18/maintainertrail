@@ -38,6 +38,10 @@ The independent web application lives in `apps/relay-web`. Install its locked de
 - `npm ci --prefix apps/relay-web`
 - `npm run typecheck --prefix apps/relay-web`
 - `npm run build --prefix apps/relay-web`
+- `npm run build:offline --prefix apps/relay-web`
+- `npm run test:offline --prefix apps/relay-web`
+
+The offline smoke test opens the built HTML via `file://` in installed Chrome with networking disabled, loads the sample and reads the downloaded Markdown. Set `CHROME_PATH` to an absolute Chromium executable path to use that browser instead. The test uses the development-only `playwright-core` package and does not download browsers.
 
 The root `npm test` command also runs the web report parser tests. The viewer is a static client application; do not add a backend upload endpoint or persistent browser storage for repository reports without an explicit privacy and security review.
 
