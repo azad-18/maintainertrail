@@ -1,6 +1,7 @@
 import { HANDOFF_REPORT_SCHEMA_VERSION_V1 } from "./handoff-types.js";
 import type { HandoffGap, HandoffReportCompatible } from "./handoff-types.js";
 
+import { compareInventory } from "./compare-inventory.js";
 import { compareGaps } from "./compare-gaps.js";
 
 /**
@@ -9,7 +10,8 @@ import { compareGaps } from "./compare-gaps.js";
  */
 export function renderHandoffComparison(
   baseline: HandoffReportCompatible,
-  current: HandoffReportCompatible
+  current: HandoffReportCompatible,
+  includeInventory = false
 ): string {
   if (baseline.schemaVersion === HANDOFF_REPORT_SCHEMA_VERSION_V1) {
     throw new Error("Baseline handoff report uses schema 1.0, which does not record continuity gaps.");
@@ -34,5 +36,22 @@ export function renderHandoffComparison(
       return "- " + after.id + " [" + severity + "]: " + fields.join(", ");
     })
   ];
+  if (includeInventory) {
+    const { workflows, transitions } = compareInventory(baseline, current);
+    lines.push("", "Operational inventory changes:");
+    if (workflows === null) {
+      lines.push("Workflow changes: unknown");
+    } else {
+      // Quote filenames from package data so control characters stay on one line.
+      for (const path of workflows.added) lines.push("- Workflow added: " + JSON.stringify(path));
+      for (const path of workflows.removed) lines.push("- Workflow removed: " + JSON.stringify(path));
+      if (!workflows.added.length && !workflows.removed.length && !transitions.length) {
+        lines.push("No operational inventory changes.");
+      }
+    }
+    for (const { label, before, after } of transitions) {
+      lines.push("- " + label + ": " + before + " -> " + after);
+    }
+  }
   return lines.join("\n");
 }

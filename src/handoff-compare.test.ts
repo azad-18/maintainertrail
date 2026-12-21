@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { runCli } from "./cli-runner.js";
 import { buildHandoffReport } from "./handoff.js";
@@ -21,6 +21,7 @@ function makePackage(workspace: string, name: string, files: Record<string, stri
   const output = join(workspace, name + "-package");
   mkdirSync(repository);
   for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(repository, file)), { recursive: true });
     writeFileSync(join(repository, file), content);
   }
   createHandoffPackage(repository, output);
@@ -93,6 +94,7 @@ it("fails without a comparison if either package does not verify", () => {
     [good, incomplete, "Current"]
   ] as const) {
     const result = invoke([baseline, current]);
+    expect(invoke([baseline, current, "--inventory"])).toEqual(result);
     expect(result.code).toBe(2);
     expect(result.logs).toEqual([]);
     expect(result.errors[0]).toMatch(new RegExp("^" + label + " package: "));
@@ -133,4 +135,65 @@ it("sorts IDs, reports severity transitions, and ignores array order", () => {
   expect(renderHandoffComparison(baseline, current)).toContain(
     "Changed gaps: 2\n- sample.first [low -> high]: severity\n- sample.second [low]: title"
   );
+});
+
+it("appends sorted operational changes only on request", () => {
+  const root = makeWorkspace();
+  const before = makePackage(root, "before", {
+    ".github/workflows/old.yml": "", "CODEOWNERS": "", "SECURITY.md": ""
+  });
+  const after = makePackage(root, "after", {
+    ".github/workflows/z.yml": "", ".github/workflows/a.yaml": "",
+    "docs/CODEOWNERS": "", "README.md": ""
+  });
+  const plain = invoke([before, after]);
+  const result = invoke([before, after, "--inventory"]);
+  expect(result.code).toBe(0);
+  expect(plain.logs.join("")).not.toContain("Operational inventory");
+  expect(result.logs).toEqual([[
+    plain.logs[0], "", "Operational inventory changes:",
+    '- Workflow added: ".github/workflows/a.yaml"',
+    '- Workflow added: ".github/workflows/z.yml"',
+    '- Workflow removed: ".github/workflows/old.yml"',
+    "- CODEOWNERS: present · CODEOWNERS -> present · docs/CODEOWNERS",
+    "- README: missing -> present",
+    "- SECURITY: present -> missing"
+  ].join("\n")]);
+  expect(result.logs[0]).not.toContain(root);
+  expect(invoke(["--inventory", "--", before, after])).toEqual(result);
+});
+
+it("does not treat unreadable inventories as removals or hide other status changes", () => {
+  const report = buildHandoffReport(makeWorkspace());
+  report.operations = { workflowsDirectory: "available", workflows: [".github/workflows/ci.yml"] };
+  const unknown = buildHandoffReport(makeWorkspace());
+  unknown.operations = { workflowsDirectory: "unreadable", workflows: [] };
+  unknown.maintainers.codeownersStatus = "unreadable";
+  unknown.continuity.documents.readme = "unreadable";
+  const text = renderHandoffComparison(report, unknown, true);
+  expect(text).toContain("Workflow changes: unknown");
+  expect(text).toContain("CODEOWNERS: missing -> unreadable");
+  expect(text).toContain("README: missing -> unreadable");
+  expect(text).not.toContain("Workflow removed");
+  expect(renderHandoffComparison(unknown, report, true)).not.toContain("Workflow added");
+});
+
+it("keeps absolute inventory paths out of CLI output", () => {
+  const root = makeWorkspace();
+  const before = buildHandoffReport(root);
+  const after = buildHandoffReport(root);
+  after.operations = { workflowsDirectory: "available", workflows: [join(root, "ci.yml")] };
+  after.maintainers = { codeownersStatus: "present", codeownersPath: join(root, "CODEOWNERS") };
+  const text = renderHandoffComparison(before, after, true);
+  expect(text).toContain("Workflow changes: unknown");
+  expect(text).toContain("CODEOWNERS: missing -> present · path unavailable");
+  expect(text).not.toContain(root);
+});
+
+it.each([
+  ["--inventory", "--inventory"], ["--inventory", "--json"], ["--inventory=true"], ["--", "--inventory"]
+])("rejects invalid inventory arguments %j", (...args) => {
+  const result = invoke(["one", "two", ...args]);
+  expect(result.code).toBe(2);
+  expect(result.errors[0]).toContain("exactly two package directories");
 });

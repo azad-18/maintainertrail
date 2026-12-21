@@ -65,7 +65,10 @@ Compare two handoff packages from the same project:
 
 ```sh
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff
+npm run dev -- handoff compare ./previous-handoff ./latest-handoff --inventory
 ```
+
+With `--inventory`, RELAY appends workflow files added or removed, CODEOWNERS status or location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. Missing workflow directories count as empty. Unreadable or ambiguous inventories produce an unknown result while other status changes remain visible. Without this flag the CLI prints only gap changes.
 
 RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. A successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
 

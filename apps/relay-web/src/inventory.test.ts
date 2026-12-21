@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { compareInventory } from "./inventory";
+import { compareInventory } from "../../../src/compare-inventory";
 
 const snapshot = {
   operations: { workflowsDirectory: "available", workflows: [".github/workflows/ci.yml"] },

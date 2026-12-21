@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add optional `--inventory` to `relay handoff compare` for workflow, ownership and documentation changes across verified packages.
+
 - Move the plugin manifest schema `$id` to the repository’s raw GitHub URL. Consumers using the previous URI should [update their schema mappings](spec/plugin-contract.md#manifest-schema-identifier).
 
 - Redesign the local report viewer with paired file controls, compact change totals, a prominent Markdown download and separate inventory and baseline details.
