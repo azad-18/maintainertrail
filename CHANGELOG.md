@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Move the plugin manifest schema `$id` to the repository’s raw GitHub URL. Consumers using the previous URI should [update their schema mappings](spec/plugin-contract.md#manifest-schema-identifier).
+
 - Redesign the local report viewer with paired file controls, compact change totals, a prominent Markdown download and separate inventory and baseline details.
 
 - Show workflow, CODEOWNERS and documentation changes in local handoff comparisons, including when gaps stay unchanged.
