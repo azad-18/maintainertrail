@@ -93,6 +93,11 @@ jobs:
           "$installed_relay" handoff compare "$RUNNER_TEMP/regression-before" "$RUNNER_TEMP/regression-after" --json --inventory --fail-on-regression high > "$RUNNER_TEMP/regression.json" || status=$?
           test "$status" -eq 1
           node -e 'const result = require(process.argv[1]); require("node:assert/strict").deepEqual(result.added, [{ id: "docs.readme", severity: "high" }])' "$RUNNER_TEMP/regression.json"
+          # The source quick-start must preserve both JSON stdout and the policy exit code.
+          status=0
+          npm run --silent dev -- handoff compare "$RUNNER_TEMP/regression-before" "$RUNNER_TEMP/regression-after" --json --inventory --fail-on-regression high > "$RUNNER_TEMP/source-regression.json" || status=$?
+          test "$status" -eq 1
+          cmp "$RUNNER_TEMP/regression.json" "$RUNNER_TEMP/source-regression.json"
           plugin_fixture="$RUNNER_TEMP/relay-plugin-validation-fixture"
           mkdir -p "$plugin_fixture/dist"
           cp spec/examples/relay-plugin.json "$plugin_fixture/relay-plugin.json"

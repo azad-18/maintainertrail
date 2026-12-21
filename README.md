@@ -40,10 +40,10 @@ Audit another repository by providing its path:
 npm run dev -- audit /path/to/your-project
 ```
 
-Use `--json` to print the structured report instead of the human-readable summary:
+Use `--json` for structured output. When running from source, add `--silent` before `dev` to keep npm’s script banner out of the JSON. These examples work without a global `relay` command.
 
 ```sh
-npm run dev -- audit /path/to/your-project --json
+npm run --silent dev -- audit /path/to/your-project --json
 ```
 
 Generate a readable maintainer handoff report:
@@ -52,7 +52,7 @@ Generate a readable maintainer handoff report:
 npm run dev -- handoff /path/to/your-project
 
 # Print the same inventory as JSON
-npm run dev -- handoff /path/to/your-project --json
+npm run --silent dev -- handoff /path/to/your-project --json
 
 # Create a new portable report package directory (must not already exist)
 npm run dev -- handoff /path/to/your-project --output ./handoff-package
@@ -66,10 +66,10 @@ Compare two handoff packages from the same project:
 ```sh
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff
 npm run dev -- handoff compare ./previous-handoff ./latest-handoff --inventory
-relay handoff compare ./previous-handoff ./latest-handoff --json --inventory
+npm run --silent dev -- handoff compare ./previous-handoff ./latest-handoff --json --inventory
 ```
 
-To fail CI on new or worsened gaps, run `relay handoff compare ./previous-handoff ./latest-handoff --fail-on-regression medium`. Choose `low`, `medium` or `high`. Exit code `1` means a new ID or a severity increase reached or exceeded that level. Existing high-severity gaps, text edits, improvements and inventory changes alone do not trigger the gate. The complete comparison is still printed, including with `--json --inventory`.
+To fail CI on new or worsened gaps, run `npm run --silent dev -- handoff compare ./previous-handoff ./latest-handoff --fail-on-regression medium`. Choose `low`, `medium` or `high`. Exit code `1` means a new ID or a severity increase reached or exceeded that level. Existing high-severity gaps, text edits, improvements and inventory changes alone do not trigger the gate. The complete comparison is still printed, including with `--json --inventory`.
 
 For CI, use `--json` to emit one [versioned comparison object](spec/handoff-comparison.md) with counts, stable gap IDs, severity transitions and changed field names. Add `--inventory` for structured workflow, CODEOWNERS and documentation details.
 
@@ -203,7 +203,7 @@ The library exposes `buildHandoffReport` as a deterministic maintainer handoff r
 
 Use `--output <directory>` to create a new package directory containing `handoff.md`, `handoff.json`, and a SHA-256 `manifest.json`. The destination must not exist and must be outside the inspected repository; RELAY refuses to overwrite existing data. The absolute target path in the report can reveal local directory information, so review it before sharing.
 
-The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run --silent dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
 
 ## Plugin manifest validation (preview)
 
