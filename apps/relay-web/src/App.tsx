@@ -156,12 +156,8 @@ export default function App() {
   const comparable = report?.kind === "handoff" && report.schemaVersion !== "1.0";
   return <div className="workspace">
     <header className="mast"><div className="frame">
-      <div className="brand">
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="currentColor">
-          <path d="M1 4h13l6 6H7zM8 13h13l6 6H14zM1 13h4l10 11H1z"/>
-        </svg>RELAY
-      </div>
-      <span className="privacy"><Icon name="lock" />Local only</span>
+      <div className="brand">MaintainerTrail</div>
+      <span className="privacy">Local only</span>
       {report && <button className="link" onClick={reset}>{sample ? "Exit sample" : "Close report"}</button>}
     </div></header>
     <main className={report ? "frame" : "frame start"}>
