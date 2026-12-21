@@ -3,3 +3,4 @@ dist/
 coverage/
 *.log
 .DS_Store
+/apps/relay-web/offline/

@@ -316,6 +316,15 @@ jobs:
       - name: Build web application
         run: npm run build --prefix apps/relay-web
 
+      - name: Check standalone viewer without a web server
+        working-directory: apps/relay-web
+        run: |
+          npm run build:offline
+          test -s dist/index.html
+          test "$(find offline -type f | wc -l)" -eq 1
+          google-chrome --headless --dump-dom "file://$PWD/offline/MaintainerTrail.html" > "$RUNNER_TEMP/viewer.html"
+          grep -q '>Try sample comparison</button>' "$RUNNER_TEMP/viewer.html"
+
   platform-compatibility:
     name: platform compatibility (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
