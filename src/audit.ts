@@ -90,8 +90,8 @@ export function auditRepository(directory: string): AuditReport {
     {
       file: "CHANGELOG.md",
       id: FINDING_IDS.docsChangelog,
-      title: "Changelog is missing",
-      recommendation: "Add a changelog or document the project's release-note process.",
+      title: "No root CHANGELOG.md found",
+      recommendation: "If release notes already live elsewhere, make them easy to find from the README. Otherwise, consider adding a changelog.",
       severity: "low" as const
     }
   ];
