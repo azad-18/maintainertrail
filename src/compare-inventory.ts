@@ -1,6 +1,10 @@
-import type { HandoffReportView } from "./report";
+// Only inventory fields from validated CLI or viewer snapshots are needed.
+type Snapshot = {
+  operations: { workflowsDirectory: string; workflows: readonly string[] };
+  maintainers: { codeownersStatus: string; codeownersPath: string | null };
+  continuity: { documents: Record<string, string> };
+};
 
-type Snapshot = Pick<HandoffReportView, "operations" | "maintainers" | "continuity">;
 type Transition = { label: string; before: string; after: string };
 
 function workflowFiles({ workflowsDirectory, workflows }: Snapshot["operations"]) {
@@ -32,7 +36,7 @@ export function compareInventory(baseline: Snapshot, current: Snapshot) {
   }
   record("CODEOWNERS", ownership(baseline.maintainers), ownership(current.maintainers));
   for (const key of ["readme", "contributing", "security", "changelog"]) {
-    record(key.toUpperCase(), baseline.continuity.documents[key], current.continuity.documents[key]);
+    record(key.toUpperCase(), baseline.continuity.documents[key] ?? "unknown", current.continuity.documents[key] ?? "unknown");
   }
   return { workflows, transitions };
 }

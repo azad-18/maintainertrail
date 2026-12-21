@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { compareReports } from "./comparison";
-import { compareInventory } from "./inventory";
+import { compareInventory } from "../../../src/compare-inventory";
 import { readRelayFile } from "./report";
 import { sampleFiles } from "./sample";
 

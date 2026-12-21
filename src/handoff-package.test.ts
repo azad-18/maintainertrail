@@ -1,3 +1,4 @@
+import { runCli } from "./cli-runner.js";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
@@ -157,6 +158,14 @@ describe("verifyHandoffPackage", () => {
     const verified = verifyHandoffPackage(output);
     expect(verified.valid).toBe(true);
     expect(verified.report.schemaVersion).toBe("2.0");
+
+    const latest = createPackage();
+    const logs: string[] = [];
+    expect(runCli(["handoff", "compare", output, latest.output, "--inventory"], {
+      log: line => logs.push(line),
+      error: message => { throw new Error(message); }
+    })).toBe(0);
+    expect(logs.join("\n")).toContain("No operational inventory changes.");
   });
 
   it("rejects report tampering", () => {

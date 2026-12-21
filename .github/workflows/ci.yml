@@ -74,6 +74,7 @@ jobs:
           test -s "$RUNNER_TEMP/relay-handoff-package/handoff.json"
           test -s "$RUNNER_TEMP/relay-handoff-package/manifest.json"
           "$installed_relay" handoff verify "$RUNNER_TEMP/relay-handoff-package" | grep -q "^Handoff package verified:"
+          "$installed_relay" handoff compare "$RUNNER_TEMP/relay-handoff-package" "$RUNNER_TEMP/relay-handoff-package" --inventory | grep -Fx "No operational inventory changes."
           plugin_fixture="$RUNNER_TEMP/relay-plugin-validation-fixture"
           mkdir -p "$plugin_fixture/dist"
           cp spec/examples/relay-plugin.json "$plugin_fixture/relay-plugin.json"
