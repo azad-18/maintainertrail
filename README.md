@@ -1,14 +1,16 @@
-# RELAY
+# MaintainerTrail
 
 **Open-source Maintainer Continuity Infrastructure**
 
-RELAY is a local-first repository audit tool for open-source maintainers. It checks for a small set of continuity signals and reports findings with evidence and recommendations.
+**MaintainerTrail** (formerly RELAY) helps open-source maintainers audit a repository and compare handoff reports locally. Each finding includes evidence and a recommended action.
+
+The CLI command remains `relay`. Links and clone instructions still point to the current GitHub repository, [azad-18/relay](https://github.com/azad-18/relay). Package names, imports, report formats and download filenames are unchanged.
 
 The long-term goal is to help maintainers understand project health, document critical workflows, assess release readiness, and prepare reliable maintainer handoffs.
 
 ## Project status
 
-RELAY is in early development. The local audit CLI and first handoff-discovery library API are implemented, but the project is not yet published to npm. Its command-line interface and report schemas may change before the first stable release.
+MaintainerTrail is in early development. The local audit CLI and first handoff-discovery library API are implemented, but the project is not yet published to npm. Its command-line interface and report schemas may change before the first stable release.
 
 The current implementation focuses on deterministic checks. It does not require paid APIs, external AI services, or network access to scan a local directory.
 

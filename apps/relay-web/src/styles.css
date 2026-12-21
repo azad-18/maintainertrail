@@ -26,14 +26,14 @@ button, input { font: inherit; }
 .workspace button:disabled { cursor: wait; }
 .frame { width: min(1056px, 100% - 64px); margin: auto; }
 .mast { background: white; border-bottom: 1px solid var(--line); }
-.mast .frame, .brand, .privacy, .single, .resultHead, .filterInfo, .primary, .slot, .tools, .gapRow {
+.mast .frame, .privacy, .single, .resultHead, .filterInfo, .primary, .slot, .tools, .gapRow {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.mast .frame { min-height: 64px; gap: 24px; }
-.brand { font-size: 18px; font-weight: 800; letter-spacing: .1em; margin-right: auto; gap: 7px; }
-.brand svg, .privacy svg, .slot svg:first-child { color: var(--accent); }
+.mast .frame { min-height: 64px; gap: 24px; flex-wrap: wrap; }
+.brand { font-size: 19px; font-weight: 700; letter-spacing: -.025em; margin-right: auto; white-space: nowrap; }
+.privacy svg, .slot svg:first-child { color: var(--accent); }
 .privacy, .filterInfo, .note, .workspace footer, .drop span { font-size: 13px; color: var(--muted); }
 .privacy { gap: 6px; }
 .privacy svg { width: 15px; }
@@ -96,9 +96,8 @@ button, input { font: inherit; }
 }
 @media (max-width: 600px) {
   .frame { width: calc(100% - 32px); }
-  .mast .frame { min-height: 54px; gap: 12px; }
-  .brand { font-size: 15px; gap: 4px; }
-  .brand svg { width: 23px; }
+  .mast .frame { min-height: 54px; gap: 8px; }
+  .brand { font-size: 16px; }
   .privacy { font-size: 12px; }
   .workspace main { padding-block: 20px 36px; }
   .workspace h1 { font-size: 24px; margin-bottom: 14px; }

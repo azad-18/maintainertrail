@@ -16,6 +16,8 @@ Not yet released.
 
 - Redesign the local report viewer with paired file controls, compact change totals, a prominent Markdown download and separate inventory and baseline details.
 
+- Introduce MaintainerTrail as the display name in the viewer and README. Existing `relay` commands and file formats are unchanged.
+
 - Show workflow, CODEOWNERS and documentation changes in local handoff comparisons, including when gaps stay unchanged.
 
 - Report `go.root-tests-not-detected` for Go module roots with source files and no detected root `*_test.go` file. Skip uncertain layouts.
