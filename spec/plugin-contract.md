@@ -13,9 +13,9 @@ The manifest is validated against [`plugin-manifest.schema.json`](plugin-manifes
 
 ## Manifest schema identifier
 
-The canonical `$id` is `https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json`. This path tracks `main`. For reproducible validation, register a local copy from a pinned commit under this identifier.
+The stable `$id` remains `https://raw.githubusercontent.com/azad-18/relay/main/spec/plugin-manifest.schema.json` for compatibility with existing `$ref` values and resolver registrations. The repository was renamed; fetch new copies from [the schema in `azad-18/maintainertrail`](https://raw.githubusercontent.com/azad-18/maintainertrail/main/spec/plugin-manifest.schema.json). The fetch URL and the declared `$id` serve different purposes. For reproducible validation, download from a pinned commit and register that local copy under the declared `$id`.
 
-If your validator uses the previous `$id` ending in `/spec/plugin-manifest.schema.json`, update its registry keys, external `$ref` values and cached mappings. Preserve any JSON Pointer fragments. For references you cannot change immediately, map the old URI to the same local schema in your resolver. No redirect is provided. The manifest fields, validation rules and API version remain unchanged. Existing `relay-plugin.json` files need no edits.
+If an older validator references the original `relay.dev` schema URI, migrate its registry keys and external `$ref` values to the declared `$id`, or explicitly map that legacy URI to the same local copy. Preserve any JSON Pointer fragments. Manifest fields, validation rules, API version, and existing `relay-plugin.json` files are unchanged.
 
 ## Manifest fields
 
