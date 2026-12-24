@@ -268,7 +268,8 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
   const maintainerContinuity = value.schemaVersion === "2.2" && isRecord(value.maintainerContinuity)
     ? parseContinuityReport(value.maintainerContinuity)
     : undefined;
-  if (value.schemaVersion === "2.2" && (maintainerContinuity === undefined || maintainerContinuity.target !== value.target)) {
+  if (value.schemaVersion === "2.2" && value.maintainerContinuity !== undefined
+    && (maintainerContinuity === undefined || maintainerContinuity.target !== value.target)) {
     throw new Error("Handoff schema 2.2 requires a valid maintainerContinuity report.");
   }
 
