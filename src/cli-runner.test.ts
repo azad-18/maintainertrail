@@ -289,7 +289,7 @@ describe("runCli", () => {
       operations: { workflows: string[] };
     };
 
-    expect(report.schemaVersion).toBe("2.1");
+    expect(report.schemaVersion).toBe("2.2");
     expect(report.target).toBe(directory);
     expect(Array.isArray(report.operations.workflows)).toBe(true);
     expect(io.errors).toHaveLength(0);
@@ -327,7 +327,7 @@ describe("runCli", () => {
     expect(runCli(["handoff", target, "--output", outputDirectory], io.output)).toBe(0);
     expect(io.logs.join("\n")).toContain("Handoff package created:");
     expect(readFileSync(join(outputDirectory, "handoff.md"), "utf8")).toContain("README: present");
-    expect(JSON.parse(readFileSync(join(outputDirectory, "handoff.json"), "utf8")).schemaVersion).toBe("2.1");
+    expect(JSON.parse(readFileSync(join(outputDirectory, "handoff.json"), "utf8")).schemaVersion).toBe("2.2");
     expect(JSON.parse(readFileSync(join(outputDirectory, "manifest.json"), "utf8")).files).toHaveLength(2);
     expect(io.errors).toHaveLength(0);
   });
