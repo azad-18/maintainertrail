@@ -1,6 +1,6 @@
-**Current version: `2.1`**
+**Current version: `2.2`**
 
-The current machine-readable contract is published in [`handoff-report.schema.json`](handoff-report.schema.json) using JSON Schema Draft 2020-12. The 2.0 contract is preserved in [`handoff-report-v2.0.schema.json`](handoff-report-v2.0.schema.json), and the legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
+The schema 2.2 machine-readable contract is published in [`handoff-report-v2.2.schema.json`](handoff-report-v2.2.schema.json) using JSON Schema Draft 2020-12. Schema 2.1 remains in [`handoff-report.schema.json`](handoff-report.schema.json). The 2.0 contract is preserved in [`handoff-report-v2.0.schema.json`](handoff-report-v2.0.schema.json), and the legacy 1.0 contract is preserved in [`handoff-report-v1.0.schema.json`](handoff-report-v1.0.schema.json). TypeScript types and version constants are defined in `src/handoff-types.ts`; the producer is `buildHandoffReport` in `src/handoff.ts`.
 
 ## Purpose
 
@@ -10,15 +10,16 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 
 | Field | Meaning |
 |---|---|
-| `schemaVersion` | Independent handoff report contract version, currently `2.1`. |
+| `schemaVersion` | Independent handoff report contract version, currently `2.2`. |
 | `target` | Absolute filesystem path of the inspected repository. |
 | `project` | Legacy Node.js signal, detected ecosystem markers, package metadata status, and recognized script names. |
-| `project.ecosystems` | Schema 2.1 optional, sorted list of recognized ecosystems and root-level regular-file markers. |
+| `project.ecosystems` | Schema 2.1 and 2.2 optional, sorted list of recognized ecosystems and root-level regular-file markers. |
 | `operations` | Workflow directory status and sorted workflow file paths. |
 | `maintainers` | Supported CODEOWNERS path presence, without parsing its contents. |
 | `continuity` | Root documentation statuses and recognized root license path. |
-| `gaps` | Schema 2.0 and 2.1: audit findings projected as continuity gaps with stable IDs, severity, evidence, and recommendations. |
-| `gapSummary` | Schema 2.0 and 2.1: total and per-severity gap counts, consistent with `gaps`. |
+| `gaps` | Schema 2.0, 2.1 and 2.2: audit findings projected as continuity gaps with stable IDs, severity, evidence, and recommendations. |
+| `gapSummary` | Schema 2.0, 2.1 and 2.2: total and per-severity gap counts, consistent with `gaps`. |
+| `maintainerContinuity` | Schema 2.2: complete, independently versioned continuity report schema 1.0, including explicit maintainers, responsibility areas, knowledge references and evidence-backed findings. |
 
 ## Evidence semantics
 
@@ -40,10 +41,10 @@ The absolute `target` can reveal a local username, directory layout, or CI runne
 
 ## Compatibility
 
-The handoff schema is versioned independently from the audit report schema. New reports use schema 2.1; consumers and the package verifier continue to accept schema 2.0 and legacy schema 1.0 reports. The 2.0 change added required `gaps` and `gapSummary` fields and was a major-version change:
+The handoff schema is versioned independently from the audit report schema. New reports use schema 2.2; consumers and the package verifier continue to accept schema 2.1, 2.0 and legacy schema 1.0 reports. The 2.0 change added required `gaps` and `gapSummary` fields and was a major-version change:
 
 - Non-shape changes do not increment the version.
-- Additive optional fields increment the minor version. Schema 2.1 adds optional `project.ecosystems` while retaining the 2.0 and 1.0 reader and verifier paths.
+- Additive optional fields increment the minor version. Schema 2.1 adds optional `project.ecosystems`; schema 2.2 adds required `maintainerContinuity` while retaining 2.1, 2.0 and 1.0 reader and verifier paths.
 - Schema 2.0 added required gap fields while retaining the 1.0 reader and verifier path.
 - Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
 
