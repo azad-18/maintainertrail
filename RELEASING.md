@@ -49,7 +49,7 @@ The root package currently has `private: true` intentionally. Do not remove it u
 - The maintainers explicitly approve the first publication.
 - npm trusted publishing with provenance is configured for the release workflow.
 
-When publication is approved, set `private: false` in the release commit and verify that the package metadata contains the correct repository, license, entrypoints, declarations, and included specification files. Prefer npm trusted publishing/OIDC with provenance over a long-lived npm token. Never commit credentials or place tokens in source files, workflow YAML, issue comments, or chat.
+When npm publication is approved, set `private: false` in the release commit and verify that the package metadata contains the correct repository, license, entrypoints, declarations, and included specification files. Prefer npm trusted publishing/OIDC with provenance over a long-lived npm token. Never commit credentials or place tokens in source files, workflow YAML, issue comments, or chat.
 
 After publishing, install the exact published version in a clean environment and verify its CLI and library entrypoints. If a release is defective, publish a corrected patch version; do not silently replace or rewrite an already published version.
 
