@@ -107,7 +107,7 @@ describe("analyzeContinuity", () => {
     const root = fixture();
     const outside = join(root, "outside.json");
     writeFileSync(outside, JSON.stringify(manifest()));
-    rmSync(join(root, CONTINUITY_MANIFEST_PATH));
+    rmSync(join(root, CONTINUITY_MANIFEST_PATH), { force: true });
     symlinkSync(outside, join(root, CONTINUITY_MANIFEST_PATH));
     expect(() => analyzeContinuity(root)).toThrow(/regular file, not a symlink/);
   });
