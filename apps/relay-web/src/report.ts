@@ -373,7 +373,9 @@ export function parseRelayDocument(value: unknown): RelayDocument {
     throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0, 2.0, or 2.1.");
   }
 
-  if (value.schemaVersion === "1.0" && "manifestStatus" in value) return parseContinuityReport(value);\n\n  if (Array.isArray(value.findings) && value.schemaVersion === "1.0") {
+  if (value.schemaVersion === "1.0" && "manifestStatus" in value) return parseContinuityReport(value);
+
+  if (Array.isArray(value.findings) && value.schemaVersion === "1.0") {
     return parseAuditReport(value);
   }
 
