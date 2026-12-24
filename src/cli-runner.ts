@@ -1,4 +1,5 @@
 import { auditRepository } from "./audit.js";
+import { analyzeContinuity } from "./continuity.js";
 import { buildHandoffReport } from "./handoff.js";
 import { gapChanges, handoffComparisonJson, renderHandoffComparison } from "./handoff-compare.js";
 import { createHandoffPackage, verifyHandoffPackage } from "./handoff-package.js";
@@ -23,6 +24,7 @@ const auditUsage = "Usage: relay audit <directory> [--json] [--fail-on <low|medi
 const handoffUsage = "Usage: relay handoff <directory> [--json | --output <directory>] | relay handoff verify <package-directory>";
 const handoffCompareUsage = "Usage: relay handoff compare <baseline-package> <current-package>";
 const pluginUsage = "Usage: relay plugin validate <plugin-package-directory> [another-package-directory ...]";
+const continuityUsage = "Usage: relay continuity <directory> [--json] [--as-of YYYY-MM-DD]";
 const usage = auditUsage;
 const severityRank: Record<FindingSeverity, number> = {
   low: 1,
@@ -44,7 +46,7 @@ function printHelp(output: CliOutput): void {
   output.log("Use --fail-on-regression with compare to exit 1 for new or worsened gaps at or above the threshold.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
   output.log("Use plugin validate <directory> [more directories ...] to preflight explicit plugin packages without loading them.");
-  output.log("Use --version to print the installed RELAY version.");
+  output.log("Use continuity <directory> to analyze declared maintainer ownership, backup coverage and knowledge references.");\n  output.log("Use --as-of YYYY-MM-DD to enable deterministic review-staleness checks.");\n  output.log("Use --version to print the installed RELAY version.");
 }
 
 /**
@@ -270,6 +272,53 @@ export function runCli(args: string[], output: CliOutput = {
     return 0;
   }
 
+  if (args[0] === "continuity") {
+    const parsed = splitArguments(args.slice(1), ["--as-of"]);
+    if (parsed.positionals.length !== 1) {
+      output.error("Error: continuity accepts exactly one target directory.");
+      output.log(continuityUsage);
+      return CLI_ERROR_EXIT_CODE;
+    }
+    let json = false;
+    let asOf: string | undefined;
+    for (let index = 0; index < parsed.options.length; index += 1) {
+      const option = parsed.options[index];
+      if (option === "--json" && !json) { json = true; continue; }
+      if (option === "--as-of" && asOf === undefined) {
+        const value = parsed.options[index + 1];
+        if (!value || parsed.literalOptionValueIndexes.has(index + 1)) {
+          output.error("Error: --as-of requires a YYYY-MM-DD date.");
+          return CLI_ERROR_EXIT_CODE;
+        }
+        asOf = value;
+        index += 1;
+        continue;
+      }
+      output.error("Error: unknown or duplicate continuity option.");
+      output.log(continuityUsage);
+      return CLI_ERROR_EXIT_CODE;
+    }
+    try {
+      const report = analyzeContinuity(parsed.positionals[0] ?? "", asOf ? { asOf } : {});
+      if (json) output.log(JSON.stringify(report, null, 2));
+      else {
+        output.log("MaintainerTrail continuity: " + report.target);
+        output.log("Manifest: " + report.manifestStatus + " (" + report.manifestPath + ")");
+        output.log("Findings: " + report.summary.total + " (high " + report.summary.high
+          + ", medium " + report.summary.medium + ", low " + report.summary.low + ")");
+        for (const finding of report.findings) {
+          output.log("\\n[" + finding.severity.toUpperCase() + "] " + finding.title);
+          output.log("Evidence: " + finding.evidence);
+          output.log("Recommendation: " + finding.recommendation);
+        }
+      }
+      return 0;
+    } catch (error) {
+      output.error(error instanceof Error ? error.message : "Continuity analysis failed.");
+      return CLI_ERROR_EXIT_CODE;
+    }
+  }
+
   if (args[0] === "plugin") {
     if (args[1] !== "validate") {
       output.error('Error: expected "plugin validate".');
@@ -357,7 +406,7 @@ export function runCli(args: string[], output: CliOutput = {
   }
 
   if (args[0] !== "audit") {
-    output.error('Error: expected the "audit", "handoff", or "plugin" command.');
+    output.error('Error: expected the "audit", "handoff", "continuity", or "plugin" command.');
     output.log(usage);
     output.log(handoffUsage);
     output.log(pluginUsage);
