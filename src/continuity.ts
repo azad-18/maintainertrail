@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { FindingSeverity } from "./types.js";
 
@@ -194,6 +194,8 @@ function daysBetween(older: string, newer: string): number {
 
 export function analyzeContinuity(directory: string, options: { asOf?: string } = {}): ContinuityReport {
   const root = resolve(directory);
+  try { if (!statSync(root).isDirectory()) throw new Error("Target directory is not a directory: " + root); }
+  catch (error) { if (error instanceof Error && error.message.startsWith("Target directory")) throw error; throw new Error("Target directory does not exist or is not accessible: " + root); }
   const asOf = options.asOf ?? null;
   if (asOf !== null) date(asOf, "asOf");
   const manifestPath = resolve(root, CONTINUITY_MANIFEST_PATH);
