@@ -92,7 +92,7 @@ Consumers should:
 - Treat changes to field meaning, requiredness, or stable IDs as compatibility changes.
 - Review and redact the absolute `target` path before publishing a report.
 
-Handoff schema 1.0 and 2.0 remain readable and verifiable. New handoff reports use schema 2.1 and include optional root-level ecosystem evidence when the repository root can be listed.
+Handoff schemas 1.0, 2.0 and 2.1 remain readable and verifiable. New handoff reports use schema 2.2, include optional root-level ecosystem evidence, and embed the separate maintainer continuity report.
 
 ## Supported runtime and verification
 
@@ -136,4 +136,4 @@ The analyzer is deterministic, evidence-backed and token-free. It does not add a
 
 The optional `src/continuity.ts` module reads `.maintainertrail/continuity.json` as declarative, untrusted input. It validates bounded JSON records, stable IDs and cross-references, then reports explicit responsibility coverage and knowledge-reference gaps. Review staleness is evaluated only when the caller supplies an `asOf` date. The analyzer does not infer human identity or availability and does not make network requests.
 
-The continuity analyzer emits a separate continuity report schema 1.0 through the `continuity` CLI command and `analyzeContinuity` API. The static web viewer validates and renders this report, and the composite GitHub Action publishes it through the `continuity-path` output. Existing handoff schemas 1.0, 2.0 and 2.1 remain unchanged; embedding continuity data in a handoff package requires a future handoff schema version.
+The continuity analyzer emits a separate continuity report schema 1.0 through the `continuity` CLI command and `analyzeContinuity` API. The static web viewer validates and renders this report, and the composite GitHub Action publishes it through the `continuity-path` output. Existing handoff schemas 1.0, 2.0 and 2.1 remain unchanged. Handoff schema 2.2 embeds continuity data as an independently versioned schema 1.0 report.
