@@ -53,7 +53,7 @@ describe("createHandoffPackage", () => {
     expect(result.outputDirectory).toBe(realpathSync(output));
     expect(result.files).toEqual(["handoff.json", "handoff.md", "manifest.json"]);
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
-    expect(manifest.handoffReportSchemaVersion).toBe("2.1");
+    expect(manifest.handoffReportSchemaVersion).toBe("2.2");
     expect(JSON.parse(reportJson).target).toBe(target);
     expect(markdown).toContain("README: present");
     expect(manifest.files).toEqual([
