@@ -205,5 +205,5 @@
       }
     }
   },
-  "description": "Optional maintainer continuity declarations. Each collection is limited to 500 records and all runbook/knowledge file references combined are limited to 5000."
+  "description": "Optional maintainer continuity declarations. Each collection is limited to 500 records and all runbook/knowledge file references combined are limited to 500."
 }
