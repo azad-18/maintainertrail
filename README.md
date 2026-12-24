@@ -300,29 +300,32 @@ This links the local checkout; it does not publish RELAY to npm. The project rem
 
 ### Programmatic API
 
-The package exposes audit and handoff functions for integrations that need structured results without invoking the CLI:
+The package exposes audit, handoff, and maintainer-continuity functions for integrations that need structured results without invoking the CLI:
 
 ```ts
 import {
   auditRepository,
   buildHandoffReport,
+  analyzeContinuity,
   REPORT_SCHEMA_VERSION,
   HANDOFF_REPORT_SCHEMA_VERSION,
   FINDING_IDS
 } from "relay-continuity-audit";
-import type { AuditReport, HandoffReport } from "relay-continuity-audit";
+import type { AuditReport, HandoffReport, ContinuityReport } from "relay-continuity-audit";
 
 const audit: AuditReport = auditRepository("/path/to/your-project");
 const handoff: HandoffReport = buildHandoffReport("/path/to/your-project");
+const continuity: ContinuityReport = analyzeContinuity("/path/to/your-project");
 
 console.log(REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION);
 console.log(FINDING_IDS.docsReadme);
 console.log(audit.summary);
 console.log(handoff.project.scripts, handoff.operations.workflows);
 console.log(handoff.gapSummary, handoff.gaps);
+console.log(continuity.summary, continuity.findings);
 ```
 
-The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport`, `HandoffReportV1`, `HandoffReportCompatible`, `HandoffGap`, `HandoffGapSummary` and supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport`, `HandoffReportV1`, `HandoffReportV2`, `HandoffReportV21`, `HandoffReportV22`, `HandoffReportCompatible`, `ContinuityReport`, `ContinuityManifest`, `HandoffGap`, `HandoffGapSummary` and supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION_V21`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
 
 Run the CLI directly from TypeScript during development:
 
