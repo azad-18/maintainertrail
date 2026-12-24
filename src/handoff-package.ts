@@ -220,7 +220,8 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     }
   }
 
-  if (value.schemaVersion === "2.2" && !isContinuityReport(value.maintainerContinuity)) return false;
+  if (value.schemaVersion === "2.2" && (!isContinuityReport(value.maintainerContinuity)
+    || value.maintainerContinuity.target !== value.target)) return false;
 
   const gaps = value.gaps;
   if (!gaps.every((gap) => isRecord(gap)
