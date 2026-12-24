@@ -7,7 +7,7 @@ MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report
 Before preparing a version:
 
 - The release commit is on `main`, with a clean working tree and all required CI checks passing.
-- The `main` branch requires pull requests and successful CI checks before changes can be merged. Confirm this in GitHub repository settings; a green workflow alone does not enforce branch protection.
+- The active `Protect main` repository ruleset requires pull requests and all nine CI status checks, and blocks branch deletion and force pushes. It currently requires zero approving reviews, so the maintainer must perform and record a deliberate self-review before merging.
 - There are no unresolved release-blocking defects or known security regressions.
 - The README accurately describes shipped behavior and labels previews and limitations.
 - The audit, handoff, plugin, and package schemas match the implementation and their compatibility documentation.
