@@ -12,7 +12,7 @@ import { MAX_VERIFIED_PACKAGE_ENTRY_BYTES, readRegularFileNoFollowBuffer } from 
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import type { HandoffReportCompatible } from "./handoff-types.js";
-import type { ContinuityReport } from "./continuity-types.js";
+import { isContinuityReport } from "./continuity-report-validation.js";
 
 export const HANDOFF_PACKAGE_SCHEMA_VERSION = "1.0" as const;
 
@@ -107,77 +107,6 @@ function isHandoffEcosystem(
       || (markers[index - 1] as string) < (marker as string));
 }
 
-function isContinuityReport(value: unknown): value is ContinuityReport {
-  const validDate = (input: unknown): input is string => typeof input === "string"
-    && /^\\d{4}-\\d{2}-\\d{2}$/.test(input)
-    && Number.isFinite(Date.parse(input + "T00:00:00.000Z"))
-    && new Date(input + "T00:00:00.000Z").toISOString().slice(0, 10) === input;
-  const validText = (input: unknown, max = 2000): input is string => typeof input === "string"
-    && input.length > 0 && input.length <= max && input.trim() === input;
-  const uniqueStrings = (input: unknown, validate: (item: unknown) => boolean): input is string[] =>
-    Array.isArray(input) && input.length <= 500 && input.every(validate)
-    && new Set(input).size === input.length;
-  const validId = (input: unknown): input is string => typeof input === "string"
-    && input.length <= 64 && /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(input);
-
-  if (!isRecord(value) || value.schemaVersion !== "1.0"
-    || !validText(value.target, 4096)
-    || value.manifestPath !== ".maintainertrail/continuity.json"
-    || (value.asOf !== null && !validDate(value.asOf))
-    || !isOneOf(value.manifestStatus, ["present", "missing", "unreadable"])
-    || !Array.isArray(value.maintainers) || value.maintainers.length > 500
-    || !Array.isArray(value.areas) || value.areas.length > 500
-    || !Array.isArray(value.knowledge) || value.knowledge.length > 500
-    || !Array.isArray(value.findings) || value.findings.length > 10000
-    || !isRecord(value.summary)) return false;
-
-  const ids = (items: unknown[]) => items.every(item => isRecord(item) && validId(item.id))
-    && new Set(items.map(item => (item as Record<string, unknown>).id)).size === items.length;
-  if (!ids(value.maintainers) || !ids(value.areas) || !ids(value.knowledge)) return false;
-  const maintainerIds = new Set(value.maintainers.map(item => (item as Record<string, unknown>).id));
-  const areaIds = new Set(value.areas.map(item => (item as Record<string, unknown>).id));
-  const knowledgeIds = new Set(value.knowledge.map(item => (item as Record<string, unknown>).id));
-
-  for (const item of value.maintainers) {
-    if (!isRecord(item)
-      || (item.handle !== undefined && !validText(item.handle, 200))
-      || (item.profileUrl !== undefined && (typeof item.profileUrl !== "string"
-        || item.profileUrl.length > 500 || !item.profileUrl.startsWith("https://"))) ) return false;
-  }
-  for (const item of value.areas) {
-    if (!isRecord(item) || !validText(item.title) || !validText(item.description)
-      || (item.primaryMaintainerId !== null && !maintainerIds.has(item.primaryMaintainerId))
-      || !uniqueStrings(item.backupMaintainerIds, validId)
-      || !item.backupMaintainerIds.every(id => maintainerIds.has(id))
-      || typeof item.backupRequired !== "boolean"
-      || !isOneOf(item.status, ["active", "blocked", "needs-backup", "retired"])
-      || !uniqueStrings(item.runbookPaths, path => validText(path))
-      || (item.lastReviewed !== null && !validDate(item.lastReviewed))
-      || (item.reviewIntervalDays !== null && (!Number.isInteger(item.reviewIntervalDays)
-        || (item.reviewIntervalDays as number) < 1 || (item.reviewIntervalDays as number) > 3650))) return false;
-  }
-  for (const item of value.knowledge) {
-    if (!isRecord(item) || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"])
-      || !validText(item.title)
-      || !uniqueStrings(item.areaIds, validId) || !item.areaIds.every(id => areaIds.has(id))
-      || !uniqueStrings(item.paths, path => validText(path))
-      || (item.lastReviewed !== null && !validDate(item.lastReviewed))
-      || (item.supersedesId !== undefined && (!validId(item.supersedesId)
-        || !knowledgeIds.has(item.supersedesId) || item.supersedesId === item.id))
-      || typeof item.withdrawn !== "boolean") return false;
-  }
-  if (!value.findings.every(item => isRecord(item) && typeof item.id === "string"
-    && /^continuity\\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
-    && validText(item.title) && validText(item.evidence) && validText(item.recommendation))) return false;
-  if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
-  const continuitySummary = value.summary;
-  const counts = { total: value.findings.length,
-    high: value.findings.filter(item => isRecord(item) && item.severity === "high").length,
-    medium: value.findings.filter(item => isRecord(item) && item.severity === "medium").length,
-    low: value.findings.filter(item => isRecord(item) && item.severity === "low").length };
-  return (["total", "high", "medium", "low"] as const).every(key =>
-    Number.isInteger(continuitySummary[key]) && continuitySummary[key] === counts[key]);
-}
 
 function isHandoffReport(value: unknown): value is HandoffReportCompatible {
   if (!isRecord(value) || typeof value.schemaVersion !== "string"
