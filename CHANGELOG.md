@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add a versioned, optional maintainer continuity manifest and deterministic analyzer for explicit responsibility ownership, backup coverage, runbook and knowledge references, and review staleness with an explicit date. Expose the `continuity` CLI command and public TypeScript API; retain existing audit and handoff report contracts.
+
 - Identify unknown or duplicate options in text-mode handoff comparisons instead of reporting an incorrect package count.
 
 - Add `npm run build:offline` in `apps/relay-web` to build the viewer as one portable HTML file.
