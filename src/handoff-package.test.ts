@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport, HandoffReportV1, HandoffReportV2 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1, HandoffReportV2, HandoffReportV21 } from "./handoff-types.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -180,6 +180,37 @@ describe("verifyHandoffPackage", () => {
       workspace: latest.target, runnerTemp: tmpdir(), baseline: output, current: latest.output, threshold: "low"
     }, { log: line => messages.push(line), error: message => { throw new Error(message); } })).toBe(0);
     expect(JSON.parse(messages.join("")).counts).toEqual({ added: 0, noLongerReported: 0, changed: 0 });
+  });
+
+  it("continues to verify legacy schema 2.1 packages without embedded continuity", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown> & {
+      project: Record<string, unknown>;
+    };
+    report.schemaVersion = "2.1";
+    delete report.maintainerContinuity;
+    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV21);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown.endsWith("\\n") ? markdown : markdown + "\\n");
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.handoffReportSchemaVersion = "2.1";
+    manifest.files.find(file => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    const markdownText = markdown.endsWith("\\n") ? markdown : markdown + "\\n";
+    manifest.files.find(file => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdownText).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.1");
   });
 
   it("rejects report tampering", () => {
