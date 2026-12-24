@@ -82,7 +82,7 @@ export interface HandoffReportV21 extends Omit<HandoffReportBase, "project"> {
 /** Current handoff schema 2.2 embeds the independently versioned maintainer continuity report. */
 export interface HandoffReport extends Omit<HandoffReportV21, "schemaVersion"> {
   schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
-  maintainerContinuity: ContinuityReport;
+  maintainerContinuity?: ContinuityReport;
 }
 
 export type HandoffReportV22 = HandoffReport;
