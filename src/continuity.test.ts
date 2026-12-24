@@ -78,7 +78,7 @@ describe("analyzeContinuity", () => {
     expect(() => analyzeContinuity(root)).toThrow(/unknown primary maintainer/);
   });
 
-  it("rejects traversal and symlink references", () => {
+  it.skipIf(process.platform === "win32")("rejects traversal and symlink references", () => {
     const root = fixture();
     const outside = join(root, "..", "outside.md");
     writeFileSync(outside, "private");
@@ -103,7 +103,7 @@ describe("analyzeContinuity", () => {
     expect(() => analyzeContinuity(root)).toThrow(/duplicate IDs/);
   });
 
-  it("rejects a symlinked manifest", () => {
+  it.skipIf(process.platform === "win32")("rejects a symlinked manifest", () => {
     const root = fixture();
     const outside = join(root, "outside.json");
     writeFileSync(outside, JSON.stringify(manifest()));
@@ -111,7 +111,7 @@ describe("analyzeContinuity", () => {
     symlinkSync(outside, join(root, CONTINUITY_MANIFEST_PATH));
     expect(() => analyzeContinuity(root)).toThrow(/regular file, not a symlink/);
   });
-  it("rejects a symlinked metadata directory", () => {
+  it.skipIf(process.platform === "win32")("rejects a symlinked metadata directory", () => {
     const root = mkdtempSync(join(tmpdir(), "maintainertrail-continuity-parent-"));
     roots.push(root);
     const outside = join(root, "outside");
