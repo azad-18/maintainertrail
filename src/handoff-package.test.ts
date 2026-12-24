@@ -55,6 +55,8 @@ describe("createHandoffPackage", () => {
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
     expect(manifest.handoffReportSchemaVersion).toBe("2.2");
     expect(JSON.parse(reportJson).target).toBe(target);
+    expect(JSON.parse(reportJson).maintainerContinuity.manifestStatus).toBe("missing");
+    expect(markdown).toContain("## Maintainer continuity");
     expect(markdown).toContain("README: present");
     expect(manifest.files).toEqual([
       {
