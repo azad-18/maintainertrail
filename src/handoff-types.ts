@@ -1,8 +1,10 @@
 import type { FindingSeverity } from "./types.js";
+import type { ContinuityReport } from "./continuity.js";
 
 export const HANDOFF_REPORT_SCHEMA_VERSION_V1 = "1.0" as const;
 export const HANDOFF_REPORT_SCHEMA_VERSION_V2 = "2.0" as const;
-export const HANDOFF_REPORT_SCHEMA_VERSION = "2.1" as const;
+export const HANDOFF_REPORT_SCHEMA_VERSION_V21 = "2.1" as const;
+export const HANDOFF_REPORT_SCHEMA_VERSION = "2.2" as const;
 
 export type HandoffFileStatus = "present" | "missing" | "not-file" | "unreadable";
 export type HandoffPackageStatus = HandoffFileStatus | "invalid";
@@ -77,4 +79,10 @@ export interface HandoffReport extends Omit<HandoffReportBase, "project"> {
   gapSummary: HandoffGapSummary;
 }
 
-export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReport;
+/** Handoff schema 2.2 embeds the independently versioned maintainer continuity report. */
+export interface HandoffReportV22 extends Omit<HandoffReport, "schemaVersion"> {
+  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
+  maintainerContinuity: ContinuityReport;
+}
+
+export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReport | HandoffReportV22;
