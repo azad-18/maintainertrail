@@ -36,7 +36,7 @@ npm run --silent dev -- continuity /path/to/your-project --as-of 2026-12-24 --js
 
 Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. It does not execute manifest values or contact GitHub.
 
-Schema 1.0 is an independent continuity report contract; it does not change existing audit schema 1.0 or handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. Web viewer and Action presentation are future integration work; use the CLI JSON output for this preview.
+Schema 1.0 is an independent continuity report contract; it does not change existing audit schema 1.0 or handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. The static web viewer accepts continuity report JSON. The composite GitHub Action publishes a `continuity-path` output alongside its audit and handoff outputs.
 
 ## Requirements
 
