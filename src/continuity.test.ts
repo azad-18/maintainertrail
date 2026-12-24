@@ -61,10 +61,10 @@ describe("analyzeContinuity", () => {
     const report = analyzeContinuity(root, { asOf: "2026-12-24" });
     expect(report.findings.map(item => item.id)).toEqual([
       "continuity.backup-missing.release",
-      "continuity.knowledge-unavailable.release-guide.docs-2Fmissing.md",
+      "continuity.knowledge-unavailable.release-guide.869b9b26a50e",
       "continuity.owner-missing.release",
       "continuity.review-overdue.release",
-      "continuity.runbook-unavailable.release.docs-2Fmissing.md"
+      "continuity.runbook-unavailable.release.869b9b26a50e"
     ]);
     expect(report.summary).toEqual({ total: 5, high: 1, medium: 3, low: 1 });
     expect(report.findings.every(item => item.evidence.length > 0 && item.recommendation.length > 0)).toBe(true);
@@ -111,4 +111,13 @@ describe("analyzeContinuity", () => {
     symlinkSync(outside, join(root, CONTINUITY_MANIFEST_PATH));
     expect(() => analyzeContinuity(root)).toThrow(/regular file, not a symlink/);
   });
+  it("rejects a symlinked metadata directory", () => {
+    const root = mkdtempSync(join(tmpdir(), "maintainertrail-continuity-parent-"));
+    roots.push(root);
+    const outside = join(root, "outside");
+    mkdirSync(outside);
+    symlinkSync(outside, join(root, ".maintainertrail"));
+    expect(() => analyzeContinuity(root)).toThrow(/real directory, not a symlink/);
+  });
+
 });
