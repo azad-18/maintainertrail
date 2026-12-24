@@ -58,7 +58,7 @@ After publishing, install the exact published version in a clean environment and
 ## GitHub release and Action references
 
 - Create an annotated Git tag matching the package version, for example `v0.1.0`, only after the release commit is on `main`.
-- `.github/workflows/release.yml` verifies the tag is on `main`, reruns core and web verification, inspects the npm tarball contents, installs the tarball in a clean consumer, and creates a GitHub Release with the tarball and offline viewer. It does not publish to npm.
+- `.github/workflows/release.yml` verifies the tag is on `main`, reruns core and web verification, smoke-tests the composite Action, inspects the npm tarball contents, installs the tarball in a clean consumer, and creates a GitHub Release with the tarball and offline viewer. It does not publish to npm.
 - Create no release tag until a maintainer explicitly approves the version and changelog contents.
 - Keep third-party Actions pinned to full commit SHAs in workflows and `action.yml`.
 - Tell Action users to pin MaintainerTrail to the full release commit SHA, not a mutable branch or tag, for reproducible production workflows.
