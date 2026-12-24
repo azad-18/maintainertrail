@@ -4,7 +4,7 @@ import { Comparison } from "./HandoffComparison";
 import { useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { dragLeaveExitedDropZone } from "./drag-state";
-import { readRelayFile, type AuditReportView, type HandoffReportView, type RelayDocument, type Severity } from "./report";
+import { readRelayFile, type AuditReportView, type HandoffReportView, type ContinuityReportView, type RelayDocument, type Severity } from "./report";
 
 type Filter = "all" | Severity;
 
@@ -58,6 +58,44 @@ function AuditView({ report }: { report: AuditReportView }) {
       </div>
     </section>
   </>;
+}
+
+
+function ContinuityView({ report }: { report: ContinuityReportView }) {
+  return <div className="space-y-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <Metric label="Areas" value={report.areas.length} tone="text-slate-900" />
+      <Metric label="Maintainers" value={report.maintainers.length} tone="text-slate-900" />
+      <Metric label="Knowledge records" value={report.knowledge.length} tone="text-slate-900" />
+      <Metric label="Coverage findings" value={report.summary.total} tone="text-amber-700" />
+    </div>
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="font-bold text-slate-900">Responsibility areas</h2>
+      <div className="mt-3 space-y-3">{report.areas.length ? report.areas.map(area => <article key={area.id} className="rounded-lg border border-slate-100 p-3">
+        <div className="flex flex-wrap justify-between gap-2"><strong>{area.title}</strong><Pill value={area.status} /></div>
+        <p className="mt-1 text-sm text-slate-600">{area.description}</p>
+        <p className="mt-2 text-xs text-slate-600">Primary: {area.primaryMaintainerId ?? "Not declared"} · Backups: {area.backupMaintainerIds.join(", ") || "None declared"}</p>
+        <p className="mt-1 break-all text-xs text-slate-500">Runbooks: {area.runbookPaths.join(", ") || "None declared"}</p>
+      </article>) : <p className="text-sm text-slate-600">No responsibility areas declared.</p>}</div>
+    </section>
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="font-bold text-slate-900">Operational knowledge</h2>
+      <div className="mt-3 space-y-2">{report.knowledge.length ? report.knowledge.map(item => <article key={item.id} className="rounded-lg border border-slate-100 p-3">
+        <div className="flex flex-wrap justify-between gap-2"><strong>{item.title}</strong><Pill value={item.withdrawn ? "withdrawn" : item.type} /></div>
+        <p className="mt-1 break-all text-xs text-slate-600">{item.paths.join(", ") || "No file references"}</p>
+      </article>) : <p className="text-sm text-slate-600">No knowledge records declared.</p>}</div>
+    </section>
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="font-bold text-slate-900">Continuity findings</h2>
+      <p className="mt-1 text-xs text-slate-500">Manifest: {report.manifestStatus} · As of: {report.asOf ?? "No date-based checks"}</p>
+      <div className="mt-3 space-y-3">{report.findings.length ? report.findings.map(item => <article key={item.id} className="rounded-lg border border-slate-100 p-3">
+        <div className="flex justify-between gap-2"><code className="text-xs">{item.id}</code><Pill value={item.severity} /></div>
+        <strong className="mt-2 block text-sm">{item.title}</strong>
+        <p className="mt-2 text-xs text-slate-600">Evidence: {item.evidence}</p>
+        <p className="mt-1 text-xs text-slate-700">Recommended action: {item.recommendation}</p>
+      </article>) : <p className="text-sm text-slate-600">No continuity gaps detected.</p>}</div>
+    </section>
+  </div>;
 }
 
 function HandoffView({ report }: { report: HandoffReportView }) {
@@ -164,7 +202,7 @@ export default function App() {
       <input ref={inputRef} type="file" accept="application/json,.json" hidden aria-label="Open report JSON"
         onChange={event => void openFile(event.target.files?.[0])} />
       <h1>{!report ? "Open a repository report" : sample ? "Sample comparison" : comparable ? "Handoff review" :
-        report.kind === "audit" ? "Audit findings" : "Handoff report"}</h1>
+        report.kind === "audit" ? "Audit findings" : report.kind === "continuity" ? "Maintainer continuity" : "Handoff report"}</h1>
       {error && <p role="alert">Could not open report. {error}</p>}
       {loading && <p role="status">Reading report…</p>}
       {!report ? <>
@@ -186,7 +224,7 @@ export default function App() {
           <div className="single"><Icon name="file" /><strong>{fileName}</strong> · v{report.schemaVersion}
             <button className="link" autoFocus onClick={choose}>Replace</button></div>
           <p className="note">{report.target}</p>
-          {report.kind === "audit" ? <AuditView report={report} /> : <>
+          {report.kind === "audit" ? <AuditView report={report} /> : report.kind === "continuity" ? <ContinuityView report={report} /> : <>
             <p className="note">Schema 1.0 has no gaps to compare. Open a 2.0 or 2.1 handoff as the baseline.</p>
             <HandoffView report={report} />
           </>}
