@@ -8,7 +8,7 @@ export const CONTINUITY_SCHEMA_VERSION = "1.0" as const;
 export const CONTINUITY_MANIFEST_PATH = ".maintainertrail/continuity.json";
 export const MAX_CONTINUITY_MANIFEST_BYTES = 256 * 1024;
 const MAX_RECORDS = 500;
-const MAX_FILE_REFERENCES = 5_000;
+const MAX_FILE_REFERENCES = 500;
 const MAX_STRING = 2_000;
 
 import type { ContinuityArea, ContinuityFinding, ContinuityKnowledge, ContinuityMaintainer, ContinuityManifest, ContinuityReport } from "./continuity-types.js";
