@@ -45,7 +45,7 @@ export interface ContinuityReport {
   target: string;
   manifestPath: string;
   asOf: string | null;
-  manifestStatus: "present" | "missing";
+  manifestStatus: "present" | "missing" | "unreadable";
   maintainers: ContinuityMaintainer[];
   areas: ContinuityArea[];
   knowledge: ContinuityKnowledge[];
