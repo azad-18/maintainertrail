@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/azad-18/maintainertrail/blob/main/spec/continuity-report.schema.json",
+  "title": "MaintainerTrail continuity report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "target", "manifestPath", "asOf", "manifestStatus", "maintainers", "areas", "knowledge", "findings", "summary"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "target": { "type": "string", "minLength": 1 },
+    "manifestPath": { "const": ".maintainertrail/continuity.json" },
+    "asOf": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+    "manifestStatus": { "enum": ["present", "missing"] },
+    "maintainers": { "type": "array", "items": { "type": "object" } },
+    "areas": { "type": "array", "items": { "type": "object" } },
+    "knowledge": { "type": "array", "items": { "type": "object" } },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "severity", "title", "evidence", "recommendation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^continuity\\.[a-z0-9.-]+$" },
+          "severity": { "enum": ["low", "medium", "high"] },
+          "title": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 },
+          "recommendation": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["total", "high", "medium", "low"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "high": { "type": "integer", "minimum": 0 },
+        "medium": { "type": "integer", "minimum": 0 },
+        "low": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
