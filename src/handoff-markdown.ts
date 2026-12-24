@@ -115,6 +115,15 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
       " - Responsibility areas: " + report.maintainerContinuity.areas.length,
       " - Declared maintainers: " + report.maintainerContinuity.maintainers.length,
       " - Operational knowledge records: " + report.maintainerContinuity.knowledge.length,
+      ...(report.maintainerContinuity.areas.length > 0
+        ? report.maintainerContinuity.areas.map(area => "   - " + safeText(area.title)
+          + " [status: " + safeText(area.status) + "; primary: "
+          + (area.primaryMaintainerId === null ? "not declared" : safeText(area.primaryMaintainerId)) + "]")
+        : ["   - No responsibility areas declared"]),
+      ...(report.maintainerContinuity.knowledge.length > 0
+        ? report.maintainerContinuity.knowledge.map(item => "   - " + safeText(item.title)
+          + " [type: " + safeText(item.type) + "]")
+        : ["   - No operational knowledge records declared"]),
       " - Continuity findings: " + report.maintainerContinuity.summary.total,
       ...(report.maintainerContinuity.findings.length > 0
         ? report.maintainerContinuity.findings.flatMap((finding) => [
