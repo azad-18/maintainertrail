@@ -1,6 +1,6 @@
 # MaintainerTrail Release Process
 
-MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report contracts are still evolving. The existing npm package name (`relay-continuity-audit`) and CLI executable (`relay`) are intentionally retained for compatibility during development. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
+MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report contracts are still evolving. The existing npm package name (`relay-continuity-audit`) and CLI executable (`relay`) are intentionally retained for compatibility during development. Handoff schema 2.2 optionally embeds the independently versioned maintainer continuity report; schemas 1.0, 2.0 and 2.1 remain supported. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
 
 ## Release prerequisites
 
