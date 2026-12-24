@@ -15,7 +15,7 @@ The npm package is intentionally unpublished (`private: true`) while its CLI and
 | Component | Implementation | Responsibility |
 |---|---|---|
 | Repository scanner | `src/audit.ts`, `src/filesystem.ts`, `src/types.ts` | Inspect a repository root and produce deterministic, evidence-backed findings. |
-| Continuity analyzer | `src/continuity.ts`, `src/continuity-types.ts` | Validate the optional maintainer manifest and produce deterministic, evidence-backed responsibility and knowledge findings. |
+| Continuity analyzer | `src/continuity.ts`, `src/continuity-types.ts`, `src/continuity-report-validation.ts` | Validate the optional maintainer manifest and produce deterministic, evidence-backed responsibility and knowledge findings. |
 | Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory, project scanner findings into continuity gaps, and optionally embed the continuity report in schema 2.2. |
 | Handoff renderer | `src/handoff-markdown.ts` | Render the structured handoff report as Markdown without changing its meaning. |
 | Handoff package | `src/handoff-package.ts` | Create a report directory with JSON, Markdown, and SHA-256 manifest; verify file types, sizes, checksums, schema shape, and JSON/Markdown agreement. |
