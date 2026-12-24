@@ -180,6 +180,16 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   let manifestStat;
   try { manifestStat = lstatSync(manifestPath); } catch (error) {
     if (record(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")) return { ...base, findings: [], summary: summary([]) };
+    if (record(error) && error.code === "EACCES") {
+      const findings: ContinuityFinding[] = [{
+        id: "continuity.manifest-unreadable",
+        severity: "medium",
+        title: "Maintainer continuity metadata is not accessible.",
+        evidence: relativeManifest + " could not be inspected because access was denied.",
+        recommendation: "Restore directory-search and read access, then rerun continuity analysis."
+      }];
+      return { ...base, manifestStatus: "unreadable", findings, summary: summary(findings) };
+    }
     throw new Error("Unable to inspect " + relativeManifest + ".");
   }
   if (!manifestStat.isFile() || manifestStat.isSymbolicLink()) throw new Error(relativeManifest + " must be a regular file, not a symlink.");
