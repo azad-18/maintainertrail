@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReportV21, HandoffReportV1 } from "./handoff-types.js";
 
 function makeReport(overrides: Partial<HandoffReportV1> = {}): HandoffReportV1 {
   return {
@@ -49,9 +49,9 @@ describe("renderHandoffMarkdown", () => {
   });
 
   it("distinguishes an unavailable ecosystem inventory from an empty one", () => {
-    const report: HandoffReport = {
+    const report: HandoffReportV21 = {
       ...makeReport(),
-      schemaVersion: "2.2",
+      schemaVersion: "2.1",
       gaps: [],
       gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
     };
@@ -137,7 +137,7 @@ describe("renderHandoffMarkdown", () => {
 });
 
 
-describe("renderHandoffMarkdown schema 2.2", () => {
+describe("renderHandoffMarkdown schema 2.1", () => {
   it("renders evidence-backed continuity gaps with severity and recommendations", async () => {
     const { buildHandoffReport } = await import("./handoff.js");
     const { mkdtempSync, rmSync } = await import("node:fs");
