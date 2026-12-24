@@ -249,6 +249,31 @@ describe("verifyHandoffPackage", () => {
     expect(verified.report.schemaVersion).toBe("2.1");
   });
 
+  it("verifies schema 2.2 packages when the optional continuity section is absent", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
+    delete report.maintainerContinuity;
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReport);
+    const markdownText = markdown.endsWith("\n") ? markdown : markdown + "\n";
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdownText);
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find(file => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find(file => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdownText).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.2");
+  });
+
   it("rejects report tampering", () => {
     const { output } = createPackage();
     writeFileSync(join(output, "handoff.md"), "# altered report\n");
