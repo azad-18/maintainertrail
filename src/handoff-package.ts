@@ -12,6 +12,7 @@ import { MAX_VERIFIED_PACKAGE_ENTRY_BYTES, readRegularFileNoFollowBuffer } from 
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import type { HandoffReportCompatible } from "./handoff-types.js";
+import type { ContinuityReport } from "./continuity-types.js";
 
 export const HANDOFF_PACKAGE_SCHEMA_VERSION = "1.0" as const;
 
@@ -106,7 +107,7 @@ function isHandoffEcosystem(
       || (markers[index - 1] as string) < (marker as string));
 }
 
-function isContinuityReport(value: unknown): boolean {
+function isContinuityReport(value: unknown): value is ContinuityReport {
   if (!isRecord(value) || value.schemaVersion !== "1.0"
     || typeof value.target !== "string" || value.target.length === 0
     || value.manifestPath !== ".maintainertrail/continuity.json"
