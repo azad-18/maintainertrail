@@ -127,13 +127,13 @@ CI is the authoritative verification record for a proposed commit. Do not claim 
 
 ## Research-informed future direction
 
-A separate design proposal, [SMAT-Inspired Maintainer Coordination Model](spec/maintainer-coordination.md), explores extending handoff reports with explicit maintainer responsibility coverage and curated operational-knowledge references. It adapts the research's team-structure and shared-context ideas to human maintainer workflows.
+The [SMAT-Inspired Maintainer Coordination Model](spec/maintainer-coordination.md) has been implemented as an optional, local-first continuity analyzer. It records explicit maintainer responsibility coverage and curated operational-knowledge references for human maintainer workflows.
 
-This is **not implemented behavior**. Any implementation must remain optional, local-first, deterministic, evidence-backed, token-free and compatible with existing handoff schemas. It must not add autonomous agents, inferred maintainer identities, permission changes or a hosted coordination service to the core.
+The analyzer is deterministic, evidence-backed and token-free. It does not add autonomous agents, infer maintainer identities or availability, change permissions, or require a hosted coordination service. Its report uses a separate schema 1.0 contract; embedding it into handoff packages requires a separately versioned handoff schema and is not yet implemented.
 
 
 ## Maintainer continuity analysis (preview)
 
 The optional `src/continuity.ts` module reads `.maintainertrail/continuity.json` as declarative, untrusted input. It validates bounded JSON records, stable IDs and cross-references, then reports explicit responsibility coverage and knowledge-reference gaps. Review staleness is evaluated only when the caller supplies an `asOf` date. The analyzer does not infer human identity or availability and does not make network requests.
 
-This preview emits a separate continuity report schema 1.0 through the `continuity` CLI command and `analyzeContinuity` API. It intentionally does not mutate handoff schemas 1.0, 2.0 or 2.1. Web viewer and Action presentation are not yet implemented.
+The continuity analyzer emits a separate continuity report schema 1.0 through the `continuity` CLI command and `analyzeContinuity` API. The static web viewer validates and renders this report, and the composite GitHub Action publishes it through the `continuity-path` output. Existing handoff schemas 1.0, 2.0 and 2.1 remain unchanged; embedding continuity data in a handoff package requires a future handoff schema version.
