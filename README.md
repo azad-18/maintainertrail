@@ -34,7 +34,7 @@ npm run --silent dev -- continuity /path/to/your-project --json
 npm run --silent dev -- continuity /path/to/your-project --as-of 2026-12-24 --json
 ```
 
-Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. It does not execute manifest values or contact GitHub.
+Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. Each record collection and the combined runbook/knowledge file references are limited to 500 entries. It does not execute manifest values or contact GitHub.
 
 Continuity schema 1.0 remains an independently versioned contract. Handoff schema 2.2 optionally embeds the full continuity report while preserving readers and verifiers for handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. The static web viewer accepts continuity report JSON. The composite GitHub Action publishes a `continuity-path` output alongside its audit and handoff outputs.
 
