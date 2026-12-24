@@ -3,6 +3,9 @@ import type { ContinuityReport } from "./continuity-types.js";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every(key => allowed.includes(key));
+}
 function isOneOf(value: unknown, allowed: readonly string[]): value is string {
   return typeof value === "string" && allowed.includes(value);
 }
@@ -25,7 +28,7 @@ function uniqueStrings(value: unknown, validate: (item: unknown) => boolean): va
 
 /** Validate untrusted continuity report data shared by package verification and the browser viewer. */
 export function isContinuityReport(value: unknown): value is ContinuityReport {
-  if (!isRecord(value) || value.schemaVersion !== "1.0"
+  if (!isRecord(value) || !exactKeys(value, ["schemaVersion", "target", "manifestPath", "asOf", "manifestStatus", "maintainers", "areas", "knowledge", "findings", "summary"]) || value.schemaVersion !== "1.0"
     || !validText(value.target, 4096)
     || value.manifestPath !== ".maintainertrail/continuity.json"
     || (value.asOf !== null && !validDate(value.asOf))
@@ -34,7 +37,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
     || !Array.isArray(value.areas) || value.areas.length > 500
     || !Array.isArray(value.knowledge) || value.knowledge.length > 500
     || !Array.isArray(value.findings) || value.findings.length > 10000
-    || !isRecord(value.summary)) return false;
+    || !isRecord(value.summary) || !exactKeys(value.summary, ["total", "high", "medium", "low"])) return false;
 
   const uniqueIds = (items: unknown[]) => items.every(item => isRecord(item) && validId(item.id))
     && new Set(items.map(item => (item as Record<string, unknown>).id)).size === items.length;
@@ -45,13 +48,13 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
   const knowledgeIds = new Set(value.knowledge.map(item => (item as Record<string, unknown>).id));
 
   for (const item of value.maintainers) {
-    if (!isRecord(item)
+    if (!isRecord(item) || !exactKeys(item, ["id", "handle", "profileUrl"])
       || (item.handle !== undefined && !validText(item.handle, 200))
       || (item.profileUrl !== undefined && (typeof item.profileUrl !== "string"
         || item.profileUrl.length > 500 || !item.profileUrl.startsWith("https://"))) ) return false;
   }
   for (const item of value.areas) {
-    if (!isRecord(item) || !validText(item.title) || !validText(item.description)
+    if (!isRecord(item) || !exactKeys(item, ["id", "title", "description", "primaryMaintainerId", "backupMaintainerIds", "backupRequired", "status", "runbookPaths", "lastReviewed", "reviewIntervalDays"]) || !validText(item.title) || !validText(item.description)
       || (item.primaryMaintainerId !== null && !maintainerIds.has(item.primaryMaintainerId))
       || !uniqueStrings(item.backupMaintainerIds, validId)
       || !item.backupMaintainerIds.every(id => maintainerIds.has(id))
@@ -63,7 +66,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
         || (item.reviewIntervalDays as number) < 1 || (item.reviewIntervalDays as number) > 3650))) return false;
   }
   for (const item of value.knowledge) {
-    if (!isRecord(item) || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"])
+    if (!isRecord(item) || !exactKeys(item, ["id", "type", "title", "areaIds", "paths", "lastReviewed", "supersedesId", "withdrawn"]) || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"])
       || !validText(item.title)
       || !uniqueStrings(item.areaIds, validId) || !item.areaIds.every(id => areaIds.has(id))
       || !uniqueStrings(item.paths, path => validText(path))
@@ -72,7 +75,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
         || !knowledgeIds.has(item.supersedesId) || item.supersedesId === item.id))
       || typeof item.withdrawn !== "boolean") return false;
   }
-  if (!value.findings.every(item => isRecord(item) && typeof item.id === "string"
+  if (!value.findings.every(item => isRecord(item) && exactKeys(item, ["id", "severity", "title", "evidence", "recommendation"]) && typeof item.id === "string"
     && /^continuity\\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
     && validText(item.title) && validText(item.evidence) && validText(item.recommendation))) return false;
   if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
