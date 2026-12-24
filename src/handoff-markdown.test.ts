@@ -137,7 +137,7 @@ describe("renderHandoffMarkdown", () => {
 });
 
 
-describe("renderHandoffMarkdown schema 2.1", () => {
+describe("renderHandoffMarkdown schema 2.2", () => {
   it("renders evidence-backed continuity gaps with severity and recommendations", async () => {
     const { buildHandoffReport } = await import("./handoff.js");
     const { mkdtempSync, rmSync } = await import("node:fs");
@@ -149,9 +149,11 @@ describe("renderHandoffMarkdown schema 2.1", () => {
       const report = buildHandoffReport(directory);
       const markdown = renderHandoffMarkdown(report);
 
-      expect(report.schemaVersion).toBe("2.1");
+      expect(report.schemaVersion).toBe("2.2");
       expect(markdown).toContain("## Continuity gaps and recommended actions");
       expect(markdown).toContain("Detected ecosystems:");
+      expect(markdown).toContain("## Maintainer continuity");
+      expect(markdown).toContain("Responsibility areas: 0");
       expect(markdown).toContain("Finding ID: docs.readme");
       expect(markdown).toContain("Evidence:");
       expect(markdown).toContain("Recommendation:");
