@@ -65,6 +65,14 @@ describe("isContinuityReport", () => {
     expect(isContinuityReport(value)).toBe(false);
   });
 
+  it("rejects unknown fields at report and record levels", () => {
+    const root = Object.assign(report(), { unexpected: true });
+    expect(isContinuityReport(root)).toBe(false);
+    const nested = report();
+    Object.assign(nested.areas[0]!, { unexpected: true });
+    expect(isContinuityReport(nested)).toBe(false);
+  });
+
   it("accepts an unreadable metadata report only with a consistent finding summary", () => {
     const value = report();
     value.manifestStatus = "unreadable";
