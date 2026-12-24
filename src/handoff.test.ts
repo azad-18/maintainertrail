@@ -63,8 +63,8 @@ describe("buildHandoffReport", () => {
     });
     expect(report.continuity.licenseDirectory).toBe("available");
     expect(report.continuity.licensePath).toBeNull();
-    expect(report.maintainerContinuity.manifestStatus).toBe("missing");
-    expect(report.maintainerContinuity.summary.total).toBe(0);
+    expect(report.maintainerContinuity?.manifestStatus).toBe("missing");
+    expect(report.maintainerContinuity?.summary.total).toBe(0);
     expect(report.gapSummary.total).toBe(report.gaps.length);
     expect(report.gapSummary.high + report.gapSummary.medium + report.gapSummary.low).toBe(report.gapSummary.total);
     expect(report.gaps.some((gap) => gap.id === "docs.readme")).toBe(true);
