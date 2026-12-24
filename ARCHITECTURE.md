@@ -18,7 +18,7 @@ The npm package is intentionally unpublished (`private: true`) while its CLI and
 | Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory and project scanner findings into continuity gaps. |
 | Handoff renderer | `src/handoff-markdown.ts` | Render the structured handoff report as Markdown without changing its meaning. |
 | Handoff package | `src/handoff-package.ts` | Create a report directory with JSON, Markdown, and SHA-256 manifest; verify file types, sizes, checksums, schema shape, and JSON/Markdown agreement. |
-| CLI | `src/cli.ts`, `src/cli-runner.ts` | Expose audit, handoff creation/verification, and static plugin validation commands with predictable exit codes. |
+| CLI | `src/cli.ts`, `src/cli-runner.ts` | Expose audit, handoff creation/verification, continuity analysis, and static plugin validation commands with predictable exit codes. |
 | Public API | `src/index.ts` | Export supported report builders, constants, and TypeScript types for programmatic consumers. |
 | GitHub Action | `action.yml` | Install/build the checked-out RELAY action source, run the CLI against the workspace, and publish validated report outputs. |
 | Web viewer | `apps/relay-web/` | Load and validate user-provided report JSON in the browser and display the report. It has no server-side data store. |
