@@ -1,4 +1,5 @@
 import { lstatSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { FindingSeverity } from "./types.js";
 import { readRegularFileNoFollowBuffer } from "./filesystem.js";
@@ -189,6 +190,7 @@ function summary(findings: ContinuityFinding[]) {
   return { total: findings.length, high: findings.filter(x => x.severity === "high").length,
     medium: findings.filter(x => x.severity === "medium").length, low: findings.filter(x => x.severity === "low").length };
 }
+function pathToken(path: string): string { return createHash("sha256").update(path).digest("hex").slice(0, 12); }
 function daysBetween(older: string, newer: string): number {
   return Math.floor((Date.parse(newer + "T00:00:00Z") - Date.parse(older + "T00:00:00Z")) / 86_400_000);
 }
@@ -244,7 +246,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
       "Responsibility coverage needs review for " + area.title + ".",
       "areas[" + area.id + "].status is needs-backup.",
       "Review the area and record an accepted primary and backup where required.");
-    for (const path of area.runbookPaths) if (!safeRegularFile(root, path)) add("continuity.runbook-unavailable." + area.id + "." + encodeURIComponent(path).replaceAll("%", "-"),
+    for (const path of area.runbookPaths) if (!safeRegularFile(root, path)) add("continuity.runbook-unavailable." + area.id + "." + pathToken(path),
       "medium", "A required runbook reference is unavailable for " + area.title + ".",
       "areas[" + area.id + "].runbookPaths references " + path + ", which is not a safe repository-relative regular file.",
       "Add the runbook as a regular file and remove symlinks or paths outside the repository.");
