@@ -123,3 +123,10 @@ CI is the authoritative verification record for a proposed commit. Do not claim 
 - No automatic claims that scripts, CODEOWNERS rules, or maintainers' permissions are valid.
 - No server-side web dashboard, account system, or report database.
 - No separate npm packages for every planned ecosystem component until stable module boundaries and independent release needs justify that split.
+
+
+## Research-informed future direction
+
+A separate design proposal, [SMAT-Inspired Maintainer Coordination Model](spec/maintainer-coordination.md), explores extending handoff reports with explicit maintainer responsibility coverage and curated operational-knowledge references. It adapts the research's team-structure and shared-context ideas to human maintainer workflows.
+
+This is **not implemented behavior**. Any implementation must remain optional, local-first, deterministic, evidence-backed, token-free and compatible with existing handoff schemas. It must not add autonomous agents, inferred maintainer identities, permission changes or a hosted coordination service to the core.
