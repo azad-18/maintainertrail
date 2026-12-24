@@ -91,7 +91,7 @@ describe("analyzeContinuity", () => {
     rmSync(outside, { force: true });
   });
 
-  it("rejects manifests with more than 5000 combined file references", () => {
+  it("rejects manifests with more than 500 combined file references", () => {
     const root = fixture();
     const data = manifest() as { areas: Array<Record<string, unknown>> };
     data.areas = Array.from({ length: 11 }, (_, areaIndex) => ({
@@ -107,7 +107,7 @@ describe("analyzeContinuity", () => {
       reviewIntervalDays: null
     }));
     writeManifest(root, data);
-    expect(() => analyzeContinuity(root)).toThrow(/total file references exceed the limit of 5000/);
+    expect(() => analyzeContinuity(root)).toThrow(/total file references exceed the limit of 500/);
   });
 
   it("rejects malformed dates and duplicate identifiers", () => {
