@@ -16,6 +16,21 @@ export interface AuditReportView {
   summary: { total: number; high: number; medium: number; low: number };
 }
 
+
+export interface ContinuityReportView {
+  kind: "continuity";
+  schemaVersion: "1.0";
+  target: string;
+  manifestPath: string;
+  asOf: string | null;
+  manifestStatus: "present" | "missing";
+  maintainers: Array<{ id: string; handle?: string; profileUrl?: string }>;
+  areas: Array<{ id: string; title: string; description: string; primaryMaintainerId: string | null; backupMaintainerIds: string[]; backupRequired: boolean; status: string; runbookPaths: string[]; lastReviewed: string | null; reviewIntervalDays: number | null }>;
+  knowledge: Array<{ id: string; type: string; title: string; areaIds: string[]; paths: string[]; lastReviewed: string | null; supersedesId?: string; withdrawn: boolean }>;
+  findings: AuditFindingView[];
+  summary: { total: number; high: number; medium: number; low: number };
+}
+
 export interface HandoffGapView { id: string; severity: Severity; title: string; evidence: string; recommendation: string; }
 export interface HandoffEcosystemView { id: "dotnet" | "go" | "java" | "nodejs" | "php" | "python" | "ruby" | "rust"; markers: string[]; }
 
@@ -40,7 +55,7 @@ export interface HandoffReportView {
   };
 }
 
-export type RelayDocument = AuditReportView | HandoffReportView;
+export type RelayDocument = AuditReportView | HandoffReportView | ContinuityReportView;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -279,6 +294,37 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
       licenseDirectory,
       licensePath: continuity.licensePath
     }
+  };
+}
+
+
+function parseContinuityReport(value: Record<string, unknown>): ContinuityReportView {
+  if (!isNonEmptyString(value.target) || !isNonEmptyString(value.manifestPath)
+    || (value.asOf !== null && !isNonEmptyString(value.asOf))
+    || !isOneOf(value.manifestStatus, ["present", "missing"] as const)
+    || !Array.isArray(value.maintainers) || !Array.isArray(value.areas)
+    || !Array.isArray(value.knowledge) || !Array.isArray(value.findings)
+    || !isRecord(value.summary)) throw new Error("Continuity report is missing required fields.");
+  const findings = value.findings.map((item, index) => {
+    if (!isRecord(item) || !isNonEmptyString(item.id) || !isSeverity(item.severity)
+      || !isNonEmptyString(item.title) || !isNonEmptyString(item.evidence)
+      || !isNonEmptyString(item.recommendation)) throw new Error("Continuity finding " + (index + 1) + " is malformed.");
+    return { id: item.id, severity: item.severity, title: item.title, evidence: item.evidence, recommendation: item.recommendation };
+  });
+  if (new Set(findings.map(item => item.id)).size !== findings.length) throw new Error("Continuity report contains duplicate finding IDs.");
+  const counts = { total: findings.length, high: findings.filter(x => x.severity === "high").length,
+    medium: findings.filter(x => x.severity === "medium").length, low: findings.filter(x => x.severity === "low").length };
+  for (const key of ["total", "high", "medium", "low"] as const) {
+    if (!Number.isInteger(value.summary[key]) || value.summary[key] !== counts[key]) throw new Error("Continuity summary is inconsistent.");
+  }
+  // The viewer renders all manifest values as text. It intentionally does not resolve or fetch referenced paths.
+  return {
+    kind: "continuity", schemaVersion: "1.0", target: value.target, manifestPath: value.manifestPath,
+    asOf: value.asOf as string | null, manifestStatus: value.manifestStatus,
+    maintainers: value.maintainers as ContinuityReportView["maintainers"],
+    areas: value.areas as ContinuityReportView["areas"],
+    knowledge: value.knowledge as ContinuityReportView["knowledge"],
+    findings, summary: counts
   };
 }
 
