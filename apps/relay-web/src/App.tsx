@@ -135,6 +135,7 @@ function HandoffView({ report }: { report: HandoffReportView }) {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm"><span className="text-slate-600">License directory</span><Pill value={report.continuity.licenseDirectory} /></div>
       <p className="mt-2 break-all text-xs text-slate-600">{report.continuity.licensePath ?? "No recognized license file detected"}</p>
     </section>
+    {report.maintainerContinuity && <ContinuityView report={report.maintainerContinuity} />}
   </div>;
 }
 
