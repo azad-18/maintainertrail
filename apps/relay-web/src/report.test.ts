@@ -140,6 +140,20 @@ describe("parseRelayDocument", () => {
     expect(parsed.maintainerContinuity?.manifestStatus).toBe("missing");
   });
 
+  it("accepts schema 2.2 reports without the optional embedded continuity section", () => {
+    const parsed = parseRelayDocument({
+      ...handoffReport,
+      schemaVersion: "2.2",
+      project: { ...handoffReport.project, ecosystems: [] },
+      gaps: [],
+      gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
+    });
+    expect(parsed.kind).toBe("handoff");
+    if (parsed.kind !== "handoff") throw new Error("Expected handoff report");
+    expect(parsed.schemaVersion).toBe("2.2");
+    expect(parsed.maintainerContinuity).toBeUndefined();
+  });
+
   it("rejects duplicate or unsorted ecosystem IDs and markers", () => {
     const base = {
       ...handoffReport,
