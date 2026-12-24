@@ -17,7 +17,7 @@ function validId(value: unknown): value is string {
     && /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(value);
 }
 function validDate(value: unknown): value is string {
-  return typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
     && Number.isFinite(Date.parse(value + "T00:00:00.000Z"))
     && new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value;
 }
@@ -76,7 +76,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
       || typeof item.withdrawn !== "boolean") return false;
   }
   if (!value.findings.every(item => isRecord(item) && exactKeys(item, ["id", "severity", "title", "evidence", "recommendation"]) && typeof item.id === "string"
-    && /^continuity\\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
+    && /^continuity\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
     && validText(item.title) && validText(item.evidence) && validText(item.recommendation))) return false;
   if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
 
