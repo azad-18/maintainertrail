@@ -1,5 +1,5 @@
 import type { FindingSeverity } from "./types.js";
-import type { ContinuityReport } from "./continuity.js";
+import type { ContinuityReport } from "./continuity-types.js";
 
 export const HANDOFF_REPORT_SCHEMA_VERSION_V1 = "1.0" as const;
 export const HANDOFF_REPORT_SCHEMA_VERSION_V2 = "2.0" as const;
