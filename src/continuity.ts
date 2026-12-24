@@ -266,7 +266,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   }
   for (const item of manifest.knowledge) {
     if (item.withdrawn) continue;
-    for (const path of item.paths) if (!safeRegularFile(root, path)) add("continuity.knowledge-unavailable." + item.id + "." + encodeURIComponent(path).replaceAll("%", "-"),
+    for (const path of item.paths) if (!safeRegularFile(root, path)) add("continuity.knowledge-unavailable." + item.id + "." + pathToken(path),
       "medium", "A knowledge reference is unavailable: " + item.title + ".",
       "knowledge[" + item.id + "].paths references " + path + ", which is not a safe repository-relative regular file.",
       "Restore the referenced regular file or withdraw/update this knowledge record.");
