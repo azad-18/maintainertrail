@@ -476,5 +476,34 @@ describe("runCli", () => {
   });
 
 
+  it("runs continuity analysis and requires an explicit date for stale-record checks", () => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, ".maintainertrail"));
+    mkdirSync(join(directory, "docs"));
+    writeFileSync(join(directory, "docs", "runbook.md"), "# Runbook\\n");
+    writeFileSync(join(directory, ".maintainertrail", "continuity.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      maintainers: [{ id: "primary" }],
+      areas: [{
+        id: "release", title: "Release", description: "Release ownership",
+        primaryMaintainerId: null, backupMaintainerIds: [], backupRequired: true,
+        status: "active", runbookPaths: ["docs/runbook.md"],
+        lastReviewed: "2025-01-01", reviewIntervalDays: 30
+      }],
+      knowledge: []
+    }));
+    const io = makeOutput();
+    expect(runCli(["continuity", directory, "--json"], io.output)).toBe(0);
+    const report = JSON.parse(io.logs[0] ?? "{}") as { findings: Array<{ id: string }> };
+    expect(report.findings.map(item => item.id)).toEqual([
+      "continuity.backup-missing.release",
+      "continuity.owner-missing.release"
+    ]);
+    expect(runCli(["continuity", directory, "--as-of", "2026-12-24", "--json"], io.output)).toBe(0);
+    const dated = JSON.parse(io.logs[1] ?? "{}") as { findings: Array<{ id: string }> };
+    expect(dated.findings.map(item => item.id)).toContain("continuity.review-overdue.release");
+    expect(io.errors).toEqual([]);
+  });
+
 });
 
