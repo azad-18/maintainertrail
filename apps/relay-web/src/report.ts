@@ -36,7 +36,8 @@ export interface HandoffEcosystemView { id: "dotnet" | "go" | "java" | "nodejs" 
 
 export interface HandoffReportView {
   kind: "handoff";
-  schemaVersion: "1.0" | "2.0" | "2.1";
+  schemaVersion: "1.0" | "2.0" | "2.1" | "2.2";
+  maintainerContinuity?: ContinuityReportView;
   gaps?: HandoffGapView[];
   gapSummary?: { total: number; high: number; medium: number; low: number };
   target: string;
@@ -208,12 +209,12 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     }
   }
 
-  const ecosystems = value.schemaVersion === "2.1" && project.ecosystems !== undefined
+  const ecosystems = (value.schemaVersion === "2.1" || value.schemaVersion === "2.2") && project.ecosystems !== undefined
     ? parseHandoffEcosystems(project.ecosystems)
     : undefined;
 
   const gaps: HandoffGapView[] | undefined =
-    value.schemaVersion === "2.0" || value.schemaVersion === "2.1"
+    value.schemaVersion === "2.0" || value.schemaVersion === "2.1" || value.schemaVersion === "2.2"
     ? (() => {
       if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
         throw new Error("Handoff report schema 2.0 or 2.1 requires gaps and gapSummary.");
@@ -264,9 +265,17 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     }
     : undefined;
 
+  const maintainerContinuity = value.schemaVersion === "2.2" && isRecord(value.maintainerContinuity)
+    ? parseContinuityReport(value.maintainerContinuity)
+    : undefined;
+  if (value.schemaVersion === "2.2" && maintainerContinuity === undefined) {
+    throw new Error("Handoff schema 2.2 requires a valid maintainerContinuity report.");
+  }
+
   return {
     kind: "handoff",
-    schemaVersion: value.schemaVersion as "1.0" | "2.0" | "2.1",
+    schemaVersion: value.schemaVersion as "1.0" | "2.0" | "2.1" | "2.2",
+    ...(maintainerContinuity === undefined ? {} : { maintainerContinuity }),
     ...(gaps === undefined ? {} : { gaps }),
     ...(gapSummary === undefined ? {} : { gapSummary }),
     target: value.target,
@@ -369,8 +378,8 @@ function parseContinuityReport(value: Record<string, unknown>): ContinuityReport
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
-  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")) {
-    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0, 2.0, or 2.1.");
+  if (!isRecord(value) || (value.schemaVersion !== "1.0" && value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1" && value.schemaVersion !== "2.2")) {
+    throw new Error("Unsupported or invalid RELAY report schema. Expected version 1.0, 2.0, 2.1, or 2.2.");
   }
 
   if (value.schemaVersion === "1.0" && "manifestStatus" in value) return parseContinuityReport(value);
