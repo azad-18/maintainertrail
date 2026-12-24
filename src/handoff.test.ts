@@ -274,8 +274,7 @@ describe("RELAY handoff report contract", () => {
       "maintainers",
       "continuity",
       "gaps",
-      "gapSummary",
-      "maintainerContinuity"
+      "gapSummary"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
     expect(schema.properties?.maintainerContinuity).toBeDefined();
@@ -304,6 +303,7 @@ describe("RELAY handoff report contract", () => {
         "continuity",
         "gapSummary",
         "gaps",
+        "maintainerContinuity",
         "maintainers",
         "operations",
         "project",
