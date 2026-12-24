@@ -256,7 +256,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     })()
     : undefined;
 
-  const gapSummary = (value.schemaVersion === "2.0" || value.schemaVersion === "2.1") && isRecord(value.gapSummary)
+  const gapSummary = (value.schemaVersion === "2.0" || value.schemaVersion === "2.1" || value.schemaVersion === "2.2") && isRecord(value.gapSummary)
     ? {
       total: value.gapSummary.total as number,
       high: value.gapSummary.high as number,
