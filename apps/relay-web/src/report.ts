@@ -310,7 +310,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 function parseContinuityReport(value: Record<string, unknown>): ContinuityReportView {
   if (!isNonEmptyString(value.target) || !isNonEmptyString(value.manifestPath)
     || (value.asOf !== null && !isNonEmptyString(value.asOf))
-    || !isOneOf(value.manifestStatus, ["present", "missing"] as const)
+    || !isOneOf(value.manifestStatus, ["present", "missing", "unreadable"] as const)
     || !Array.isArray(value.maintainers) || !Array.isArray(value.areas)
     || !Array.isArray(value.knowledge) || !Array.isArray(value.findings)
     || !isRecord(value.summary)) throw new Error("Continuity report is missing required fields.");
