@@ -19,7 +19,7 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 | `continuity` | Root documentation statuses and recognized root license path. |
 | `gaps` | Schema 2.0, 2.1 and 2.2: audit findings projected as continuity gaps with stable IDs, severity, evidence, and recommendations. |
 | `gapSummary` | Schema 2.0, 2.1 and 2.2: total and per-severity gap counts, consistent with `gaps`. |
-| `maintainerContinuity` | Schema 2.2: complete, independently versioned continuity report schema 1.0, including explicit maintainers, responsibility areas, knowledge references and evidence-backed findings. |
+| `maintainerContinuity` | Schema 2.2 optional: complete, independently versioned continuity report schema 1.0, including explicit maintainers, responsibility areas, knowledge references and evidence-backed findings. |
 
 ## Evidence semantics
 
