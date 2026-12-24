@@ -149,12 +149,13 @@ function isContinuityReport(value: unknown): boolean {
     && typeof item.evidence === "string" && item.evidence.length > 0
     && typeof item.recommendation === "string" && item.recommendation.length > 0)) return false;
   if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
+  const continuitySummary = value.summary;
   const counts = { total: value.findings.length,
     high: value.findings.filter(item => isRecord(item) && item.severity === "high").length,
     medium: value.findings.filter(item => isRecord(item) && item.severity === "medium").length,
     low: value.findings.filter(item => isRecord(item) && item.severity === "low").length };
   return (["total", "high", "medium", "low"] as const).every(key =>
-    Number.isInteger(value.summary[key]) && value.summary[key] === counts[key]);
+    Number.isInteger(continuitySummary[key]) && continuitySummary[key] === counts[key]);
 }
 
 function isHandoffReport(value: unknown): value is HandoffReportCompatible {
