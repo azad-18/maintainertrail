@@ -15,7 +15,8 @@ The npm package is intentionally unpublished (`private: true`) while its CLI and
 | Component | Implementation | Responsibility |
 |---|---|---|
 | Repository scanner | `src/audit.ts`, `src/filesystem.ts`, `src/types.ts` | Inspect a repository root and produce deterministic, evidence-backed findings. |
-| Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory and project scanner findings into continuity gaps. |
+| Continuity analyzer | `src/continuity.ts`, `src/continuity-types.ts` | Validate the optional maintainer manifest and produce deterministic, evidence-backed responsibility and knowledge findings. |
+| Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory, project scanner findings into continuity gaps, and optionally embed the continuity report in schema 2.2. |
 | Handoff renderer | `src/handoff-markdown.ts` | Render the structured handoff report as Markdown without changing its meaning. |
 | Handoff package | `src/handoff-package.ts` | Create a report directory with JSON, Markdown, and SHA-256 manifest; verify file types, sizes, checksums, schema shape, and JSON/Markdown agreement. |
 | CLI | `src/cli.ts`, `src/cli-runner.ts` | Expose audit, handoff creation/verification, continuity analysis, and static plugin validation commands with predictable exit codes. |
@@ -41,7 +42,7 @@ The scanner does not infer project health from missing files alone. For example,
 
 1. The handoff engine combines a local inventory with the audit engine's existing findings.
 2. The renderer creates Markdown from the same structured report.
-3. The package creator writes `handoff.json`, `handoff.md`, and `manifest.json` into a new directory outside the inspected repository.
+3. The package creator writes `handoff.json`, `handoff.md`, and `manifest.json` into a new directory outside the inspected repository. Schema 2.2 optionally embeds the complete, independently versioned continuity report in `handoff.json`.
 4. Each package entry is limited to 50 MiB.
 5. Verification requires exactly the expected entries, rejects symlinks and special files, verifies SHA-256 checksums, validates report structure and gap identifiers, and checks that Markdown is the deterministic rendering of JSON.
 
