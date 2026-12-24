@@ -120,4 +120,10 @@ describe("analyzeContinuity", () => {
     expect(() => analyzeContinuity(root)).toThrow(/real directory, not a symlink/);
   });
 
+  it("rejects unknown manifest properties instead of silently ignoring them", () => {
+    const root = fixture();
+    writeManifest(root, { ...manifest(), unexpected: "ignored?" });
+    expect(() => analyzeContinuity(root)).toThrow(/unsupported field.*unexpected/);
+  });
+
 });
