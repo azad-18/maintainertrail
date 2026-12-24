@@ -303,7 +303,7 @@ describe("handoff report comparison", () => {
   });
   it("accepts and validates a continuity report without confusing it with an audit report", () => {
     const parsed = parseRelayDocument({
-      schemaVersion: "1.0", kind: undefined, target: "/workspace/example",
+      schemaVersion: "1.0", target: "/workspace/example",
       manifestPath: ".maintainertrail/continuity.json", asOf: null, manifestStatus: "present",
       maintainers: [{ id: "release-lead" }],
       areas: [{ id: "release", title: "Release", description: "Release operations",
@@ -324,7 +324,7 @@ describe("handoff report comparison", () => {
       findings: [{ id: "continuity.owner-missing.x", severity: "high", title: "Missing owner",
         evidence: "Owner is null.", recommendation: "Assign an owner." }],
       summary: { total: 0, high: 0, medium: 0, low: 0 }
-    })).toThrow("Continuity summary is inconsistent");
+    })).toThrow("Continuity report is malformed or inconsistent.");
   });
 
 });
