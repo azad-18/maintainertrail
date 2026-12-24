@@ -190,10 +190,10 @@ describe("verifyHandoffPackage", () => {
     };
     report.schemaVersion = "2.1";
     delete report.maintainerContinuity;
-    const reportText = JSON.stringify(report, null, 2) + "\\n";
+    const reportText = JSON.stringify(report, null, 2) + "\n";
     const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV21);
     writeFileSync(reportPath, reportText);
-    writeFileSync(join(output, "handoff.md"), markdown.endsWith("\\n") ? markdown : markdown + "\\n");
+    writeFileSync(join(output, "handoff.md"), markdown.endsWith("\n") ? markdown : markdown + "\n");
 
     const manifestPath = join(output, "manifest.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
@@ -203,10 +203,10 @@ describe("verifyHandoffPackage", () => {
     manifest.handoffReportSchemaVersion = "2.1";
     manifest.files.find(file => file.path === "handoff.json")!.sha256 =
       createHash("sha256").update(reportText).digest("hex");
-    const markdownText = markdown.endsWith("\\n") ? markdown : markdown + "\\n";
+    const markdownText = markdown.endsWith("\n") ? markdown : markdown + "\n";
     manifest.files.find(file => file.path === "handoff.md")!.sha256 =
       createHash("sha256").update(markdownText).digest("hex");
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 
     const verified = verifyHandoffPackage(output);
     expect(verified.valid).toBe(true);
