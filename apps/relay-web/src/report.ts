@@ -305,27 +305,67 @@ function parseContinuityReport(value: Record<string, unknown>): ContinuityReport
     || !Array.isArray(value.maintainers) || !Array.isArray(value.areas)
     || !Array.isArray(value.knowledge) || !Array.isArray(value.findings)
     || !isRecord(value.summary)) throw new Error("Continuity report is missing required fields.");
+
+  const maintainers = value.maintainers.map((item, index) => {
+    if (!isRecord(item) || !isNonEmptyString(item.id)
+      || (item.handle !== undefined && typeof item.handle !== "string")
+      || (item.profileUrl !== undefined && (typeof item.profileUrl !== "string" || !item.profileUrl.startsWith("https://")))) {
+      throw new Error("Continuity maintainer " + (index + 1) + " is malformed.");
+    }
+    return { id: item.id, ...(typeof item.handle === "string" ? { handle: item.handle } : {}),
+      ...(typeof item.profileUrl === "string" ? { profileUrl: item.profileUrl } : {}) };
+  });
+  const areas = value.areas.map((item, index) => {
+    if (!isRecord(item) || !isNonEmptyString(item.id) || !isNonEmptyString(item.title)
+      || !isNonEmptyString(item.description)
+      || (item.primaryMaintainerId !== null && typeof item.primaryMaintainerId !== "string")
+      || !isStringArray(item.backupMaintainerIds) || typeof item.backupRequired !== "boolean"
+      || !isOneOf(item.status, ["active", "blocked", "needs-backup", "retired"] as const)
+      || !isStringArray(item.runbookPaths)
+      || (item.lastReviewed !== null && typeof item.lastReviewed !== "string")
+      || (item.reviewIntervalDays !== null && (!Number.isInteger(item.reviewIntervalDays)
+        || (item.reviewIntervalDays as number) < 1 || (item.reviewIntervalDays as number) > 3650))) {
+      throw new Error("Continuity area " + (index + 1) + " is malformed.");
+    }
+    return { id: item.id, title: item.title, description: item.description,
+      primaryMaintainerId: item.primaryMaintainerId as string | null,
+      backupMaintainerIds: item.backupMaintainerIds, backupRequired: item.backupRequired,
+      status: item.status, runbookPaths: item.runbookPaths, lastReviewed: item.lastReviewed as string | null,
+      reviewIntervalDays: item.reviewIntervalDays as number | null };
+  });
+  const knowledge = value.knowledge.map((item, index) => {
+    if (!isRecord(item) || !isNonEmptyString(item.id) || !isNonEmptyString(item.title)
+      || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"] as const)
+      || !isStringArray(item.areaIds) || !isStringArray(item.paths)
+      || (item.lastReviewed !== null && typeof item.lastReviewed !== "string")
+      || (item.supersedesId !== undefined && typeof item.supersedesId !== "string")
+      || typeof item.withdrawn !== "boolean") {
+      throw new Error("Continuity knowledge record " + (index + 1) + " is malformed.");
+    }
+    return { id: item.id, type: item.type, title: item.title, areaIds: item.areaIds, paths: item.paths,
+      lastReviewed: item.lastReviewed as string | null,
+      ...(typeof item.supersedesId === "string" ? { supersedesId: item.supersedesId } : {}),
+      withdrawn: item.withdrawn };
+  });
   const findings = value.findings.map((item, index) => {
     if (!isRecord(item) || !isNonEmptyString(item.id) || !isSeverity(item.severity)
       || !isNonEmptyString(item.title) || !isNonEmptyString(item.evidence)
       || !isNonEmptyString(item.recommendation)) throw new Error("Continuity finding " + (index + 1) + " is malformed.");
     return { id: item.id, severity: item.severity, title: item.title, evidence: item.evidence, recommendation: item.recommendation };
   });
-  if (new Set(findings.map(item => item.id)).size !== findings.length) throw new Error("Continuity report contains duplicate finding IDs.");
+  if (new Set(findings.map(item => item.id)).size !== findings.length
+    || new Set(maintainers.map(item => item.id)).size !== maintainers.length
+    || new Set(areas.map(item => item.id)).size !== areas.length
+    || new Set(knowledge.map(item => item.id)).size !== knowledge.length) {
+    throw new Error("Continuity report contains duplicate identifiers.");
+  }
   const counts = { total: findings.length, high: findings.filter(x => x.severity === "high").length,
     medium: findings.filter(x => x.severity === "medium").length, low: findings.filter(x => x.severity === "low").length };
   for (const key of ["total", "high", "medium", "low"] as const) {
     if (!Number.isInteger(value.summary[key]) || value.summary[key] !== counts[key]) throw new Error("Continuity summary is inconsistent.");
   }
-  // The viewer renders all manifest values as text. It intentionally does not resolve or fetch referenced paths.
-  return {
-    kind: "continuity", schemaVersion: "1.0", target: value.target, manifestPath: value.manifestPath,
-    asOf: value.asOf as string | null, manifestStatus: value.manifestStatus,
-    maintainers: value.maintainers as ContinuityReportView["maintainers"],
-    areas: value.areas as ContinuityReportView["areas"],
-    knowledge: value.knowledge as ContinuityReportView["knowledge"],
-    findings, summary: counts
-  };
+  return { kind: "continuity", schemaVersion: "1.0", target: value.target, manifestPath: value.manifestPath,
+    asOf: value.asOf as string | null, manifestStatus: value.manifestStatus, maintainers, areas, knowledge, findings, summary: counts };
 }
 
 export function parseRelayDocument(value: unknown): RelayDocument {
