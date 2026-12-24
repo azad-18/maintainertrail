@@ -290,6 +290,7 @@ describe("verifyHandoffPackage", () => {
     const reportPath = join(output, "handoff.json");
     const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
     report.target = "/changed/target";
+    (report.maintainerContinuity as { target: string }).target = "/changed/target";
     const reportText = JSON.stringify(report, null, 2) + "\n";
     writeFileSync(reportPath, reportText);
 
