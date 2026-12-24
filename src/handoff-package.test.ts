@@ -76,6 +76,42 @@ describe("createHandoffPackage", () => {
   });
 
 
+  it("embeds and verifies explicit maintainer continuity records", () => {
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const metadata = join(target, ".maintainertrail");
+    const output = join(parent, "package");
+    mkdirSync(metadata, { recursive: true });
+    writeFileSync(join(metadata, "continuity.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      maintainers: [{ id: "release-lead" }],
+      areas: [{
+        id: "release",
+        title: "Release engineering",
+        description: "Owns release preparation.",
+        primaryMaintainerId: "release-lead",
+        backupMaintainerIds: [],
+        backupRequired: false,
+        status: "active",
+        runbookPaths: [],
+        lastReviewed: null,
+        reviewIntervalDays: null
+      }],
+      knowledge: []
+    }));
+    createHandoffPackage(target, output);
+
+    const report = JSON.parse(readFileSync(join(output, "handoff.json"), "utf8")) as {
+      schemaVersion: string;
+      maintainerContinuity: { manifestStatus: string; areas: Array<{ id: string }> };
+    };
+    expect(report.schemaVersion).toBe("2.2");
+    expect(report.maintainerContinuity.manifestStatus).toBe("present");
+    expect(report.maintainerContinuity.areas.map(area => area.id)).toEqual(["release"]);
+    expect(verifyHandoffPackage(output).valid).toBe(true);
+    expect(readFileSync(join(output, "handoff.md"), "utf8")).toContain("Release engineering");
+  });
+
   it("refuses to overwrite an existing output directory", () => {
     const parent = makeDirectory();
     const target = join(parent, "repository");
