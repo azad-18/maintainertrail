@@ -23,7 +23,7 @@ export interface ContinuityReportView {
   target: string;
   manifestPath: string;
   asOf: string | null;
-  manifestStatus: "present" | "missing";
+  manifestStatus: "present" | "missing" | "unreadable";
   maintainers: Array<{ id: string; handle?: string; profileUrl?: string }>;
   areas: Array<{ id: string; title: string; description: string; primaryMaintainerId: string | null; backupMaintainerIds: string[]; backupRequired: boolean; status: string; runbookPaths: string[]; lastReviewed: string | null; reviewIntervalDays: number | null }>;
   knowledge: Array<{ id: string; type: string; title: string; areaIds: string[]; paths: string[]; lastReviewed: string | null; supersedesId?: string; withdrawn: boolean }>;
