@@ -111,7 +111,7 @@ function isContinuityReport(value: unknown): boolean {
     || typeof value.target !== "string" || value.target.length === 0
     || value.manifestPath !== ".maintainertrail/continuity.json"
     || (value.asOf !== null && (typeof value.asOf !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value.asOf)))
-    || !isOneOf(value.manifestStatus, ["present", "missing"])
+    || !isOneOf(value.manifestStatus, ["present", "missing", "unreadable"])
     || !Array.isArray(value.maintainers) || !Array.isArray(value.areas)
     || !Array.isArray(value.knowledge) || !Array.isArray(value.findings)
     || !isRecord(value.summary)) return false;
