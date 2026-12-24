@@ -68,7 +68,7 @@ describe("parseRelayDocument", () => {
 
   it("rejects an unsupported schema version", () => {
     expect(() => parseRelayDocument({ ...auditReport, schemaVersion: "3.0" }))
-      .toThrow("Expected version 1.0, 2.0, or 2.1");
+      .toThrow("Expected version 1.0, 2.0, 2.1, or 2.2");
   });
 
   it("accepts schema 2.0 handoff gaps and validates their summary", () => {
