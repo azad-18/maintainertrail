@@ -39,7 +39,7 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
     ["CHANGELOG", report.continuity.documents.changelog]
   ] as const;
 
-  const ecosystemLines = report.schemaVersion === "2.1"
+  const ecosystemLines = report.schemaVersion === "2.1" || report.schemaVersion === "2.2"
     ? [
       " - Detected ecosystems:",
       ...(report.project.ecosystems === undefined
@@ -51,7 +51,7 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
     ]
     : [];
 
-  const gapLines = report.schemaVersion === "2.0" || report.schemaVersion === "2.1"
+  const gapLines = report.schemaVersion === "2.0" || report.schemaVersion === "2.1" || report.schemaVersion === "2.2"
     ? [
       "## Continuity gaps and recommended actions",
       "",
@@ -108,6 +108,26 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
       : safeText(report.continuity.licensePath)),
     "",
     ...gapLines,
+    ...(report.schemaVersion === "2.2" ? [
+      "## Maintainer continuity",
+      "",
+      " - Manifest: " + safeText(report.maintainerContinuity.manifestStatus),
+      " - Responsibility areas: " + report.maintainerContinuity.areas.length,
+      " - Declared maintainers: " + report.maintainerContinuity.maintainers.length,
+      " - Operational knowledge records: " + report.maintainerContinuity.knowledge.length,
+      " - Continuity findings: " + report.maintainerContinuity.summary.total,
+      ...(report.maintainerContinuity.findings.length > 0
+        ? report.maintainerContinuity.findings.flatMap((finding) => [
+          "",
+          "### [" + safeText(finding.severity.toUpperCase()) + "] " + safeText(finding.title),
+          "",
+          " - Finding ID: " + safeText(finding.id),
+          " - Evidence: " + safeText(finding.evidence),
+          " - Recommendation: " + safeText(finding.recommendation)
+        ])
+        : ["", "No maintainer continuity gaps were detected."]),
+      ""
+    ] : []),
     "## Interpretation and limitations",
     "",
     "- This report inventories local repository paths and recognized package script names; it does not execute commands.",
