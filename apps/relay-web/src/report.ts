@@ -1,3 +1,4 @@
+import { isContinuityReport } from "../../../src/continuity-report-validation.js";
 export type Severity = "low" | "medium" | "high";
 
 export interface AuditFindingView {
@@ -309,6 +310,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
 
 
 function parseContinuityReport(value: Record<string, unknown>): ContinuityReportView {
+  if (!isContinuityReport(value)) throw new Error("Continuity report is malformed or inconsistent.");
   if (!isNonEmptyString(value.target) || !isNonEmptyString(value.manifestPath)
     || (value.asOf !== null && !isNonEmptyString(value.asOf))
     || !isOneOf(value.manifestStatus, ["present", "missing", "unreadable"] as const)
