@@ -37,6 +37,7 @@ function printHelp(output: CliOutput): void {
   output.log(handoffUsage);
   output.log(handoffCompareUsage + " [--json] [--inventory] [--fail-on-regression <low|medium|high>]");
   output.log(pluginUsage);
+  output.log(continuityUsage);
   output.log("Audit a local repository and print evidence-backed continuity findings.");
   output.log("Generate a maintainer handoff inventory as Markdown or JSON.");
   output.log("Use --output <directory> to create a new handoff package directory.");
@@ -46,7 +47,9 @@ function printHelp(output: CliOutput): void {
   output.log("Use --fail-on-regression with compare to exit 1 for new or worsened gaps at or above the threshold.");
   output.log("Use --fail-on <severity> with audit to exit nonzero at the selected severity.");
   output.log("Use plugin validate <directory> [more directories ...] to preflight explicit plugin packages without loading them.");
-  output.log("Use continuity <directory> to analyze declared maintainer ownership, backup coverage and knowledge references.");\n  output.log("Use --as-of YYYY-MM-DD to enable deterministic review-staleness checks.");\n  output.log("Use --version to print the installed RELAY version.");
+  output.log("Use continuity <directory> to analyze declared maintainer ownership, backup coverage and knowledge references.");
+  output.log("Use --as-of YYYY-MM-DD to enable deterministic review-staleness checks.");
+  output.log("Use --version to print the installed RELAY version.");
 }
 
 /**
