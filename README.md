@@ -16,6 +16,28 @@ MaintainerTrail is in early development. The local audit CLI and first handoff-d
 
 The current implementation focuses on deterministic checks. It does not require paid APIs, external AI services, or network access to scan a local directory.
 
+
+## Maintainer continuity manifest (preview)
+
+The optional `.maintainertrail/continuity.json` file lets a project explicitly record critical responsibility areas, primary and backup maintainer references, runbook paths, and curated operational-knowledge references. This feature does not infer identity, competence, availability or GitHub permissions.
+
+Create the file using [the example manifest](spec/examples/continuity.json) and validate its structure against [the JSON Schema](spec/continuity-manifest.schema.json). Then run:
+
+```sh
+# Analyze declared responsibility and knowledge coverage
+npm run dev -- continuity /path/to/your-project
+
+# Emit a machine-readable report
+npm run --silent dev -- continuity /path/to/your-project --json
+
+# Enable reproducible review-staleness checks with an explicit date
+npm run --silent dev -- continuity /path/to/your-project --as-of 2026-12-24 --json
+```
+
+Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. It does not execute manifest values or contact GitHub.
+
+Schema 1.0 is an independent continuity report contract; it does not change existing audit schema 1.0 or handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. Web viewer and Action presentation are future integration work; use the CLI JSON output for this preview.
+
 ## Requirements
 
 - Node.js 22 or later (current LTS releases are tested in CI)
