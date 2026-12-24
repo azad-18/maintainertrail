@@ -1,8 +1,10 @@
 import type { FindingSeverity } from "./types.js";
+import type { ContinuityReport } from "./continuity-types.js";
 
 export const HANDOFF_REPORT_SCHEMA_VERSION_V1 = "1.0" as const;
 export const HANDOFF_REPORT_SCHEMA_VERSION_V2 = "2.0" as const;
-export const HANDOFF_REPORT_SCHEMA_VERSION = "2.1" as const;
+export const HANDOFF_REPORT_SCHEMA_VERSION_V21 = "2.1" as const;
+export const HANDOFF_REPORT_SCHEMA_VERSION = "2.2" as const;
 
 export type HandoffFileStatus = "present" | "missing" | "not-file" | "unreadable";
 export type HandoffPackageStatus = HandoffFileStatus | "invalid";
@@ -67,9 +69,9 @@ export interface HandoffReportV2 extends HandoffReportBase {
   gapSummary: HandoffGapSummary;
 }
 
-/** Current handoff schema. Ecosystem inventory is additive and optional for 2.1 consumers. */
-export interface HandoffReport extends Omit<HandoffReportBase, "project"> {
-  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
+/** Handoff schema 2.1, retained for package and consumer compatibility. */
+export interface HandoffReportV21 extends Omit<HandoffReportBase, "project"> {
+  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION_V21;
   project: HandoffReportBase["project"] & {
     ecosystems?: HandoffEcosystem[];
   };
@@ -77,4 +79,11 @@ export interface HandoffReport extends Omit<HandoffReportBase, "project"> {
   gapSummary: HandoffGapSummary;
 }
 
-export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReport;
+/** Current handoff schema 2.2 embeds the independently versioned maintainer continuity report. */
+export interface HandoffReport extends Omit<HandoffReportV21, "schemaVersion"> {
+  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
+  maintainerContinuity?: ContinuityReport;
+}
+
+export type HandoffReportV22 = HandoffReport;
+export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReportV21 | HandoffReport;

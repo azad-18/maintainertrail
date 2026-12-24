@@ -289,7 +289,7 @@ describe("runCli", () => {
       operations: { workflows: string[] };
     };
 
-    expect(report.schemaVersion).toBe("2.1");
+    expect(report.schemaVersion).toBe("2.2");
     expect(report.target).toBe(directory);
     expect(Array.isArray(report.operations.workflows)).toBe(true);
     expect(io.errors).toHaveLength(0);
@@ -327,7 +327,7 @@ describe("runCli", () => {
     expect(runCli(["handoff", target, "--output", outputDirectory], io.output)).toBe(0);
     expect(io.logs.join("\n")).toContain("Handoff package created:");
     expect(readFileSync(join(outputDirectory, "handoff.md"), "utf8")).toContain("README: present");
-    expect(JSON.parse(readFileSync(join(outputDirectory, "handoff.json"), "utf8")).schemaVersion).toBe("2.1");
+    expect(JSON.parse(readFileSync(join(outputDirectory, "handoff.json"), "utf8")).schemaVersion).toBe("2.2");
     expect(JSON.parse(readFileSync(join(outputDirectory, "manifest.json"), "utf8")).files).toHaveLength(2);
     expect(io.errors).toHaveLength(0);
   });
@@ -475,6 +475,35 @@ describe("runCli", () => {
     }
   });
 
+
+  it("runs continuity analysis and requires an explicit date for stale-record checks", () => {
+    const directory = makeRepository();
+    mkdirSync(join(directory, ".maintainertrail"));
+    mkdirSync(join(directory, "docs"));
+    writeFileSync(join(directory, "docs", "runbook.md"), "# Runbook\\n");
+    writeFileSync(join(directory, ".maintainertrail", "continuity.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      maintainers: [{ id: "primary" }],
+      areas: [{
+        id: "release", title: "Release", description: "Release ownership",
+        primaryMaintainerId: null, backupMaintainerIds: [], backupRequired: true,
+        status: "active", runbookPaths: ["docs/runbook.md"],
+        lastReviewed: "2025-01-01", reviewIntervalDays: 30
+      }],
+      knowledge: []
+    }));
+    const io = makeOutput();
+    expect(runCli(["continuity", directory, "--json"], io.output)).toBe(0);
+    const report = JSON.parse(io.logs[0] ?? "{}") as { findings: Array<{ id: string }> };
+    expect(report.findings.map(item => item.id)).toEqual([
+      "continuity.backup-missing.release",
+      "continuity.owner-missing.release"
+    ]);
+    expect(runCli(["continuity", directory, "--as-of", "2026-12-24", "--json"], io.output)).toBe(0);
+    const dated = JSON.parse(io.logs[1] ?? "{}") as { findings: Array<{ id: string }> };
+    expect(dated.findings.map(item => item.id)).toContain("continuity.review-overdue.release");
+    expect(io.errors).toEqual([]);
+  });
 
 });
 

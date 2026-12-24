@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "maintainers": [
+    { "id": "release-lead", "handle": "maintainer-handle" },
+    { "id": "backup-maintainer" }
+  ],
+  "areas": [
+    {
+      "id": "release-engineering",
+      "title": "Release engineering",
+      "description": "Owns versioning, release preparation and publication procedures.",
+      "primaryMaintainerId": "release-lead",
+      "backupMaintainerIds": ["backup-maintainer"],
+      "backupRequired": true,
+      "status": "active",
+      "runbookPaths": ["docs/releasing.md"],
+      "lastReviewed": "2026-12-01",
+      "reviewIntervalDays": 180
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "release-runbook",
+      "type": "release",
+      "title": "Release procedure",
+      "areaIds": ["release-engineering"],
+      "paths": ["docs/releasing.md"],
+      "lastReviewed": "2026-12-01",
+      "withdrawn": false
+    }
+  ]
+}

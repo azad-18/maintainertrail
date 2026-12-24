@@ -1,10 +1,10 @@
-# RELAY Architecture
+# MaintainerTrail Architecture
 
 This document describes the implementation that exists in the repository today. It distinguishes shipped behavior from planned ecosystem components so contributors do not mistake a roadmap item for a working capability.
 
 ## Product boundary
 
-RELAY is a local-first repository continuity tool. The current repository contains one TypeScript core package with a CLI and programmatic API, a composite GitHub Action, a static web report viewer, and a static plugin contract/preflight system.
+MaintainerTrail (formerly RELAY) is a local-first repository continuity tool. The current repository contains one TypeScript core package with a CLI and programmatic API, a composite GitHub Action, a static web report viewer, and a static plugin contract/preflight system.
 
 The core has no runtime npm dependencies beyond Node.js built-ins. Development and test tools are kept in `devDependencies`. The core does not require a GitHub token, network access, a database, or a paid API to scan a local directory.
 
@@ -15,10 +15,11 @@ The npm package is intentionally unpublished (`private: true`) while its CLI and
 | Component | Implementation | Responsibility |
 |---|---|---|
 | Repository scanner | `src/audit.ts`, `src/filesystem.ts`, `src/types.ts` | Inspect a repository root and produce deterministic, evidence-backed findings. |
-| Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory and project scanner findings into continuity gaps. |
+| Continuity analyzer | `src/continuity.ts`, `src/continuity-types.ts`, `src/continuity-report-validation.ts` | Validate the optional maintainer manifest and produce deterministic, evidence-backed responsibility and knowledge findings. |
+| Handoff engine | `src/handoff.ts`, `src/handoff-types.ts` | Build a versioned repository inventory, project scanner findings into continuity gaps, and optionally embed the continuity report in schema 2.2. |
 | Handoff renderer | `src/handoff-markdown.ts` | Render the structured handoff report as Markdown without changing its meaning. |
 | Handoff package | `src/handoff-package.ts` | Create a report directory with JSON, Markdown, and SHA-256 manifest; verify file types, sizes, checksums, schema shape, and JSON/Markdown agreement. |
-| CLI | `src/cli.ts`, `src/cli-runner.ts` | Expose audit, handoff creation/verification, and static plugin validation commands with predictable exit codes. |
+| CLI | `src/cli.ts`, `src/cli-runner.ts` | Expose audit, handoff creation/verification, continuity analysis, and static plugin validation commands with predictable exit codes. |
 | Public API | `src/index.ts` | Export supported report builders, constants, and TypeScript types for programmatic consumers. |
 | GitHub Action | `action.yml` | Install/build the checked-out RELAY action source, run the CLI against the workspace, and publish validated report outputs. |
 | Web viewer | `apps/relay-web/` | Load and validate user-provided report JSON in the browser and display the report. It has no server-side data store. |
@@ -41,7 +42,7 @@ The scanner does not infer project health from missing files alone. For example,
 
 1. The handoff engine combines a local inventory with the audit engine's existing findings.
 2. The renderer creates Markdown from the same structured report.
-3. The package creator writes `handoff.json`, `handoff.md`, and `manifest.json` into a new directory outside the inspected repository.
+3. The package creator writes `handoff.json`, `handoff.md`, and `manifest.json` into a new directory outside the inspected repository. Schema 2.2 optionally embeds the complete, independently versioned continuity report in `handoff.json`.
 4. Each package entry is limited to 50 MiB.
 5. Verification requires exactly the expected entries, rejects symlinks and special files, verifies SHA-256 checksums, validates report structure and gap identifiers, and checks that Markdown is the deterministic rendering of JSON.
 
@@ -92,7 +93,7 @@ Consumers should:
 - Treat changes to field meaning, requiredness, or stable IDs as compatibility changes.
 - Review and redact the absolute `target` path before publishing a report.
 
-Handoff schema 1.0 and 2.0 remain readable and verifiable. New handoff reports use schema 2.1 and include optional root-level ecosystem evidence when the repository root can be listed.
+Handoff schemas 1.0, 2.0 and 2.1 remain readable and verifiable. New handoff reports use schema 2.2, include optional root-level ecosystem evidence, and embed the separate maintainer continuity report.
 
 ## Supported runtime and verification
 
@@ -123,3 +124,17 @@ CI is the authoritative verification record for a proposed commit. Do not claim 
 - No automatic claims that scripts, CODEOWNERS rules, or maintainers' permissions are valid.
 - No server-side web dashboard, account system, or report database.
 - No separate npm packages for every planned ecosystem component until stable module boundaries and independent release needs justify that split.
+
+
+## Research-informed future direction
+
+The [SMAT-Inspired Maintainer Coordination Model](spec/maintainer-coordination.md) has been implemented as an optional, local-first continuity analyzer. It records explicit maintainer responsibility coverage and curated operational-knowledge references for human maintainer workflows.
+
+The analyzer is deterministic, evidence-backed and token-free. It does not add autonomous agents, infer maintainer identities or availability, change permissions, or require a hosted coordination service. Its report uses a separate schema 1.0 contract; embedding it into handoff packages requires a separately versioned handoff schema and is not yet implemented.
+
+
+## Maintainer continuity analysis (preview)
+
+The optional `src/continuity.ts` module reads `.maintainertrail/continuity.json` as declarative, untrusted input. It validates bounded JSON records, stable IDs and cross-references, then reports explicit responsibility coverage and knowledge-reference gaps. Review staleness is evaluated only when the caller supplies an `asOf` date. The analyzer does not infer human identity or availability and does not make network requests.
+
+The continuity analyzer emits a separate continuity report schema 1.0 through the `continuity` CLI command and `analyzeContinuity` API. The static web viewer validates and renders this report, and the composite GitHub Action publishes it through the `continuity-path` output. Existing handoff schemas 1.0, 2.0 and 2.1 remain unchanged. Handoff schema 2.2 embeds continuity data as an independently versioned schema 1.0 report.

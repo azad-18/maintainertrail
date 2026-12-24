@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION, verifyHandoffPackage } from "./handoff-package.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport, HandoffReportV1, HandoffReportV2 } from "./handoff-types.js";
+import type { HandoffReport, HandoffReportV1, HandoffReportV2, HandoffReportV21 } from "./handoff-types.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -53,8 +53,10 @@ describe("createHandoffPackage", () => {
     expect(result.outputDirectory).toBe(realpathSync(output));
     expect(result.files).toEqual(["handoff.json", "handoff.md", "manifest.json"]);
     expect(manifest.schemaVersion).toBe(HANDOFF_PACKAGE_SCHEMA_VERSION);
-    expect(manifest.handoffReportSchemaVersion).toBe("2.1");
+    expect(manifest.handoffReportSchemaVersion).toBe("2.2");
     expect(JSON.parse(reportJson).target).toBe(target);
+    expect(JSON.parse(reportJson).maintainerContinuity.manifestStatus).toBe("missing");
+    expect(markdown).toContain("## Maintainer continuity");
     expect(markdown).toContain("README: present");
     expect(manifest.files).toEqual([
       {
@@ -73,6 +75,42 @@ describe("createHandoffPackage", () => {
     expect(verification.report.target).toBe(target);
   });
 
+
+  it("embeds and verifies explicit maintainer continuity records", () => {
+    const parent = makeDirectory();
+    const target = join(parent, "repository");
+    const metadata = join(target, ".maintainertrail");
+    const output = join(parent, "package");
+    mkdirSync(metadata, { recursive: true });
+    writeFileSync(join(metadata, "continuity.json"), JSON.stringify({
+      schemaVersion: "1.0",
+      maintainers: [{ id: "release-lead" }],
+      areas: [{
+        id: "release",
+        title: "Release engineering",
+        description: "Owns release preparation.",
+        primaryMaintainerId: "release-lead",
+        backupMaintainerIds: [],
+        backupRequired: false,
+        status: "active",
+        runbookPaths: [],
+        lastReviewed: null,
+        reviewIntervalDays: null
+      }],
+      knowledge: []
+    }));
+    createHandoffPackage(target, output);
+
+    const report = JSON.parse(readFileSync(join(output, "handoff.json"), "utf8")) as {
+      schemaVersion: string;
+      maintainerContinuity: { manifestStatus: string; areas: Array<{ id: string }> };
+    };
+    expect(report.schemaVersion).toBe("2.2");
+    expect(report.maintainerContinuity.manifestStatus).toBe("present");
+    expect(report.maintainerContinuity.areas.map(area => area.id)).toEqual(["release"]);
+    expect(verifyHandoffPackage(output).valid).toBe(true);
+    expect(readFileSync(join(output, "handoff.md"), "utf8")).toContain("Release engineering");
+  });
 
   it("refuses to overwrite an existing output directory", () => {
     const parent = makeDirectory();
@@ -180,6 +218,62 @@ describe("verifyHandoffPackage", () => {
     expect(JSON.parse(messages.join("")).counts).toEqual({ added: 0, noLongerReported: 0, changed: 0 });
   });
 
+  it("continues to verify legacy schema 2.1 packages without embedded continuity", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown> & {
+      project: Record<string, unknown>;
+    };
+    report.schemaVersion = "2.1";
+    delete report.maintainerContinuity;
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReportV21);
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdown.endsWith("\n") ? markdown : markdown + "\n");
+
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      handoffReportSchemaVersion: string;
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.handoffReportSchemaVersion = "2.1";
+    manifest.files.find(file => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    const markdownText = markdown.endsWith("\n") ? markdown : markdown + "\n";
+    manifest.files.find(file => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdownText).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.1");
+  });
+
+  it("verifies schema 2.2 packages when the optional continuity section is absent", () => {
+    const { output } = createPackage();
+    const reportPath = join(output, "handoff.json");
+    const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
+    delete report.maintainerContinuity;
+    const reportText = JSON.stringify(report, null, 2) + "\n";
+    const markdown = renderHandoffMarkdown(report as unknown as HandoffReport);
+    const markdownText = markdown.endsWith("\n") ? markdown : markdown + "\n";
+    writeFileSync(reportPath, reportText);
+    writeFileSync(join(output, "handoff.md"), markdownText);
+    const manifestPath = join(output, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      files: Array<{ path: string; sha256: string }>;
+    };
+    manifest.files.find(file => file.path === "handoff.json")!.sha256 =
+      createHash("sha256").update(reportText).digest("hex");
+    manifest.files.find(file => file.path === "handoff.md")!.sha256 =
+      createHash("sha256").update(markdownText).digest("hex");
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+    const verified = verifyHandoffPackage(output);
+    expect(verified.valid).toBe(true);
+    expect(verified.report.schemaVersion).toBe("2.2");
+  });
+
   it("rejects report tampering", () => {
     const { output } = createPackage();
     writeFileSync(join(output, "handoff.md"), "# altered report\n");
@@ -196,6 +290,7 @@ describe("verifyHandoffPackage", () => {
     const reportPath = join(output, "handoff.json");
     const report = JSON.parse(readFileSync(reportPath, "utf8")) as Record<string, unknown>;
     report.target = "/changed/target";
+    (report.maintainerContinuity as { target: string }).target = "/changed/target";
     const reportText = JSON.stringify(report, null, 2) + "\n";
     writeFileSync(reportPath, reportText);
 

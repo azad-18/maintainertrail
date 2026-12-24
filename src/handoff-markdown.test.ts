@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
-import type { HandoffReport, HandoffReportV1 } from "./handoff-types.js";
+import type { HandoffReportV21, HandoffReportV1 } from "./handoff-types.js";
 
 function makeReport(overrides: Partial<HandoffReportV1> = {}): HandoffReportV1 {
   return {
@@ -49,7 +49,7 @@ describe("renderHandoffMarkdown", () => {
   });
 
   it("distinguishes an unavailable ecosystem inventory from an empty one", () => {
-    const report: HandoffReport = {
+    const report: HandoffReportV21 = {
       ...makeReport(),
       schemaVersion: "2.1",
       gaps: [],
@@ -149,9 +149,11 @@ describe("renderHandoffMarkdown schema 2.1", () => {
       const report = buildHandoffReport(directory);
       const markdown = renderHandoffMarkdown(report);
 
-      expect(report.schemaVersion).toBe("2.1");
+      expect(report.schemaVersion).toBe("2.2");
       expect(markdown).toContain("## Continuity gaps and recommended actions");
       expect(markdown).toContain("Detected ecosystems:");
+      expect(markdown).toContain("## Maintainer continuity");
+      expect(markdown).toContain("Responsibility areas: 0");
       expect(markdown).toContain("Finding ID: docs.readme");
       expect(markdown).toContain("Evidence:");
       expect(markdown).toContain("Recommendation:");

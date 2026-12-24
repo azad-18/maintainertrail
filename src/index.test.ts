@@ -58,7 +58,7 @@ describe("public RELAY core API", () => {
     expect(RELAY_PLUGIN_API_VERSION).toBe("1.0");
     expect(HANDOFF_PACKAGE_SCHEMA_VERSION).toBe("1.0");
     expect(REPORT_SCHEMA_VERSION).toBe("1.0");
-    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.1");
+    expect(HANDOFF_REPORT_SCHEMA_VERSION).toBe("2.2");
     expect(HANDOFF_REPORT_SCHEMA_VERSION_V2).toBe("2.0");
     expect(RELAY_VERSION).toBe("0.1.0");
     expect(FINDING_IDS.docsReadme).toBe("docs.readme");

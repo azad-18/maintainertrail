@@ -1,0 +1,144 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Verify and publish GitHub release assets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+
+      - name: Verify tag points to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(node -p "require('./package.json').version")"
+          test "$tag_version" = "$package_version"
+
+      - name: Verify core package
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Verify web viewer
+        run: |
+          npm ci --prefix apps/relay-web
+          npm audit --prefix apps/relay-web --audit-level=high
+          npm run typecheck --prefix apps/relay-web
+          npm run build --prefix apps/relay-web
+          npm run build:offline --prefix apps/relay-web
+          npm run test:offline --prefix apps/relay-web
+
+      - name: Pack and inspect the distributable
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/npm-pack.json"
+          tarball="$(PACK_JSON="$RUNNER_TEMP/npm-pack.json" node -e 'const p = require(process.env.PACK_JSON); process.stdout.write(process.env.RUNNER_TEMP + "/" + p[0].filename);')"
+          node - "$RUNNER_TEMP/npm-pack.json" <<'NODE'
+          const fs = require("node:fs");
+          const pack = JSON.parse(fs.readFileSync(process.argv[2], "utf8"))[0];
+          const paths = new Set(pack.files.map(file => file.path));
+          const required = [
+            "dist/cli.js",
+            "dist/index.js",
+            "dist/index.d.ts",
+            "dist/continuity-types.js",
+            "dist/continuity-types.d.ts",
+            "dist/continuity-report-validation.js",
+            "dist/continuity-report-validation.d.ts",
+            "spec/continuity-manifest.schema.json",
+            "spec/continuity-report.schema.json",
+            "spec/examples/continuity.json",
+            "spec/handoff-report-v2.2.schema.json",
+            "spec/handoff-report.schema.json",
+            "spec/handoff-report-v2.0.schema.json",
+            "spec/handoff-report-v1.0.schema.json",
+            "README.md",
+            "CHANGELOG.md",
+            "LICENSE"
+          ];
+          for (const path of required) {
+            if (!paths.has(path)) throw new Error("Package is missing " + path);
+          }
+          if (pack.files.some(file => file.path.endsWith(".test.js"))) {
+            throw new Error("Package must not contain compiled tests");
+          }
+          NODE
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Verify installed tarball in a clean consumer
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/maintainertrail-consumer"
+          mkdir -p "$consumer"
+          cd "$consumer"
+          npm init -y
+          npm install "$TARBALL"
+          ./node_modules/.bin/relay --version
+          ./node_modules/.bin/relay handoff "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/release-handoff"
+          ./node_modules/.bin/relay handoff verify "$RUNNER_TEMP/release-handoff"
+          node -e 'const api = require("relay-continuity-audit"); const report = api.buildHandoffReport(process.env.GITHUB_WORKSPACE); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Installed API did not return schema 2.2 continuity data");'
+
+      - name: Smoke test the composite GitHub Action
+        id: relay
+        uses: ./
+        with:
+          fail-on: high
+
+      - name: Verify Action report outputs
+        env:
+          REPORT_PATH: ${{ steps.relay.outputs.report-path }}
+          HANDOFF_PACKAGE_PATH: ${{ steps.relay.outputs.handoff-package-path }}
+          CONTINUITY_PATH: ${{ steps.relay.outputs.continuity-path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$REPORT_PATH"
+          test -s "$HANDOFF_PACKAGE_PATH/handoff.json"
+          test -s "$HANDOFF_PACKAGE_PATH/handoff.md"
+          test -s "$CONTINUITY_PATH"
+          node -e 'const fs = require("node:fs"); const report = JSON.parse(fs.readFileSync(process.env.HANDOFF_PACKAGE_PATH + "/handoff.json", "utf8")); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Action did not produce handoff schema 2.2");'
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" "$TARBALL" "apps/relay-web/offline/MaintainerTrail.html" \
+            --title "MaintainerTrail $GITHUB_REF_NAME" \
+            --generate-notes
