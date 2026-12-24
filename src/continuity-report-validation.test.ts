@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isContinuityReport } from "./continuity-report-validation.js";
+import type { ContinuityReport } from "./continuity-types.js";
 
-function report() {
+function report(): ContinuityReport {
   return {
     schemaVersion: "1.0",
     target: "/workspace/project",
@@ -49,10 +50,10 @@ describe("isContinuityReport", () => {
 
   it("rejects broken cross-references and duplicate references", () => {
     const value = report();
-    value.areas[0].primaryMaintainerId = "unknown";
+    value.areas[0]!.primaryMaintainerId = "unknown";
     expect(isContinuityReport(value)).toBe(false);
     value.areas[0].primaryMaintainerId = "release-lead";
-    value.areas[0].backupMaintainerIds = ["release-lead", "release-lead"];
+    value.areas[0]!.backupMaintainerIds = ["release-lead", "release-lead"];
     expect(isContinuityReport(value)).toBe(false);
   });
 
