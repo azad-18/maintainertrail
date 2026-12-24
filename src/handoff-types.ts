@@ -70,8 +70,8 @@ export interface HandoffReportV2 extends HandoffReportBase {
 }
 
 /** Current handoff schema. Ecosystem inventory is additive and optional for 2.1 consumers. */
-export interface HandoffReport extends Omit<HandoffReportBase, "project"> {
-  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
+export interface HandoffReportV21 extends Omit<HandoffReportBase, "project"> {
+  schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION_V21;
   project: HandoffReportBase["project"] & {
     ecosystems?: HandoffEcosystem[];
   };
@@ -79,10 +79,11 @@ export interface HandoffReport extends Omit<HandoffReportBase, "project"> {
   gapSummary: HandoffGapSummary;
 }
 
-/** Handoff schema 2.2 embeds the independently versioned maintainer continuity report. */
-export interface HandoffReportV22 extends Omit<HandoffReport, "schemaVersion"> {
+/** Current handoff schema 2.2 embeds the independently versioned maintainer continuity report. */
+export interface HandoffReport extends Omit<HandoffReportV21, "schemaVersion"> {
   schemaVersion: typeof HANDOFF_REPORT_SCHEMA_VERSION;
   maintainerContinuity: ContinuityReport;
 }
 
-export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReport | HandoffReportV22;
+export type HandoffReportV22 = HandoffReport;
+export type HandoffReportCompatible = HandoffReportV1 | HandoffReportV2 | HandoffReportV21 | HandoffReport;
