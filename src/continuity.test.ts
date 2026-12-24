@@ -91,6 +91,25 @@ describe("analyzeContinuity", () => {
     rmSync(outside, { force: true });
   });
 
+  it("rejects manifests with more than 5000 combined file references", () => {
+    const root = fixture();
+    const data = manifest() as { areas: Array<Record<string, unknown>> };
+    data.areas = Array.from({ length: 11 }, (_, areaIndex) => ({
+      id: "area-" + areaIndex,
+      title: "Area " + areaIndex,
+      description: "Area description",
+      primaryMaintainerId: null,
+      backupMaintainerIds: [],
+      backupRequired: false,
+      status: "active",
+      runbookPaths: Array.from({ length: 500 }, (_, pathIndex) => "missing-" + areaIndex + "-" + pathIndex + ".md"),
+      lastReviewed: null,
+      reviewIntervalDays: null
+    }));
+    writeManifest(root, data);
+    expect(() => analyzeContinuity(root)).toThrow(/total file references exceed the limit of 5000/);
+  });
+
   it("rejects malformed dates and duplicate identifiers", () => {
     const root = fixture();
     const data = manifest() as { areas: Array<Record<string, unknown>>; maintainers: Array<Record<string, unknown>> };
