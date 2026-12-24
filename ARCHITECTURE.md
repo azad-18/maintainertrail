@@ -1,10 +1,10 @@
-# RELAY Architecture
+# MaintainerTrail Architecture
 
 This document describes the implementation that exists in the repository today. It distinguishes shipped behavior from planned ecosystem components so contributors do not mistake a roadmap item for a working capability.
 
 ## Product boundary
 
-RELAY is a local-first repository continuity tool. The current repository contains one TypeScript core package with a CLI and programmatic API, a composite GitHub Action, a static web report viewer, and a static plugin contract/preflight system.
+MaintainerTrail (formerly RELAY) is a local-first repository continuity tool. The current repository contains one TypeScript core package with a CLI and programmatic API, a composite GitHub Action, a static web report viewer, and a static plugin contract/preflight system.
 
 The core has no runtime npm dependencies beyond Node.js built-ins. Development and test tools are kept in `devDependencies`. The core does not require a GitHub token, network access, a database, or a paid API to scan a local directory.
 
