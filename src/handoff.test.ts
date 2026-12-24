@@ -278,6 +278,7 @@ describe("RELAY handoff report contract", () => {
       "maintainerContinuity"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
+    expect(schema.properties?.maintainerContinuity).toBeDefined();
     expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
     expect(schema.properties?.gapSummary?.required).toEqual(["total", "high", "medium", "low"]);
     expect(schema.properties?.project?.required).toEqual(["ecosystem", "packageJson", "scripts"]);
@@ -303,7 +304,6 @@ describe("RELAY handoff report contract", () => {
         "continuity",
         "gapSummary",
         "gaps",
-        "maintainerContinuity",
         "maintainers",
         "operations",
         "project",
