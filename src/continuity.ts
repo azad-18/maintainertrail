@@ -162,7 +162,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   const manifestPath = resolve(root, CONTINUITY_MANIFEST_PATH);
   const relativeManifest = relative(root, manifestPath).split(sep).join("/");
   const base = { schemaVersion: "1.0" as const, target: root, manifestPath: relativeManifest, asOf,
-    manifestStatus: "missing" as const, maintainers: [] as ContinuityMaintainer[], areas: [] as ContinuityArea[],
+    manifestStatus: "missing" as "missing" | "unreadable", maintainers: [] as ContinuityMaintainer[], areas: [] as ContinuityArea[],
     knowledge: [] as ContinuityKnowledge[] };
   try {
     const metadataDirectory = lstatSync(resolve(root, ".maintainertrail"));
@@ -171,6 +171,10 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
     }
   } catch (error) {
     if (record(error) && error.code === "ENOENT") return { ...base, findings: [], summary: summary([]) };
+    if (record(error) && error.code === "EACCES") {
+      const findings: ContinuityFinding[] = [{ id: "continuity.manifest-unreadable", severity: "medium", title: "Maintainer continuity metadata is not accessible.", evidence: "The .maintainertrail directory could not be inspected because access was denied.", recommendation: "Restore read and directory-search access, then rerun continuity analysis." }];
+      return { ...base, manifestStatus: "unreadable", findings, summary: summary(findings) };
+    }
     throw error;
   }
   let manifestStat;
@@ -181,6 +185,10 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   if (!manifestStat.isFile() || manifestStat.isSymbolicLink()) throw new Error(relativeManifest + " must be a regular file, not a symlink.");
   if (manifestStat.size > MAX_CONTINUITY_MANIFEST_BYTES) throw new Error(relativeManifest + " exceeds the 256 KiB limit.");
   const read = readRegularFileNoFollowBuffer(manifestPath, MAX_CONTINUITY_MANIFEST_BYTES);
+  if (read.status === "unreadable") {
+    const findings: ContinuityFinding[] = [{ id: "continuity.manifest-unreadable", severity: "medium", title: "Maintainer continuity metadata is not accessible.", evidence: relativeManifest + " could not be read because access was denied.", recommendation: "Restore read access to the continuity manifest, then rerun continuity analysis." }];
+    return { ...base, manifestStatus: "unreadable", findings, summary: summary(findings) };
+  }
   if (read.status !== "present") throw new Error(relativeManifest + " could not be safely read (" + read.status + ").");
   let manifest: ContinuityManifest;
   try { manifest = parseManifest(JSON.parse(read.content.toString("utf8"))); }
