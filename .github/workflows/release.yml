@@ -73,6 +73,8 @@ jobs:
             "dist/index.d.ts",
             "dist/continuity-types.js",
             "dist/continuity-types.d.ts",
+            "dist/continuity-report-validation.js",
+            "dist/continuity-report-validation.d.ts",
             "spec/continuity-manifest.schema.json",
             "spec/continuity-report.schema.json",
             "spec/handoff-report-v2.2.schema.json",
