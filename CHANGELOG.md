@@ -4,7 +4,7 @@ Not yet released.
 
 ## Unreleased
 
-- Add a versioned, optional maintainer continuity manifest and deterministic analyzer for explicit responsibility ownership, backup coverage, runbook and knowledge references, and review staleness with an explicit date. Expose the `continuity` CLI command and public TypeScript API; retain existing audit and handoff report contracts.
+- Add a versioned, optional maintainer continuity manifest and deterministic analyzer for explicit responsibility ownership, backup coverage, runbook and knowledge references, and review staleness with an explicit date. Expose the `continuity` CLI command and public TypeScript API, render continuity reports in the static viewer, and publish a separate Action output; retain existing audit and handoff report contracts.
 
 - Identify unknown or duplicate options in text-mode handoff comparisons instead of reporting an incorrect package count.
 
