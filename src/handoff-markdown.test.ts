@@ -51,7 +51,7 @@ describe("renderHandoffMarkdown", () => {
   it("distinguishes an unavailable ecosystem inventory from an empty one", () => {
     const report: HandoffReport = {
       ...makeReport(),
-      schemaVersion: "2.1",
+      schemaVersion: "2.2",
       gaps: [],
       gapSummary: { total: 0, high: 0, medium: 0, low: 0 }
     };
