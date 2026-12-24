@@ -61,10 +61,10 @@ describe("analyzeContinuity", () => {
     const report = analyzeContinuity(root, { asOf: "2026-12-24" });
     expect(report.findings.map(item => item.id)).toEqual([
       "continuity.backup-missing.release",
-      "continuity.knowledge-unavailable.release-guide.docs-missing.md",
+      "continuity.knowledge-unavailable.release-guide.docs-2Fmissing.md",
       "continuity.owner-missing.release",
       "continuity.review-overdue.release",
-      "continuity.runbook-unavailable.release.docs-missing.md"
+      "continuity.runbook-unavailable.release.docs-2Fmissing.md"
     ]);
     expect(report.summary).toEqual({ total: 5, high: 1, medium: 3, low: 1 });
     expect(report.findings.every(item => item.evidence.length > 0 && item.recommendation.length > 0)).toBe(true);
