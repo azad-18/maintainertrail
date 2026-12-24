@@ -11,8 +11,7 @@
     "maintainers",
     "continuity",
     "gaps",
-    "gapSummary",
-    "maintainerContinuity"
+    "gapSummary"
   ],
   "properties": {
     "schemaVersion": {
