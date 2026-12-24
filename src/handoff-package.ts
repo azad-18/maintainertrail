@@ -106,6 +106,57 @@ function isHandoffEcosystem(
       || (markers[index - 1] as string) < (marker as string));
 }
 
+function isContinuityReport(value: unknown): boolean {
+  if (!isRecord(value) || value.schemaVersion !== "1.0"
+    || typeof value.target !== "string" || value.target.length === 0
+    || value.manifestPath !== ".maintainertrail/continuity.json"
+    || (value.asOf !== null && (typeof value.asOf !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value.asOf)))
+    || !isOneOf(value.manifestStatus, ["present", "missing"])
+    || !Array.isArray(value.maintainers) || !Array.isArray(value.areas)
+    || !Array.isArray(value.knowledge) || !Array.isArray(value.findings)
+    || !isRecord(value.summary)) return false;
+  const ids = (items: unknown[]) => items.every(item => isRecord(item)
+    && typeof item.id === "string" && /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(item.id))
+    && new Set(items.map(item => (item as Record<string, unknown>).id)).size === items.length;
+  if (!ids(value.maintainers) || !ids(value.areas) || !ids(value.knowledge)) return false;
+  const maintainers = new Set(value.maintainers.map(item => (item as Record<string, unknown>).id));
+  const areas = new Set(value.areas.map(item => (item as Record<string, unknown>).id));
+  for (const item of value.maintainers) {
+    if (!isRecord(item) || (item.handle !== undefined && typeof item.handle !== "string")
+      || (item.profileUrl !== undefined && (typeof item.profileUrl !== "string" || !item.profileUrl.startsWith("https://")))) return false;
+  }
+  for (const item of value.areas) {
+    if (!isRecord(item) || typeof item.title !== "string" || typeof item.description !== "string"
+      || (item.primaryMaintainerId !== null && !maintainers.has(item.primaryMaintainerId))
+      || !Array.isArray(item.backupMaintainerIds) || !item.backupMaintainerIds.every(id => maintainers.has(id))
+      || typeof item.backupRequired !== "boolean"
+      || !isOneOf(item.status, ["active", "blocked", "needs-backup", "retired"])
+      || !Array.isArray(item.runbookPaths) || !item.runbookPaths.every(path => typeof path === "string")
+      || (item.lastReviewed !== null && (typeof item.lastReviewed !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(item.lastReviewed)))
+      || (item.reviewIntervalDays !== null && (!Number.isInteger(item.reviewIntervalDays) || (item.reviewIntervalDays as number) < 1 || (item.reviewIntervalDays as number) > 3650))) return false;
+  }
+  for (const item of value.knowledge) {
+    if (!isRecord(item) || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"])
+      || typeof item.title !== "string" || !Array.isArray(item.areaIds) || !item.areaIds.every(id => areas.has(id))
+      || !Array.isArray(item.paths) || !item.paths.every(path => typeof path === "string")
+      || (item.lastReviewed !== null && (typeof item.lastReviewed !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(item.lastReviewed)))
+      || (item.supersedesId !== undefined && typeof item.supersedesId !== "string")
+      || typeof item.withdrawn !== "boolean") return false;
+  }
+  if (!value.findings.every(item => isRecord(item) && typeof item.id === "string"
+    && /^continuity\\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
+    && typeof item.title === "string" && item.title.length > 0
+    && typeof item.evidence === "string" && item.evidence.length > 0
+    && typeof item.recommendation === "string" && item.recommendation.length > 0)) return false;
+  if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
+  const counts = { total: value.findings.length,
+    high: value.findings.filter(item => isRecord(item) && item.severity === "high").length,
+    medium: value.findings.filter(item => isRecord(item) && item.severity === "medium").length,
+    low: value.findings.filter(item => isRecord(item) && item.severity === "low").length };
+  return (["total", "high", "medium", "low"] as const).every(key =>
+    Number.isInteger(value.summary[key]) && value.summary[key] === counts[key]);
+}
+
 function isHandoffReport(value: unknown): value is HandoffReportCompatible {
   if (!isRecord(value) || typeof value.schemaVersion !== "string"
     || typeof value.target !== "string" || value.target.length === 0
@@ -142,12 +193,12 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     return true;
   }
 
-  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")
+  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1" && value.schemaVersion !== "2.2")
     || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
     return false;
   }
 
-  if (value.schemaVersion === "2.1" && value.project.ecosystems !== undefined) {
+  if ((value.schemaVersion === "2.1" || value.schemaVersion === "2.2") && value.project.ecosystems !== undefined) {
     const ecosystems = value.project.ecosystems;
     const ecosystemIds = ["dotnet", "go", "java", "nodejs", "php", "python", "ruby", "rust"] as const;
     if (!Array.isArray(ecosystems)) {
@@ -167,6 +218,8 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
       return false;
     }
   }
+
+  if (value.schemaVersion === "2.2" && !isContinuityReport(value.maintainerContinuity)) return false;
 
   const gaps = value.gaps;
   if (!gaps.every((gap) => isRecord(gap)
