@@ -254,7 +254,7 @@ describe("buildHandoffReport", () => {
 
 describe("RELAY handoff report contract", () => {
   it("keeps the versioned JSON Schema aligned with the TypeScript report", async () => {
-    const schemaPath = resolve(process.cwd(), "spec", "handoff-report.schema.json");
+    const schemaPath = resolve(process.cwd(), "spec", "handoff-report-v2.2.schema.json");
     const schema = JSON.parse((await import("node:fs")).readFileSync(schemaPath, "utf8")) as {
       $schema?: string;
       type?: string;
@@ -272,7 +272,8 @@ describe("RELAY handoff report contract", () => {
       "maintainers",
       "continuity",
       "gaps",
-      "gapSummary"
+      "gapSummary",
+      "maintainerContinuity"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
     expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
