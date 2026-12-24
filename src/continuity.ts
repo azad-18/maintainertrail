@@ -201,6 +201,15 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   const base = { schemaVersion: "1.0" as const, target: root, manifestPath: relativeManifest, asOf,
     manifestStatus: "missing" as const, maintainers: [] as ContinuityMaintainer[], areas: [] as ContinuityArea[],
     knowledge: [] as ContinuityKnowledge[] };
+  try {
+    const metadataDirectory = lstatSync(resolve(root, ".maintainertrail"));
+    if (!metadataDirectory.isDirectory() || metadataDirectory.isSymbolicLink()) {
+      throw new Error(".maintainertrail must be a real directory, not a symlink.");
+    }
+  } catch (error) {
+    if (record(error) && error.code === "ENOENT") return { ...base, findings: [], summary: summary([]) };
+    throw error;
+  }
   let manifestStat;
   try { manifestStat = lstatSync(manifestPath); } catch (error) {
     if (record(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")) return { ...base, findings: [], summary: summary([]) };
