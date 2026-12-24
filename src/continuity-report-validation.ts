@@ -80,6 +80,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
     && validText(item.title) && validText(item.evidence) && validText(item.recommendation))) return false;
   if (new Set(value.findings.map(item => (item as Record<string, unknown>).id)).size !== value.findings.length) return false;
 
+  const summary = value.summary as Record<string, unknown>;
   const counts = {
     total: value.findings.length,
     high: value.findings.filter(item => isRecord(item) && item.severity === "high").length,
@@ -87,5 +88,5 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
     low: value.findings.filter(item => isRecord(item) && item.severity === "low").length
   };
   return (["total", "high", "medium", "low"] as const).every(key =>
-    Number.isInteger(value.summary[key]) && value.summary[key] === counts[key]);
+    Number.isInteger(summary[key]) && summary[key] === counts[key]);
 }
