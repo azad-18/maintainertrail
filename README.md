@@ -21,7 +21,7 @@ The current implementation focuses on deterministic checks. It does not require 
 
 The optional `.maintainertrail/continuity.json` file lets a project explicitly record critical responsibility areas, primary and backup maintainer references, runbook paths, and curated operational-knowledge references. This feature does not infer identity, competence, availability or GitHub permissions.
 
-Create the file using [the example manifest](spec/examples/continuity.json) and validate its structure against [the JSON Schema](spec/continuity-manifest.schema.json). Then run:
+Create the file using [the example manifest](spec/examples/continuity.json) and validate its structure against [the manifest JSON Schema](spec/continuity-manifest.schema.json). The generated report follows [continuity report schema 1.0](spec/continuity-report.schema.json). Then run:
 
 ```sh
 # Analyze declared responsibility and knowledge coverage
