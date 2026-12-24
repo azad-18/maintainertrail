@@ -303,6 +303,7 @@ describe("RELAY handoff report contract", () => {
         "continuity",
         "gapSummary",
         "gaps",
+        "maintainerContinuity",
         "maintainers",
         "operations",
         "project",
