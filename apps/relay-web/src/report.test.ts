@@ -261,4 +261,30 @@ describe("handoff report comparison", () => {
     expect(() => compareReports(parsed, valid)).toThrow("two handoff reports");
     expect(() => compareReports(valid, parsed)).toThrow("two handoff reports");
   });
+  it("accepts and validates a continuity report without confusing it with an audit report", () => {
+    const parsed = parseRelayDocument({
+      schemaVersion: "1.0", kind: undefined, target: "/workspace/example",
+      manifestPath: ".maintainertrail/continuity.json", asOf: null, manifestStatus: "present",
+      maintainers: [{ id: "release-lead" }],
+      areas: [{ id: "release", title: "Release", description: "Release operations",
+        primaryMaintainerId: "release-lead", backupMaintainerIds: [], backupRequired: false,
+        status: "active", runbookPaths: ["docs/release.md"], lastReviewed: null, reviewIntervalDays: null }],
+      knowledge: [], findings: [], summary: { total: 0, high: 0, medium: 0, low: 0 }
+    });
+    expect(parsed.kind).toBe("continuity");
+    if (parsed.kind !== "continuity") throw new Error("Expected continuity report");
+    expect(parsed.areas[0]?.primaryMaintainerId).toBe("release-lead");
+  });
+
+  it("rejects continuity reports with inconsistent summary counts", () => {
+    expect(() => parseRelayDocument({
+      schemaVersion: "1.0", target: "/workspace/example",
+      manifestPath: ".maintainertrail/continuity.json", asOf: null, manifestStatus: "missing",
+      maintainers: [], areas: [], knowledge: [],
+      findings: [{ id: "continuity.owner-missing.x", severity: "high", title: "Missing owner",
+        evidence: "Owner is null.", recommendation: "Assign an owner." }],
+      summary: { total: 0, high: 0, medium: 0, low: 0 }
+    })).toThrow("Continuity summary is inconsistent");
+  });
+
 });
