@@ -52,7 +52,7 @@ describe("isContinuityReport", () => {
     const value = report();
     value.areas[0]!.primaryMaintainerId = "unknown";
     expect(isContinuityReport(value)).toBe(false);
-    value.areas[0].primaryMaintainerId = "release-lead";
+    value.areas[0]!.primaryMaintainerId = "release-lead";
     value.areas[0]!.backupMaintainerIds = ["release-lead", "release-lead"];
     expect(isContinuityReport(value)).toBe(false);
   });
