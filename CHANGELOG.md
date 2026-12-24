@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Add a tag-triggered GitHub Release workflow that verifies the release commit, tests the core and web viewer, inspects and installs the distributable tarball, smoke-tests the composite Action, and attaches the package and offline viewer without publishing to npm.
+
 - Add handoff report schema 2.2 with an embedded, independently versioned maintainer continuity report. Preserve handoff schema 1.0, 2.0 and 2.1 compatibility; validate embedded continuity during package verification and render it in Markdown and the static viewer.
 
 - Add a versioned, optional maintainer continuity manifest and deterministic analyzer for explicit responsibility ownership, backup coverage, runbook and knowledge references, and review staleness with an explicit date. Share strict continuity report validation between package verification and the browser viewer. Expose the `continuity` CLI command and public TypeScript API, render continuity reports in the static viewer, and publish a separate Action output; retain existing audit and handoff report contracts.
