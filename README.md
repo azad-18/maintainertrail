@@ -36,7 +36,7 @@ npm run --silent dev -- continuity /path/to/your-project --as-of 2026-12-24 --js
 
 Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. It does not execute manifest values or contact GitHub.
 
-Continuity schema 1.0 remains an independently versioned contract. Handoff schema 2.2 embeds the full continuity report while preserving readers and verifiers for handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. The static web viewer accepts continuity report JSON. The composite GitHub Action publishes a `continuity-path` output alongside its audit and handoff outputs.
+Continuity schema 1.0 remains an independently versioned contract. Handoff schema 2.2 optionally embeds the full continuity report while preserving readers and verifiers for handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. The static web viewer accepts continuity report JSON. The composite GitHub Action publishes a `continuity-path` output alongside its audit and handoff outputs.
 
 ## Requirements
 
@@ -222,7 +222,7 @@ Every finding includes an identifier, severity, title, evidence, and recommendat
 
 ## Handoff report and package
 
-The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 2.2 includes the repository inventory, optional evidence-backed multi-ecosystem markers, audit-derived gaps, and the optional maintainer continuity manifest analysis. Schema 2.1, 2.0 and 1.0 reports remain readable and verifiable for compatibility. The report includes:
+The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 2.2 includes the repository inventory, optional evidence-backed multi-ecosystem markers, audit-derived gaps, and an optional embedded maintainer continuity manifest analysis. Schema 2.1, 2.0 and 1.0 reports remain readable and verifiable for compatibility. The report includes:
 
 - Evidence-backed root-level ecosystem markers for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP. The legacy `ecosystem` field remains Node.js-only; schemas 2.1 and 2.2 include the optional `project.ecosystems` inventory.
 - Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
