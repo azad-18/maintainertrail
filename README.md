@@ -44,7 +44,7 @@ Continuity schema 1.0 remains an independently versioned contract. Handoff schem
 - npm
 - A local checkout of the repository you want to audit
 
-## Run RELAY from source
+## Run MaintainerTrail from source
 
 Clone the repository and install its development dependencies:
 
@@ -54,7 +54,7 @@ cd maintainertrail
 npm install
 ```
 
-Audit the RELAY repository itself:
+Audit the MaintainerTrail repository itself:
 
 ```sh
 npm run dev -- audit .
