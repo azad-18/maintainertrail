@@ -1,6 +1,7 @@
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { FindingSeverity } from "./types.js";
+import { readRegularFileNoFollowBuffer } from "./filesystem.js";
 
 export const CONTINUITY_SCHEMA_VERSION = "1.0" as const;
 export const CONTINUITY_MANIFEST_PATH = ".maintainertrail/continuity.json";
@@ -219,8 +220,10 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   }
   if (!manifestStat.isFile() || manifestStat.isSymbolicLink()) throw new Error(relativeManifest + " must be a regular file, not a symlink.");
   if (manifestStat.size > MAX_CONTINUITY_MANIFEST_BYTES) throw new Error(relativeManifest + " exceeds the 256 KiB limit.");
+  const read = readRegularFileNoFollowBuffer(manifestPath, MAX_CONTINUITY_MANIFEST_BYTES);
+  if (read.status !== "present") throw new Error(relativeManifest + " could not be safely read (" + read.status + ").");
   let manifest: ContinuityManifest;
-  try { manifest = parseManifest(JSON.parse(readFileSync(manifestPath, "utf8"))); }
+  try { manifest = parseManifest(JSON.parse(read.content.toString("utf8"))); }
   catch (error) { throw new Error(error instanceof Error ? error.message : "Unable to parse continuity manifest."); }
 
   const findings: ContinuityFinding[] = [];
