@@ -142,7 +142,7 @@ The target directory must already exist and be accessible to the process. In Git
 
 For a single offline file, run `npm ci` and `npm run build:offline` in `apps/relay-web` (Node.js 22.12 or later). Copy just `offline/MaintainerTrail.html` to your device and open it in a browser that allows JavaScript in local files. No server or internet connection is needed to view reports. Use **Try sample comparison** and **Download Markdown** to check local downloads. The regular `npm run build` still writes to `dist/`.
 
-The first web application is a static, local-first viewer for RELAY audit and handoff JSON reports. It runs entirely in the browser: selected files are read into browser memory and are not uploaded to a RELAY server, saved to local storage, or sent to an external API.
+The first web application is a static, local-first viewer for MaintainerTrail audit, handoff, and maintainer continuity JSON reports. It runs entirely in the browser: selected files are read into browser memory and are not uploaded to a RELAY server, saved to local storage, or sent to an external API.
 
 ```sh
 cd apps/relay-web
