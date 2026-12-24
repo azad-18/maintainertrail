@@ -105,6 +105,26 @@ jobs:
           ./node_modules/.bin/relay handoff verify "$RUNNER_TEMP/release-handoff"
           node -e 'const api = require("relay-continuity-audit"); const report = api.buildHandoffReport(process.env.GITHUB_WORKSPACE); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Installed API did not return schema 2.2 continuity data");'
 
+      - name: Smoke test the composite GitHub Action
+        id: relay
+        uses: ./
+        with:
+          fail-on: high
+
+      - name: Verify Action report outputs
+        env:
+          REPORT_PATH: ${{ steps.relay.outputs.report-path }}
+          HANDOFF_PACKAGE_PATH: ${{ steps.relay.outputs.handoff-package-path }}
+          CONTINUITY_PATH: ${{ steps.relay.outputs.continuity-path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$REPORT_PATH"
+          test -s "$HANDOFF_PACKAGE_PATH/handoff.json"
+          test -s "$HANDOFF_PACKAGE_PATH/handoff.md"
+          test -s "$CONTINUITY_PATH"
+          node -e 'const fs = require("node:fs"); const report = JSON.parse(fs.readFileSync(process.env.HANDOFF_PACKAGE_PATH + "/handoff.json", "utf8")); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Action did not produce handoff schema 2.2");'
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
