@@ -7,6 +7,7 @@ import {
 import { join, resolve } from "node:path";
 import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { auditRepository } from "./audit.js";
+import { analyzeContinuity } from "./continuity.js";
 import { HANDOFF_REPORT_SCHEMA_VERSION } from "./handoff-types.js";
 import type {
   HandoffDirectoryStatus,
@@ -333,6 +334,7 @@ export function buildHandoffReport(directory: string): HandoffReport {
       evidence: finding.evidence,
       recommendation: finding.recommendation
     })),
-    gapSummary: audit.summary
+    gapSummary: audit.summary,
+    maintainerContinuity: analyzeContinuity(root)
   };
 }
