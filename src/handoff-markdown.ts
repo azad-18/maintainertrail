@@ -108,7 +108,7 @@ export function renderHandoffMarkdown(report: HandoffReportCompatible): string {
       : safeText(report.continuity.licensePath)),
     "",
     ...gapLines,
-    ...(report.schemaVersion === "2.2" ? [
+    ...(report.schemaVersion === "2.2" && report.maintainerContinuity !== undefined ? [
       "## Maintainer continuity",
       "",
       " - Manifest: " + safeText(report.maintainerContinuity.manifestStatus),
