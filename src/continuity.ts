@@ -67,6 +67,10 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function fail(message: string): never { throw new Error("Invalid continuity manifest: " + message); }
+function exactKeys(value: Record<string, unknown>, allowed: string[], field: string): void {
+  const unknown = Object.keys(value).filter(key => !allowed.includes(key));
+  if (unknown.length) fail(field + " contains unsupported field(s): " + unknown.sort().join(", ") + ".");
+}
 function text(value: unknown, field: string, optional = false): string | undefined {
   if (optional && value === undefined) return undefined;
   if (typeof value !== "string" || value.length === 0 || value.length > MAX_STRING || value.trim() !== value) {
@@ -98,11 +102,13 @@ function uniqueIds<T extends { id: string }>(items: T[], field: string): void {
 }
 function parseManifest(value: unknown): ContinuityManifest {
   if (!record(value) || value.schemaVersion !== CONTINUITY_SCHEMA_VERSION) fail("schemaVersion must be 1.0.");
+  exactKeys(value, ["schemaVersion", "maintainers", "areas", "knowledge"], "root");
   if (!Array.isArray(value.maintainers) || !Array.isArray(value.areas) || !Array.isArray(value.knowledge)) fail("maintainers, areas and knowledge must be arrays.");
   if (value.maintainers.length > MAX_RECORDS || value.areas.length > MAX_RECORDS || value.knowledge.length > MAX_RECORDS) fail("record count exceeds the limit.");
 
   const maintainers = value.maintainers.map((item, index): ContinuityMaintainer => {
     if (!record(item)) fail("maintainers[" + index + "] must be an object.");
+    exactKeys(item, ["id", "handle", "profileUrl"], "maintainers[" + index + "]");
     const handle = item.handle === undefined ? undefined : text(item.handle, "maintainer.handle");
     const profileUrl = item.profileUrl === undefined ? undefined : text(item.profileUrl, "maintainer.profileUrl");
     if (profileUrl !== undefined && (!/^https:\/\//.test(profileUrl) || profileUrl.length > 500)) fail("maintainer.profileUrl must be an HTTPS URL.");
@@ -112,6 +118,7 @@ function parseManifest(value: unknown): ContinuityManifest {
 
   const areas = value.areas.map((item, index): ContinuityArea => {
     if (!record(item)) fail("areas[" + index + "] must be an object.");
+    exactKeys(item, ["id", "title", "description", "primaryMaintainerId", "backupMaintainerIds", "backupRequired", "status", "runbookPaths", "lastReviewed", "reviewIntervalDays"], "areas[" + index + "]");
     const primary = item.primaryMaintainerId;
     if (primary !== null && typeof primary !== "string") fail("area.primaryMaintainerId must be a maintainer ID or null.");
     const status = item.status;
@@ -136,6 +143,7 @@ function parseManifest(value: unknown): ContinuityManifest {
 
   const knowledge = value.knowledge.map((item, index): ContinuityKnowledge => {
     if (!record(item)) fail("knowledge[" + index + "] must be an object.");
+    exactKeys(item, ["id", "type", "title", "areaIds", "paths", "lastReviewed", "supersedesId", "withdrawn"], "knowledge[" + index + "]");
     const type = item.type;
     if (!["runbook", "decision", "incident", "release", "limitation"].includes(String(type))) fail("knowledge.type is unsupported.");
     if (typeof item.withdrawn !== "boolean") fail("knowledge.withdrawn must be boolean.");
