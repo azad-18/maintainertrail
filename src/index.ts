@@ -1,3 +1,5 @@
+export { analyzeContinuity, CONTINUITY_SCHEMA_VERSION, CONTINUITY_MANIFEST_PATH } from "./continuity.js";
+export type { ContinuityManifest, ContinuityMaintainer, ContinuityArea, ContinuityKnowledge, ContinuityFinding, ContinuityReport } from "./continuity.js";
 export { auditRepository } from "./audit.js";
 export { buildHandoffReport } from "./handoff.js";
 export { createHandoffPackage, HANDOFF_PACKAGE_SCHEMA_VERSION } from "./handoff-package.js";
