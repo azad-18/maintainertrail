@@ -90,8 +90,12 @@ jobs:
           for (const path of required) {
             if (!paths.has(path)) throw new Error("Package is missing " + path);
           }
-          if (pack.files.some(file => file.path.endsWith(".test.js"))) {
+          if (pack.files.some(file => file.path.endsWith(".test.js") || file.path.endsWith(".test.d.ts"))) {
             throw new Error("Package must not contain compiled tests");
+          }
+          const cli = fs.readFileSync("dist/cli.js", "utf8");
+          if (!cli.startsWith("#!/usr/bin/env node")) {
+            throw new Error("Built CLI is missing its Node.js shebang");
           }
           NODE
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
@@ -110,7 +114,8 @@ jobs:
           ./node_modules/.bin/relay --version
           ./node_modules/.bin/relay handoff "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/release-handoff"
           ./node_modules/.bin/relay handoff verify "$RUNNER_TEMP/release-handoff"
-          node -e 'const api = require("relay-continuity-audit"); const report = api.buildHandoffReport(process.env.GITHUB_WORKSPACE); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Installed API did not return schema 2.2 continuity data");'
+          ./node_modules/.bin/relay continuity "$GITHUB_WORKSPACE" --json > "$RUNNER_TEMP/release-continuity.json"
+          node -e 'const api = require("relay-continuity-audit"); const report = api.buildHandoffReport(process.env.GITHUB_WORKSPACE); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Installed API did not return schema 2.2 continuity data"); const continuity = require(process.env.RUNNER_TEMP + "/release-continuity.json"); if (continuity.schemaVersion !== "1.0" || !Array.isArray(continuity.findings)) throw new Error("Installed continuity CLI returned invalid output");'
 
       - name: Smoke test the composite GitHub Action
         id: relay
@@ -129,7 +134,9 @@ jobs:
           test -s "$REPORT_PATH"
           test -s "$HANDOFF_PACKAGE_PATH/handoff.json"
           test -s "$HANDOFF_PACKAGE_PATH/handoff.md"
+          test -s "$HANDOFF_PACKAGE_PATH/manifest.json"
           test -s "$CONTINUITY_PATH"
+          node "$GITHUB_WORKSPACE/dist/cli.js" handoff verify "$HANDOFF_PACKAGE_PATH"
           node -e 'const fs = require("node:fs"); const report = JSON.parse(fs.readFileSync(process.env.HANDOFF_PACKAGE_PATH + "/handoff.json", "utf8")); if (report.schemaVersion !== "2.2" || !report.maintainerContinuity) throw new Error("Action did not produce handoff schema 2.2");'
 
       - name: Create GitHub Release
@@ -139,6 +146,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" "$TARBALL" "apps/relay-web/offline/MaintainerTrail.html" \
+          checksum_file="$RUNNER_TEMP/SHA256SUMS.txt"
+          {
+            (cd "$(dirname "$TARBALL")" && sha256sum "$(basename "$TARBALL")")
+            (cd "apps/relay-web/offline" && sha256sum "MaintainerTrail.html")
+          } > "$checksum_file"
+          gh release create "$GITHUB_REF_NAME" "$TARBALL" "apps/relay-web/offline/MaintainerTrail.html" "$checksum_file" \
+            --verify-tag \
             --title "MaintainerTrail $GITHUB_REF_NAME" \
             --generate-notes

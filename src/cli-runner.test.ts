@@ -509,5 +509,18 @@ describe("runCli", () => {
     expect(io.errors).toEqual([]);
   });
 
+  it("rejects --help when passed as the value of continuity --as-of", () => {
+    const directory = makeRepository();
+    const io = makeOutput();
+    expect(runCli(["continuity", directory, "--as-of", "--help"], io.output)).toBe(2);
+    expect(io.errors[0]).toMatch(/real YYYY-MM-DD/);
+  });
+
+  it("includes continuity usage when given an unknown command", () => {
+    const io = makeOutput();
+    expect(runCli(["unknown-command"], io.output)).toBe(2);
+    expect(io.logs.some(line => line.includes("relay continuity"))).toBe(true);
+  });
+
 });
 

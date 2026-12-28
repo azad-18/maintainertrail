@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { canSearchDirectory, inspectRootFile, readRegularFileNoFollow } from "./filesystem.js";
 import { FINDING_IDS, REPORT_SCHEMA_VERSION } from "./types.js";
@@ -8,7 +8,11 @@ import { inspectGoContinuity } from "./go-continuity.js";
 
 function isTargetDirectory(path: string): boolean {
   // The selected target itself may be a symlink; the caller explicitly chose it.
-  return existsSync(path) && statSync(path).isDirectory();
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 type FileInspection =

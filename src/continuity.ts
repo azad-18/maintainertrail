@@ -53,6 +53,16 @@ function stringArray(value: unknown, field: string): string[] {
 function uniqueIds<T extends { id: string }>(items: T[], field: string): void {
   if (new Set(items.map(item => item.id)).size !== items.length) fail(field + " contains duplicate IDs.");
 }
+function validProfileUrl(value: string): boolean {
+  if (value.length > 500) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname.length > 0
+      && parsed.username.length === 0 && parsed.password.length === 0;
+  } catch {
+    return false;
+  }
+}
 function parseManifest(value: unknown): ContinuityManifest {
   if (!record(value) || value.schemaVersion !== CONTINUITY_SCHEMA_VERSION) fail("schemaVersion must be 1.0.");
   exactKeys(value, ["schemaVersion", "maintainers", "areas", "knowledge"], "root");
@@ -64,7 +74,7 @@ function parseManifest(value: unknown): ContinuityManifest {
     exactKeys(item, ["id", "handle", "profileUrl"], "maintainers[" + index + "]");
     const handle = item.handle === undefined ? undefined : text(item.handle, "maintainer.handle");
     const profileUrl = item.profileUrl === undefined ? undefined : text(item.profileUrl, "maintainer.profileUrl");
-    if (profileUrl !== undefined && (!/^https:\/\//.test(profileUrl) || profileUrl.length > 500)) fail("maintainer.profileUrl must be an HTTPS URL.");
+    if (profileUrl !== undefined && !validProfileUrl(profileUrl)) fail("maintainer.profileUrl must be an HTTPS URL without embedded credentials.");
     return { id: id(item.id, "maintainer.id"), ...(handle ? { handle } : {}), ...(profileUrl ? { profileUrl } : {}) };
   });
   uniqueIds(maintainers, "maintainers");
@@ -178,7 +188,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
     }
   } catch (error) {
     if (record(error) && error.code === "ENOENT") return { ...base, findings: [], summary: summary([]) };
-    if (record(error) && error.code === "EACCES") {
+    if (record(error) && (error.code === "EACCES" || error.code === "EPERM")) {
       const findings: ContinuityFinding[] = [{ id: "continuity.manifest-unreadable", severity: "medium", title: "Maintainer continuity metadata is not accessible.", evidence: "The .maintainertrail directory could not be inspected because access was denied.", recommendation: "Restore read and directory-search access, then rerun continuity analysis." }];
       return { ...base, manifestStatus: "unreadable", findings, summary: summary(findings) };
     }
@@ -187,7 +197,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   let manifestStat;
   try { manifestStat = lstatSync(manifestPath); } catch (error) {
     if (record(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")) return { ...base, findings: [], summary: summary([]) };
-    if (record(error) && error.code === "EACCES") {
+    if (record(error) && (error.code === "EACCES" || error.code === "EPERM")) {
       const findings: ContinuityFinding[] = [{
         id: "continuity.manifest-unreadable",
         severity: "medium",
@@ -208,7 +218,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
   }
   if (read.status !== "present") throw new Error(relativeManifest + " could not be safely read (" + read.status + ").");
   let manifest: ContinuityManifest;
-  try { manifest = parseManifest(JSON.parse(read.content.toString("utf8"))); }
+  try { manifest = parseManifest(JSON.parse(read.content.toString("utf8").replace(/^\uFEFF/, ""))); }
   catch (error) { throw new Error(error instanceof Error ? error.message : "Unable to parse continuity manifest."); }
 
   const findings: ContinuityFinding[] = [];
@@ -250,7 +260,7 @@ export function analyzeContinuity(directory: string, options: { asOf?: string } 
       "lastReviewed is " + item.lastReviewed + "; asOf is " + asOf + "; the default review interval is 365 days.",
       "Verify the referenced knowledge and update its review date.");
   }
-  findings.sort((a,b) => a.id.localeCompare(b.id));
+  findings.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   return { ...base, manifestStatus: "present", maintainers: manifest.maintainers, areas: manifest.areas,
     knowledge: manifest.knowledge, findings, summary: summary(findings) };
 }

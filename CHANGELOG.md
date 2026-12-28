@@ -4,6 +4,8 @@ Not yet released.
 
 ## Unreleased
 
+- Harden release readiness and fail-safe handling: reject invalid or credential-bearing maintainer `profileUrl` values, enforce the 500-reference limit in shared continuity report validation, handle `EPERM` and UTF-8 BOM in continuity manifests, use locale-independent finding sorting, catch `statSync` errors cleanly on target directory checks, prevent `continuity --as-of --help` from triggering help, include `continuityUsage` in unknown-command errors, guard concurrent file reads in web comparisons, fix narrow-screen wrapping in `ContinuityView`, update remaining schema 2.2 messages, verify `continuity-path` in CI, and publish verified `SHA256SUMS.txt` with `--verify-tag` in the release workflow.
+
 - Add a tag-triggered GitHub Release workflow that verifies the release commit, tests the core and web viewer, inspects and installs the distributable tarball, smoke-tests the composite Action, and attaches the package and offline viewer without publishing to npm.
 
 - Add handoff report schema 2.2 with an embedded, independently versioned maintainer continuity report. Preserve handoff schema 1.0, 2.0 and 2.1 compatibility; validate embedded continuity during package verification and render it in Markdown and the static viewer.

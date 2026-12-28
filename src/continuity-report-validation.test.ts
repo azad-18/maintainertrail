@@ -86,4 +86,24 @@ describe("isContinuityReport", () => {
     value.summary = { total: 1, high: 0, medium: 1, low: 0 };
     expect(isContinuityReport(value)).toBe(true);
   });
+
+  it("rejects malformed or credential-bearing profileUrl values and excessive aggregate file references", () => {
+    for (const bad of ["https://", "https://user:pass@example.com", "https://not a url"]) {
+      const value = report();
+      value.maintainers[0]!.profileUrl = bad;
+      expect(isContinuityReport(value)).toBe(false);
+    }
+    const oversized = report();
+    oversized.areas[0]!.runbookPaths = Array.from({ length: 300 }, (_, i) => "docs/runbook-" + i + ".md");
+    oversized.knowledge = [{
+      id: "guide",
+      type: "runbook",
+      title: "Guide",
+      areaIds: ["release"],
+      paths: Array.from({ length: 201 }, (_, i) => "docs/guide-" + i + ".md"),
+      lastReviewed: null,
+      withdrawn: false
+    }];
+    expect(isContinuityReport(oversized)).toBe(false);
+  });
 });

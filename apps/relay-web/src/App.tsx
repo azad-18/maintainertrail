@@ -89,7 +89,7 @@ function ContinuityView({ report }: { report: ContinuityReportView }) {
       <h2 className="font-bold text-slate-900">Continuity findings</h2>
       <p className="mt-1 text-xs text-slate-500">Manifest: {report.manifestStatus} · As of: {report.asOf ?? "No date-based checks"}</p>
       <div className="mt-3 space-y-3">{report.findings.length ? report.findings.map(item => <article key={item.id} className="rounded-lg border border-slate-100 p-3">
-        <div className="flex justify-between gap-2"><code className="text-xs">{item.id}</code><Pill value={item.severity} /></div>
+        <div className="flex flex-wrap justify-between gap-2"><code className="break-all text-xs">{item.id}</code><Pill value={item.severity} /></div>
         <strong className="mt-2 block text-sm">{item.title}</strong>
         <p className="mt-2 text-xs text-slate-600">Evidence: {item.evidence}</p>
         <p className="mt-1 text-xs text-slate-700">Recommended action: {item.recommendation}</p>
