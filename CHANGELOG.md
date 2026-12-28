@@ -1,8 +1,10 @@
 # Changelog
 
-Not yet released.
+All notable changes to MaintainerTrail (formerly RELAY) are documented in this file. The root npm package remains `private: true` pending explicit maintainer approval and npm trusted publishing configuration; releases are distributed as verified GitHub Release assets.
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-28
 
 - Harden release readiness and fail-safe handling: reject invalid or credential-bearing maintainer `profileUrl` values, enforce the 500-reference limit in shared continuity report validation, handle `EPERM` and UTF-8 BOM in continuity manifests, use locale-independent finding sorting, catch `statSync` errors cleanly on target directory checks, prevent `continuity --as-of --help` from triggering help, include `continuityUsage` in unknown-command errors, guard concurrent file reads in web comparisons, fix narrow-screen wrapping in `ContinuityView`, update remaining schema 2.2 messages, verify `continuity-path` in CI, and publish verified `SHA256SUMS.txt` with `--verify-tag` in the release workflow.
 
