@@ -1,5 +1,4 @@
 import {
-  existsSync,
   lstatSync,
   readdirSync,
   statSync
@@ -280,7 +279,13 @@ export function buildHandoffReport(directory: string): HandoffReport {
   const root = resolve(directory);
 
   // The selected target itself may be a symlink because the caller chose it explicitly.
-  if (!existsSync(root) || !statSync(root).isDirectory()) {
+  let isDirectory = false;
+  try {
+    isDirectory = statSync(root).isDirectory();
+  } catch {
+    isDirectory = false;
+  }
+  if (!isDirectory) {
     throw new Error("Target directory does not exist or is not a directory: " + root);
   }
 

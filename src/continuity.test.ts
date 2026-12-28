@@ -148,4 +148,24 @@ describe("analyzeContinuity", () => {
     expect(() => analyzeContinuity(root)).toThrow(/unsupported field.*unexpected/);
   });
 
+  it("rejects invalid or credential-bearing maintainer profileUrl values", () => {
+    const root = fixture();
+    for (const bad of ["https://", "https://not a url", "https://user:pass@example.com/profile", "http://example.com"]) {
+      const data = manifest() as { maintainers: Array<Record<string, unknown>> };
+      data.maintainers[0]!.profileUrl = bad;
+      writeManifest(root, data);
+      expect(() => analyzeContinuity(root)).toThrow(/profileUrl/);
+    }
+    const valid = manifest() as { maintainers: Array<Record<string, unknown>> };
+    valid.maintainers[0]!.profileUrl = "https://github.com/example";
+    writeManifest(root, valid);
+    expect(analyzeContinuity(root).maintainers[0]?.profileUrl).toBe("https://github.com/example");
+  });
+
+  it("accepts a UTF-8 BOM-prefixed continuity manifest", () => {
+    const root = fixture();
+    writeFileSync(join(root, CONTINUITY_MANIFEST_PATH), "\uFEFF" + JSON.stringify(manifest()));
+    expect(analyzeContinuity(root).manifestStatus).toBe("present");
+  });
+
 });

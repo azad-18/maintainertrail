@@ -395,7 +395,7 @@ export function parseRelayDocument(value: unknown): RelayDocument {
     return parseHandoffReport(value);
   }
 
-  throw new Error("This JSON file is not a supported RELAY audit or handoff report.");
+  throw new Error("This JSON file is not a supported RELAY audit, handoff, or continuity report.");
 }
 
 export async function readRelayFile(file: File): Promise<RelayDocument> {

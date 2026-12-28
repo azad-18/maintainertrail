@@ -25,6 +25,16 @@ function uniqueStrings(value: unknown, validate: (item: unknown) => boolean): va
   return Array.isArray(value) && value.length <= 500 && value.every(validate)
     && new Set(value).size === value.length;
 }
+function validProfileUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 500 || value.trim() !== value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname.length > 0
+      && parsed.username.length === 0 && parsed.password.length === 0;
+  } catch {
+    return false;
+  }
+}
 
 /** Validate untrusted continuity report data shared by package verification and the browser viewer. */
 export function isContinuityReport(value: unknown): value is ContinuityReport {
@@ -47,11 +57,11 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
   const areaIds = new Set(value.areas.map(item => (item as Record<string, unknown>).id));
   const knowledgeIds = new Set(value.knowledge.map(item => (item as Record<string, unknown>).id));
 
+  let totalFileReferences = 0;
   for (const item of value.maintainers) {
     if (!isRecord(item) || !exactKeys(item, ["id", "handle", "profileUrl"])
       || (item.handle !== undefined && !validText(item.handle, 200))
-      || (item.profileUrl !== undefined && (typeof item.profileUrl !== "string"
-        || item.profileUrl.length > 500 || !item.profileUrl.startsWith("https://"))) ) return false;
+      || (item.profileUrl !== undefined && !validProfileUrl(item.profileUrl))) return false;
   }
   for (const item of value.areas) {
     if (!isRecord(item) || !exactKeys(item, ["id", "title", "description", "primaryMaintainerId", "backupMaintainerIds", "backupRequired", "status", "runbookPaths", "lastReviewed", "reviewIntervalDays"]) || !validText(item.title) || !validText(item.description)
@@ -64,6 +74,7 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
       || (item.lastReviewed !== null && !validDate(item.lastReviewed))
       || (item.reviewIntervalDays !== null && (!Number.isInteger(item.reviewIntervalDays)
         || (item.reviewIntervalDays as number) < 1 || (item.reviewIntervalDays as number) > 3650))) return false;
+    totalFileReferences += item.runbookPaths.length;
   }
   for (const item of value.knowledge) {
     if (!isRecord(item) || !exactKeys(item, ["id", "type", "title", "areaIds", "paths", "lastReviewed", "supersedesId", "withdrawn"]) || !isOneOf(item.type, ["runbook", "decision", "incident", "release", "limitation"])
@@ -74,7 +85,9 @@ export function isContinuityReport(value: unknown): value is ContinuityReport {
       || (item.supersedesId !== undefined && (!validId(item.supersedesId)
         || !knowledgeIds.has(item.supersedesId) || item.supersedesId === item.id))
       || typeof item.withdrawn !== "boolean") return false;
+    totalFileReferences += item.paths.length;
   }
+  if (totalFileReferences > 500) return false;
   if (!value.findings.every(item => isRecord(item) && exactKeys(item, ["id", "severity", "title", "evidence", "recommendation"]) && typeof item.id === "string"
     && /^continuity\.[a-z0-9.-]+$/.test(item.id) && isOneOf(item.severity, ["high", "medium", "low"])
     && validText(item.title) && validText(item.evidence) && validText(item.recommendation))) return false;

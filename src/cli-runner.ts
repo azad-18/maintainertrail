@@ -71,7 +71,8 @@ function hasHelpFlag(args: string[]): boolean {
     }
 
     if (token === "--output" || token === "--fail-on" ||
-        (args[0] === "handoff" && args[1] === "compare" && token === "--fail-on-regression")) {
+        (args[0] === "handoff" && args[1] === "compare" && token === "--fail-on-regression") ||
+        (args[0] === "continuity" && token === "--as-of")) {
       if (args[index + 1] === "--") {
         positionalOnly = true;
         index += 2;
@@ -412,6 +413,7 @@ export function runCli(args: string[], output: CliOutput = {
     output.error('Error: expected the "audit", "handoff", "continuity", or "plugin" command.');
     output.log(usage);
     output.log(handoffUsage);
+    output.log(continuityUsage);
     output.log(pluginUsage);
     return CLI_ERROR_EXIT_CODE;
   }

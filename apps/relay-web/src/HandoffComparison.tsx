@@ -29,6 +29,7 @@ function buildResult(baseline: HandoffReportView, current: HandoffReportView, na
 
 export function Comparison({ baseline, fileName, replace, children, sample }: ComparisonProps) {
   const currentButton = useRef<HTMLButtonElement>(null);
+  const latestRead = useRef(0);
   const [revision, setRevision] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<Result | undefined>(() =>
@@ -37,17 +38,20 @@ export function Comparison({ baseline, fileName, replace, children, sample }: Co
   const [loading, setLoading] = useState(false);
 
   async function compare(file: File) {
+    const read = ++latestRead.current;
     setError("");
     setLoading(true);
     try {
       const current = await readRelayFile(file);
+      if (read !== latestRead.current) return;
       if (current.kind !== "handoff") throw new Error("Choose a handoff report for comparison.");
       setResult(buildResult(baseline, current, file.name));
       setRevision(value => value + 1);
     } catch (reason) {
+      if (read !== latestRead.current) return;
       setError(reason instanceof Error ? reason.message : "Could not compare reports.");
     } finally {
-      setLoading(false);
+      if (read === latestRead.current) setLoading(false);
     }
   }
 
@@ -96,6 +100,8 @@ export function Comparison({ baseline, fileName, replace, children, sample }: Co
           <Inventory inventory={result.inventory} />
           <p className="note">Markdown includes all gap changes, even filtered ones. Paths, evidence and inventory are excluded.</p>
           {!sample && <button className="link" onClick={() => {
+            latestRead.current++;
+            setLoading(false);
             setResult(undefined);
             setError("");
             currentButton.current?.focus();
@@ -104,7 +110,7 @@ export function Comparison({ baseline, fileName, replace, children, sample }: Co
       </div>
       <details className="baseline"><summary>Baseline report</summary>{children}</details>
     </> : <>
-      <p className="note">Choose a current handoff (v2.0 or v2.1, up to 2 MB) to compare with this baseline.</p>
+      <p className="note">Choose a current handoff (v2.0, v2.1 or v2.2, up to 2 MB) to compare with this baseline.</p>
       <h2 className="baselineTitle mb-4">Baseline report</h2>
       {children}
     </>}
