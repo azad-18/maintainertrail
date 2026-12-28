@@ -1,6 +1,6 @@
 # Handoff comparison JSON 1.0
 
-Run `relay handoff compare before after --json` on two verified handoff package directories. The CLI verifies both packages before emitting one JSON object on stdout. Either input can use handoff schema 2.0 or 2.1. Comparison version 1.0 is independent of the input versions. Legacy handoff 1.0 has no gaps and cannot be compared.
+Run `relay handoff compare before after --json` on two verified handoff package directories. The CLI verifies both packages before emitting one JSON object on stdout. Either input can use handoff schema 2.0, 2.1, or 2.2. Comparison version 1.0 is independent of the input versions. Legacy handoff 1.0 has no gaps and cannot be compared.
 
 By default a comparison exits with code 0 even when gaps change. In JSON mode invalid arguments, failed verification or incompatible packages produce exit code 2, an error on stderr and empty stdout. Explicit help still prints help. Each flag can appear once, in either order. Use `relay handoff compare --json -- before --inventory` to treat the last token as a literal directory name.
 

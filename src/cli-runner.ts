@@ -310,7 +310,7 @@ export function runCli(args: string[], output: CliOutput = {
         output.log("Findings: " + report.summary.total + " (high " + report.summary.high
           + ", medium " + report.summary.medium + ", low " + report.summary.low + ")");
         for (const finding of report.findings) {
-          output.log("\\n[" + finding.severity.toUpperCase() + "] " + finding.title);
+          output.log("\n[" + finding.severity.toUpperCase() + "] " + finding.title);
           output.log("Evidence: " + finding.evidence);
           output.log("Recommendation: " + finding.recommendation);
         }

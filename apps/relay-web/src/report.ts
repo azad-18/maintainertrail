@@ -218,7 +218,7 @@ function parseHandoffReport(value: Record<string, unknown>): HandoffReportView {
     value.schemaVersion === "2.0" || value.schemaVersion === "2.1" || value.schemaVersion === "2.2"
     ? (() => {
       if (!Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
-        throw new Error("Handoff report schema 2.0 or 2.1 requires gaps and gapSummary.");
+        throw new Error("Handoff report schema 2.0, 2.1, or 2.2 requires gaps and gapSummary.");
       }
       const parsedGaps = value.gaps.map((gap, index) => {
         if (!isRecord(gap)

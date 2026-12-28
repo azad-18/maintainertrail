@@ -116,6 +116,9 @@ describe("analyzeContinuity", () => {
     data.areas[0]!.lastReviewed = "2026-02-30";
     writeManifest(root, data);
     expect(() => analyzeContinuity(root)).toThrow(/real YYYY-MM-DD/);
+    data.areas[0]!.lastReviewed = "2026-13-45";
+    writeManifest(root, data);
+    expect(() => analyzeContinuity(root)).toThrow(/Invalid continuity manifest.*real YYYY-MM-DD/);
     data.areas[0]!.lastReviewed = null;
     data.maintainers.push({ id: "primary" });
     writeManifest(root, data);

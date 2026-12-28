@@ -135,7 +135,7 @@ function HandoffView({ report }: { report: HandoffReportView }) {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm"><span className="text-slate-600">License directory</span><Pill value={report.continuity.licenseDirectory} /></div>
       <p className="mt-2 break-all text-xs text-slate-600">{report.continuity.licensePath ?? "No recognized license file detected"}</p>
     </section>
-    {report.maintainerContinuity && <ContinuityView report={report.maintainerContinuity} />}
+    {report.maintainerContinuity && <div className="md:col-span-2"><ContinuityView report={report.maintainerContinuity} /></div>}
   </div>;
 }
 
@@ -226,7 +226,7 @@ export default function App() {
             <button className="link" autoFocus onClick={choose}>Replace</button></div>
           <p className="note">{report.target}</p>
           {report.kind === "audit" ? <AuditView report={report} /> : report.kind === "continuity" ? <ContinuityView report={report} /> : <>
-            <p className="note">Schema 1.0 has no gaps to compare. Open a 2.0 or 2.1 handoff as the baseline.</p>
+            <p className="note">Schema 1.0 has no gaps to compare. Open a 2.0, 2.1, or 2.2 handoff as the baseline.</p>
             <HandoffView report={report} />
           </>}
         </>}

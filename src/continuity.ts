@@ -37,7 +37,9 @@ function id(value: unknown, field: string): string {
 function date(value: unknown, field: string): string | null {
   if (value === null) return null;
   const result = text(value, field)!;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || new Date(result + "T00:00:00.000Z").toISOString().slice(0, 10) !== result) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(result)
+    || !Number.isFinite(Date.parse(result + "T00:00:00.000Z"))
+    || new Date(result + "T00:00:00.000Z").toISOString().slice(0, 10) !== result) {
     fail(field + " must be a real YYYY-MM-DD date or null.");
   }
   return result;

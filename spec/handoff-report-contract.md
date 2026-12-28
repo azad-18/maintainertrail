@@ -31,7 +31,8 @@ The handoff report is a deterministic repository inventory and continuity-gap su
 - `operations.workflowsDirectory` describes whether the supported workflow directory could be inspected. `operations.workflows` contains sorted repository-relative paths for direct regular `.yml` and `.yaml` files. YAML is not parsed, and workflow run status is not queried.
 - `maintainers.codeownersPath` selects the first regular file in GitHub's supported order: `.github/CODEOWNERS`, root `CODEOWNERS`, then `docs/CODEOWNERS`. Contents, user identities, team membership, and write permissions are not validated.
 - Documentation statuses describe path type and inspectability, not document quality or readability. `licensePath` is a recognized root filename only; license text and legal suitability are not evaluated.
-- `maintainerContinuity` embeds the complete schema 1.0 continuity report. Its records are declarations, not verified claims about a person’s availability or competence. File references are checked locally by the analyzer; staleness findings are produced only when an explicit `asOf` date is supplied. A missing manifest produces an empty, explicit report rather than inferred maintainer assignments.\n- Repository-relative paths use forward slashes and output arrays are sorted to keep repeated reports stable. No timestamp or network-derived state is added.
+- `maintainerContinuity` embeds the complete schema 1.0 continuity report. Its records are declarations, not verified claims about a person’s availability or competence. File references are checked locally by the analyzer; staleness findings are produced only when an explicit `asOf` date is supplied. A missing manifest produces an empty, explicit report rather than inferred maintainer assignments.
+- Repository-relative paths use forward slashes and output arrays are sorted to keep repeated reports stable. No timestamp or network-derived state is added.
 
 ## Filesystem and privacy behavior
 
@@ -44,7 +45,7 @@ The absolute `target` can reveal a local username, directory layout, or CI runne
 The handoff schema is versioned independently from the audit report schema. New reports use schema 2.2; consumers and the package verifier continue to accept schema 2.1, 2.0 and legacy schema 1.0 reports. The 2.0 change added required `gaps` and `gapSummary` fields and was a major-version change:
 
 - Non-shape changes do not increment the version.
-- Additive optional fields increment the minor version. Schema 2.1 adds optional `project.ecosystems`; schema 2.2 adds required `maintainerContinuity` while retaining 2.1, 2.0 and 1.0 reader and verifier paths.
+- Additive optional fields increment the minor version. Schema 2.1 adds optional `project.ecosystems`; schema 2.2 adds optional `maintainerContinuity` while retaining 2.1, 2.0 and 1.0 reader and verifier paths.
 - Schema 2.0 added required gap fields while retaining the 1.0 reader and verifier path.
 - Removing or renaming fields, changing types or meanings, or making an optional field required is breaking and increments the major version.
 

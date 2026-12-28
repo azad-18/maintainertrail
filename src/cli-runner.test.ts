@@ -502,6 +502,10 @@ describe("runCli", () => {
     expect(runCli(["continuity", directory, "--as-of", "2026-12-24", "--json"], io.output)).toBe(0);
     const dated = JSON.parse(io.logs[1] ?? "{}") as { findings: Array<{ id: string }> };
     expect(dated.findings.map(item => item.id)).toContain("continuity.review-overdue.release");
+    const textIo = makeOutput();
+    expect(runCli(["continuity", directory], textIo.output)).toBe(0);
+    expect(textIo.logs.some(line => line.startsWith("\n[HIGH]"))).toBe(true);
+    expect(textIo.logs.some(line => line.includes("\\n["))).toBe(false);
     expect(io.errors).toEqual([]);
   });
 
