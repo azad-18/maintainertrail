@@ -63,6 +63,8 @@ describe("buildHandoffReport", () => {
     });
     expect(report.continuity.licenseDirectory).toBe("available");
     expect(report.continuity.licensePath).toBeNull();
+    expect(report.maintainerContinuity?.manifestStatus).toBe("missing");
+    expect(report.maintainerContinuity?.summary.total).toBe(0);
     expect(report.gapSummary.total).toBe(report.gaps.length);
     expect(report.gapSummary.high + report.gapSummary.medium + report.gapSummary.low).toBe(report.gapSummary.total);
     expect(report.gaps.some((gap) => gap.id === "docs.readme")).toBe(true);
@@ -254,7 +256,7 @@ describe("buildHandoffReport", () => {
 
 describe("RELAY handoff report contract", () => {
   it("keeps the versioned JSON Schema aligned with the TypeScript report", async () => {
-    const schemaPath = resolve(process.cwd(), "spec", "handoff-report.schema.json");
+    const schemaPath = resolve(process.cwd(), "spec", "handoff-report-v2.2.schema.json");
     const schema = JSON.parse((await import("node:fs")).readFileSync(schemaPath, "utf8")) as {
       $schema?: string;
       type?: string;
@@ -275,6 +277,7 @@ describe("RELAY handoff report contract", () => {
       "gapSummary"
     ]);
     expect(schema.properties?.schemaVersion?.const).toBe(HANDOFF_REPORT_SCHEMA_VERSION);
+    expect(schema.properties?.maintainerContinuity).toBeDefined();
     expect(schema.properties?.gaps?.items?.required).toEqual(["id", "severity", "title", "evidence", "recommendation"]);
     expect(schema.properties?.gapSummary?.required).toEqual(["total", "high", "medium", "low"]);
     expect(schema.properties?.project?.required).toEqual(["ecosystem", "packageJson", "scripts"]);
@@ -300,6 +303,7 @@ describe("RELAY handoff report contract", () => {
         "continuity",
         "gapSummary",
         "gaps",
+        "maintainerContinuity",
         "maintainers",
         "operations",
         "project",

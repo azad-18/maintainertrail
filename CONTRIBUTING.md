@@ -1,4 +1,4 @@
-# Contributing to RELAY
+# Contributing to MaintainerTrail
 
 Thanks for considering a contribution.
 
@@ -20,7 +20,7 @@ Run these commands before opening a pull request:
 
 ## Pull requests
 
-Use the repository's pull request template to record motivation, implementation scope, actual verification results, documentation changes, and security considerations. Bug reports and feature proposals should use the structured issue forms so maintainers can reproduce defects and evaluate proposals against RELAY's design constraints.
+Use the repository's pull request template to record motivation, implementation scope, actual verification results, documentation changes, and security considerations. Bug reports and feature proposals should use the structured issue forms so maintainers can reproduce defects and evaluate proposals against MaintainerTrail's design constraints.
 
 - Keep changes focused and explain the problem they solve.
 - Add or update tests for behavior changes.

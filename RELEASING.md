@@ -1,13 +1,13 @@
 # MaintainerTrail Release Process
 
-MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report contracts are still evolving. The existing npm package name (`relay-continuity-audit`) and CLI executable (`relay`) are intentionally retained for compatibility during development. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
+MaintainerTrail (formerly RELAY) is currently unpublished and its CLI and report contracts are still evolving. The existing npm package name (`relay-continuity-audit`) and CLI executable (`relay`) are intentionally retained for compatibility during development. Handoff schema 2.2 optionally embeds the independently versioned maintainer continuity report; schemas 1.0, 2.0 and 2.1 remain supported. This document defines the checks required before creating a public release. A release must not be made merely because CI is green.
 
 ## Release prerequisites
 
 Before preparing a version:
 
 - The release commit is on `main`, with a clean working tree and all required CI checks passing.
-- The `main` branch requires pull requests and successful CI checks before changes can be merged. Confirm this in GitHub repository settings; a green workflow alone does not enforce branch protection.
+- The active `Protect main` repository ruleset requires pull requests and all nine CI status checks, and blocks branch deletion and force pushes. It currently requires zero approving reviews, so the maintainer must perform and record a deliberate self-review before merging.
 - There are no unresolved release-blocking defects or known security regressions.
 - The README accurately describes shipped behavior and labels previews and limitations.
 - The audit, handoff, plugin, and package schemas match the implementation and their compatibility documentation.
@@ -35,6 +35,8 @@ Before preparing a version:
    npm audit --prefix apps/relay-web --audit-level=high
    npm run typecheck --prefix apps/relay-web
    npm run build --prefix apps/relay-web
+   npm run build:offline --prefix apps/relay-web
+   npm run test:offline --prefix apps/relay-web
    ```
 
 6. Inspect the package file list and install the generated tarball into a clean temporary consumer. Verify the CLI, public JavaScript API, TypeScript declarations, schemas, handoff package generation, and package verification.
@@ -49,14 +51,15 @@ The root package currently has `private: true` intentionally. Do not remove it u
 - The maintainers explicitly approve the first publication.
 - npm trusted publishing with provenance is configured for the release workflow.
 
-When publication is approved, set `private: false` in the release commit and verify that the package metadata contains the correct repository, license, entrypoints, declarations, and included specification files. Prefer npm trusted publishing/OIDC with provenance over a long-lived npm token. Never commit credentials or place tokens in source files, workflow YAML, issue comments, or chat.
+When npm publication is approved, set `private: false` in the release commit and verify that the package metadata contains the correct repository, license, entrypoints, declarations, and included specification files. Prefer npm trusted publishing/OIDC with provenance over a long-lived npm token. Never commit credentials or place tokens in source files, workflow YAML, issue comments, or chat.
 
 After publishing, install the exact published version in a clean environment and verify its CLI and library entrypoints. If a release is defective, publish a corrected patch version; do not silently replace or rewrite an already published version.
 
 ## GitHub release and Action references
 
-- Create an annotated Git tag matching the package version, for example `v0.1.0`.
-- Create a GitHub Release with the corresponding changelog notes and verified package artifacts.
+- Create an annotated Git tag matching the package version, for example `v0.1.0`, only after the release commit is on `main`.
+- `.github/workflows/release.yml` verifies the tag is on `main`, reruns core and web verification, smoke-tests the composite Action, inspects the npm tarball contents, installs the tarball in a clean consumer, and creates a GitHub Release with the tarball and offline viewer. It does not publish to npm.
+- Create no release tag until a maintainer explicitly approves the version and changelog contents.
 - Keep third-party Actions pinned to full commit SHAs in workflows and `action.yml`.
 - Tell Action users to pin MaintainerTrail to the full release commit SHA, not a mutable branch or tag, for reproducible production workflows.
 - Do not update a moving major Action tag until the tagged commit has passed release verification.

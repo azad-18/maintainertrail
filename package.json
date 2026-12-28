@@ -44,7 +44,8 @@
     "dist/",
     "README.md",
     "LICENSE",
-    "spec/"
+    "spec/",
+    "CHANGELOG.md"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -4,7 +4,7 @@ import type { HandoffGapView, RelayDocument, Severity } from "./report";
 export function compareReports(baseline: RelayDocument, current: RelayDocument) {
   function gaps(report: RelayDocument) {
     if (report.kind !== "handoff" || report.schemaVersion === "1.0" || !report.gaps) {
-      throw new Error("Comparison requires two handoff reports with schema 2.0 or 2.1.");
+      throw new Error("Comparison requires two handoff reports with schema 2.0, 2.1 or 2.2.");
     }
     return report.gaps;
   }

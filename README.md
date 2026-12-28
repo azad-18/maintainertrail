@@ -16,13 +16,35 @@ MaintainerTrail is in early development. The local audit CLI and first handoff-d
 
 The current implementation focuses on deterministic checks. It does not require paid APIs, external AI services, or network access to scan a local directory.
 
+
+## Maintainer continuity manifest (preview)
+
+The optional `.maintainertrail/continuity.json` file lets a project explicitly record critical responsibility areas, primary and backup maintainer references, runbook paths, and curated operational-knowledge references. This feature does not infer identity, competence, availability or GitHub permissions.
+
+Create the file using [the example manifest](spec/examples/continuity.json) and validate its structure against [the manifest JSON Schema](spec/continuity-manifest.schema.json). The generated report follows [continuity report schema 1.0](spec/continuity-report.schema.json). Then run:
+
+```sh
+# Analyze declared responsibility and knowledge coverage
+npm run dev -- continuity /path/to/your-project
+
+# Emit a machine-readable report
+npm run --silent dev -- continuity /path/to/your-project --json
+
+# Enable reproducible review-staleness checks with an explicit date
+npm run --silent dev -- continuity /path/to/your-project --as-of 2026-12-24 --json
+```
+
+Without the optional manifest, the command returns an empty continuity report. Time-dependent findings are disabled unless `--as-of YYYY-MM-DD` is supplied. Findings use stable IDs, evidence and recommendations. The analyzer rejects malformed manifests, unknown references, unsafe repository-relative paths, symlinks and oversized input. Each record collection and the combined runbook/knowledge file references are limited to 500 entries. It does not execute manifest values or contact GitHub.
+
+Continuity schema 1.0 remains an independently versioned contract. Handoff schema 2.2 optionally embeds the full continuity report while preserving readers and verifiers for handoff schemas 1.0, 2.0 and 2.1. The continuity analyzer is available through the public `analyzeContinuity` API. The static web viewer accepts continuity report JSON. The composite GitHub Action publishes a `continuity-path` output alongside its audit and handoff outputs.
+
 ## Requirements
 
 - Node.js 22 or later (current LTS releases are tested in CI)
 - npm
 - A local checkout of the repository you want to audit
 
-## Run RELAY from source
+## Run MaintainerTrail from source
 
 Clone the repository and install its development dependencies:
 
@@ -32,7 +54,7 @@ cd maintainertrail
 npm install
 ```
 
-Audit the RELAY repository itself:
+Audit the MaintainerTrail repository itself:
 
 ```sh
 npm run dev -- audit .
@@ -79,7 +101,7 @@ For CI, use `--json` to emit one [versioned comparison object](spec/handoff-comp
 
 With `--inventory`, RELAY appends workflow files added or removed, CODEOWNERS status or location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. Missing workflow directories count as empty. Unreadable or ambiguous inventories produce an unknown result while other status changes remain visible. Without this flag the CLI prints only gap changes.
 
-RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0 and 2.1 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. By default, a successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
+RELAY verifies both packages, then lists new, no-longer-reported, and changed continuity gaps by stable finding ID. It displays severity and which gap fields changed, without echoing the evidence text or report target paths. Choose snapshots of the same project yourself: RELAY does not match repository identities, compare file contents, or prove that a gap no longer reported has actually been fixed. Handoff schemas 2.0, 2.1 and 2.2 are supported; 1.0 packages still verify but cannot be compared because they do not record gaps. By default, a successful comparison exits with code `0` even if gaps are present; invalid arguments or a package that cannot be compared exit with code `2`. To generate a handoff for a directory literally named `compare`, use `relay handoff -- compare`.
 
 Display command usage with:
 
@@ -120,7 +142,7 @@ The target directory must already exist and be accessible to the process. In Git
 
 For a single offline file, run `npm ci` and `npm run build:offline` in `apps/relay-web` (Node.js 22.12 or later). Copy just `offline/MaintainerTrail.html` to your device and open it in a browser that allows JavaScript in local files. No server or internet connection is needed to view reports. Use **Try sample comparison** and **Download Markdown** to check local downloads. The regular `npm run build` still writes to `dist/`.
 
-The first web application is a static, local-first viewer for RELAY audit and handoff JSON reports. It runs entirely in the browser: selected files are read into browser memory and are not uploaded to a RELAY server, saved to local storage, or sent to an external API.
+The first web application is a static, local-first viewer for MaintainerTrail audit, handoff, and maintainer continuity JSON reports. It runs entirely in the browser: selected files are read into browser memory and are not uploaded to a RELAY server, saved to local storage, or sent to an external API.
 
 ```sh
 cd apps/relay-web
@@ -128,11 +150,11 @@ npm ci
 npm run dev
 ```
 
-Open the forwarded Vite port in Codespaces. The viewer accepts audit report schema 1.0 and handoff report schemas 1.0, 2.0, and 2.1, up to 2 MB. It validates report structure, audit/gap summary counts, and finding fields before rendering evidence, recommendations, workflow inventory, ownership status, documentation coverage, and continuity gaps. React renders untrusted report strings as text; the application does not inject report content as HTML.
+Open the forwarded Vite port in Codespaces. The viewer accepts audit report schema 1.0 and handoff report schemas 1.0, 2.0, 2.1 and 2.2, up to 2 MB. It validates report structure, audit/gap summary counts, and finding fields before rendering evidence, recommendations, workflow inventory, ownership status, documentation coverage, and continuity gaps. React renders untrusted report strings as text; the application does not inject report content as HTML.
 
 **Try sample comparison** opens two fictional Orchard snapshots locally. The sample download is marked as fictional and named `relay-sample-comparison.md`. **Exit sample** returns to the start. **Open my own report** starts a fresh review without mixing sample data into your files.
 
-To compare reports, open the **baseline** handoff JSON first, then select **Choose current report**. The **Baseline** and **Current** controls show your selected files. Replacing the baseline starts a fresh comparison. **Download Markdown** sits above the three gap totals. Expand **Baseline report** to inspect the original details. Each file can use schema 2.0 or 2.1. Schema 1.0 remains viewable but has no gaps to compare. The viewer matches stable IDs and shows new gaps, changes to severity, title, evidence or recommendation, and gaps no longer reported. A missing gap alone does not prove a fix. **Clear comparison** keeps the baseline open. **Close report** clears both files.
+To compare reports, open the **baseline** handoff JSON first, then select **Choose current report**. The **Baseline** and **Current** controls show your selected files. Replacing the baseline starts a fresh comparison. **Download Markdown** sits above the three gap totals. Expand **Baseline report** to inspect the original details. Each file can use schema 2.0, 2.1 or 2.2. Schema 1.0 remains viewable but has no gaps to compare. The viewer matches stable IDs and shows new gaps, changes to severity, title, evidence or recommendation, and gaps no longer reported. A missing gap alone does not prove a fix. **Clear comparison** keeps the baseline open. **Close report** clears both files.
 
 **Operational inventory changes** shows workflow files added or removed, CODEOWNERS status and location changes, and status changes for README, CONTRIBUTING, SECURITY and CHANGELOG. A missing workflow directory counts as empty. Unreadable or ambiguous inventories show an unknown result. Only gap changes are searched, filtered and exported. The comparison omits report target paths.
 
@@ -179,7 +201,7 @@ with:
 
 - `baseline-package` alone enables [comparison JSON](spec/handoff-comparison.md) at `steps.relay.outputs.comparison-path`. The path is empty when omitted or comparison fails to complete. A relative directory resolves from the workspace. Absolute directories must be below the workspace or runner temp. URLs, parent traversal and symlinked package paths are unsupported. The Action does not fetch a baseline.
 - `fail-on-regression` requires a baseline. Choose `low`, `medium` or `high` to fail on a new or worsened gap reaching that level. The normal audit threshold remains active independently. In this example an existing high gap fails the audit and a new medium gap fails the comparison. All three outputs remain available after either policy failure.
-- Use a trusted snapshot of the same project, independent of the change under review. Verification checks package consistency, not provenance. An invalid package, unsupported schema (including 1.0), or invalid threshold fails the Action as an error. Use handoff schema 2.0 or 2.1. The runner paths are local to this job.
+- Use a trusted snapshot of the same project, independent of the change under review. Verification checks package consistency, not provenance. An invalid package, unsupported schema (including 1.0), or invalid threshold fails the Action as an error. Use handoff schema 2.0, 2.1 or 2.2. The runner paths are local to this job.
 
 The action is in preview while RELAY remains unpublished. The example uses the moving `main` branch for demonstration; production workflows should pin `uses` to a reviewed full commit SHA. The action requires an earlier checkout step and reads the current `github.workspace`; it does not need a GitHub token or elevated repository permissions.
 
@@ -200,9 +222,9 @@ Every finding includes an identifier, severity, title, evidence, and recommendat
 
 ## Handoff report and package
 
-The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 2.1 includes the repository inventory, optional evidence-backed multi-ecosystem markers, and the audit engine's continuity gaps and severity summary. Schema 2.0 and 1.0 reports remain readable and verifiable for compatibility. The report includes:
+The library exposes `buildHandoffReport` as a deterministic maintainer handoff report. Schema 2.2 includes the repository inventory, optional evidence-backed multi-ecosystem markers, audit-derived gaps, and an optional embedded maintainer continuity manifest analysis. Schema 2.1, 2.0 and 1.0 reports remain readable and verifiable for compatibility. The report includes:
 
-- Evidence-backed root-level ecosystem markers for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP. The legacy `ecosystem` field remains Node.js-only; schema 2.1 adds the optional `project.ecosystems` inventory.
+- Evidence-backed root-level ecosystem markers for Node.js, Python, Rust, Go, Java, .NET, Ruby, and PHP. The legacy `ecosystem` field remains Node.js-only; schemas 2.1 and 2.2 include the optional `project.ecosystems` inventory.
 - Node.js package metadata status and recognized script names (`build`, `dev`, `format`, `lint`, `start`, `test`, and `typecheck`).
 - Direct workflow filenames under `.github/workflows`.
 - The detected CODEOWNERS path, using GitHub's supported location priority.
@@ -211,7 +233,7 @@ The library exposes `buildHandoffReport` as a deterministic maintainer handoff r
 
 Use `--output <directory>` to create a new package directory containing `handoff.md`, `handoff.json`, and a SHA-256 `manifest.json`. The destination must not exist and must be outside the inspected repository; RELAY refuses to overwrite existing data. The absolute target path in the report can reveal local directory information, so review it before sharing.
 
-The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run --silent dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md) and [JSON Schema](spec/handoff-report.schema.json).
+The handoff report records names and paths rather than arbitrary command bodies or workflow contents. It reuses audit findings as continuity gaps, preserving their evidence and recommendations without inventing new findings. This prevents shell strings from being copied into reports and avoids implying that a detected workflow has passed. Run `npm run --silent dev -- handoff .` for a Markdown report or add `--json` for machine-readable output. See the [handoff report contract](spec/handoff-report-contract.md), [schema 2.1](spec/handoff-report.schema.json) and [schema 2.2](spec/handoff-report-v2.2.schema.json).
 
 ## Plugin manifest validation (preview)
 
@@ -278,29 +300,32 @@ This links the local checkout; it does not publish RELAY to npm. The project rem
 
 ### Programmatic API
 
-The package exposes audit and handoff functions for integrations that need structured results without invoking the CLI:
+The package exposes audit, handoff, and maintainer-continuity functions for integrations that need structured results without invoking the CLI:
 
 ```ts
 import {
   auditRepository,
   buildHandoffReport,
+  analyzeContinuity,
   REPORT_SCHEMA_VERSION,
   HANDOFF_REPORT_SCHEMA_VERSION,
   FINDING_IDS
 } from "relay-continuity-audit";
-import type { AuditReport, HandoffReport } from "relay-continuity-audit";
+import type { AuditReport, HandoffReport, ContinuityReport } from "relay-continuity-audit";
 
 const audit: AuditReport = auditRepository("/path/to/your-project");
 const handoff: HandoffReport = buildHandoffReport("/path/to/your-project");
+const continuity: ContinuityReport = analyzeContinuity("/path/to/your-project");
 
 console.log(REPORT_SCHEMA_VERSION, HANDOFF_REPORT_SCHEMA_VERSION);
 console.log(FINDING_IDS.docsReadme);
 console.log(audit.summary);
 console.log(handoff.project.scripts, handoff.operations.workflows);
 console.log(handoff.gapSummary, handoff.gaps);
+console.log(continuity.summary, continuity.findings);
 ```
 
-The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport`, `HandoffReportV1`, `HandoffReportCompatible`, `HandoffGap`, `HandoffGapSummary` and supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
+The public entrypoint exports `auditRepository`, `buildHandoffReport`, `AuditReport`, `AuditFinding`, `FindingId`, `FindingSeverity`, `HandoffReport`, `HandoffReportV1`, `HandoffReportV2`, `HandoffReportV21`, `HandoffReportV22`, `HandoffReportCompatible`, `ContinuityReport`, `ContinuityManifest`, `HandoffGap`, `HandoffGapSummary` and supporting types, `REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION`, `HANDOFF_REPORT_SCHEMA_VERSION_V21`, `FINDING_IDS`, and `RELAY_VERSION`. TypeScript declaration files are included in the package build. RELAY is still unpublished to npm; use a local link or workspace dependency while developing integrations.
 
 Run the CLI directly from TypeScript during development:
 

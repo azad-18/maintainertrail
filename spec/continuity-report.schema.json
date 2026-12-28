@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/azad-18/maintainertrail/blob/main/spec/continuity-report.schema.json",
+  "title": "MaintainerTrail continuity report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "target",
+    "manifestPath",
+    "asOf",
+    "manifestStatus",
+    "maintainers",
+    "areas",
+    "knowledge",
+    "findings",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "manifestPath": {
+      "const": ".maintainertrail/continuity.json"
+    },
+    "asOf": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "manifestStatus": {
+      "enum": [
+        "present",
+        "missing",
+        "unreadable"
+      ]
+    },
+    "maintainers": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "handle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "profileUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "areas": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "primaryMaintainerId",
+          "backupMaintainerIds",
+          "backupRequired",
+          "status",
+          "runbookPaths",
+          "lastReviewed",
+          "reviewIntervalDays"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "description": {
+            "$ref": "#/$defs/text"
+          },
+          "primaryMaintainerId": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backupMaintainerIds": {
+            "$ref": "#/$defs/idArray"
+          },
+          "backupRequired": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "blocked",
+              "needs-backup",
+              "retired"
+            ]
+          },
+          "runbookPaths": {
+            "$ref": "#/$defs/pathArray"
+          },
+          "lastReviewed": {
+            "$ref": "#/$defs/dateOrNull"
+          },
+          "reviewIntervalDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3650
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "knowledge": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "title",
+          "areaIds",
+          "paths",
+          "lastReviewed",
+          "withdrawn"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "type": {
+            "enum": [
+              "runbook",
+              "decision",
+              "incident",
+              "release",
+              "limitation"
+            ]
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "areaIds": {
+            "$ref": "#/$defs/idArray"
+          },
+          "paths": {
+            "$ref": "#/$defs/pathArray"
+          },
+          "lastReviewed": {
+            "$ref": "#/$defs/dateOrNull"
+          },
+          "supersedesId": {
+            "$ref": "#/$defs/id"
+          },
+          "withdrawn": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "evidence",
+          "recommendation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^continuity\\.[a-z0-9.-]+$"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "recommendation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "maxItems": 10000
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "high",
+        "medium",
+        "low"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
+      "maxLength": 64
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "dateOrNull": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "idArray": {
+      "type": "array",
+      "maxItems": 500,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "pathArray": {
+      "type": "array",
+      "maxItems": 500,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    }
+  }
+}

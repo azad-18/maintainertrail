@@ -12,6 +12,7 @@ import { MAX_VERIFIED_PACKAGE_ENTRY_BYTES, readRegularFileNoFollowBuffer } from 
 import { buildHandoffReport } from "./handoff.js";
 import { renderHandoffMarkdown } from "./handoff-markdown.js";
 import type { HandoffReportCompatible } from "./handoff-types.js";
+import { isContinuityReport } from "./continuity-report-validation.js";
 
 export const HANDOFF_PACKAGE_SCHEMA_VERSION = "1.0" as const;
 
@@ -106,6 +107,7 @@ function isHandoffEcosystem(
       || (markers[index - 1] as string) < (marker as string));
 }
 
+
 function isHandoffReport(value: unknown): value is HandoffReportCompatible {
   if (!isRecord(value) || typeof value.schemaVersion !== "string"
     || typeof value.target !== "string" || value.target.length === 0
@@ -142,12 +144,12 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
     return true;
   }
 
-  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1")
+  if ((value.schemaVersion !== "2.0" && value.schemaVersion !== "2.1" && value.schemaVersion !== "2.2")
     || !Array.isArray(value.gaps) || !isRecord(value.gapSummary)) {
     return false;
   }
 
-  if (value.schemaVersion === "2.1" && value.project.ecosystems !== undefined) {
+  if ((value.schemaVersion === "2.1" || value.schemaVersion === "2.2") && value.project.ecosystems !== undefined) {
     const ecosystems = value.project.ecosystems;
     const ecosystemIds = ["dotnet", "go", "java", "nodejs", "php", "python", "ruby", "rust"] as const;
     if (!Array.isArray(ecosystems)) {
@@ -167,6 +169,9 @@ function isHandoffReport(value: unknown): value is HandoffReportCompatible {
       return false;
     }
   }
+
+  if (value.schemaVersion === "2.2" && value.maintainerContinuity !== undefined
+    && (!isContinuityReport(value.maintainerContinuity) || value.maintainerContinuity.target !== value.target)) return false;
 
   const gaps = value.gaps;
   if (!gaps.every((gap) => isRecord(gap)

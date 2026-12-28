@@ -36,7 +36,7 @@ it("opens real CLI audit and verified handoff output in the viewer", async () =>
     const handoff = await readRelayFile(new File([json], "handoff.json"));
     expect(handoff.kind).toBe("handoff");
     if (handoff.kind !== "handoff") throw new Error("Expected a handoff report");
-    expect(handoff.schemaVersion).toBe("2.1");
+    expect(handoff.schemaVersion).toBe("2.2");
     expect(handoff.project.ecosystems).toContainEqual({
       id: "python",
       markers: ["pyproject.toml"]

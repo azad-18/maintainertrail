@@ -14,6 +14,9 @@ inputs:
     required: false
     default: ""
 outputs:
+  continuity-path:
+    description: Path to the generated maintainer continuity JSON report on the runner.
+    value: ${{ steps.run-audit.outputs.continuity-path }}
   comparison-path:
     description: Path to comparison JSON when a local baseline was successfully compared.
     value: ${{ steps.run-audit.outputs.comparison-path }}
@@ -86,6 +89,14 @@ runs:
         handoff_package_path="$report_dir/handoff-package"
         node "$RELAY_ACTION_PATH/dist/cli.js" handoff "$RELAY_WORKSPACE" --output "$handoff_package_path"
 
+        continuity_path="$report_dir/continuity.json"
+        node "$RELAY_ACTION_PATH/dist/cli.js" continuity "$RELAY_WORKSPACE" --json > "$continuity_path"
+        if [ ! -s "$continuity_path" ] || ! RELAY_REPORT_PATH="$continuity_path" node -e 'const report = JSON.parse(require("node:fs").readFileSync(process.env.RELAY_REPORT_PATH, "utf8")); if (report.schemaVersion !== "1.0" || !Array.isArray(report.findings)) process.exit(1);'; then
+          echo "::error::RELAY continuity analysis did not produce a valid report."
+          exit 2
+        fi
+
+        echo "continuity-path=$continuity_path" >> "$GITHUB_OUTPUT"
         echo "report-path=$report_path" >> "$GITHUB_OUTPUT"
         echo "handoff-package-path=$handoff_package_path" >> "$GITHUB_OUTPUT"
 

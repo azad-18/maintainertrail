@@ -112,7 +112,7 @@ it.each([[], ["one"], ["one", "two", "three"], ["one", "two", "--", "--inventory
   }
 );
 
-it("rejects 1.0 gap comparisons but accepts 2.0 compared with 2.1", () => {
+it("rejects 1.0 gap comparisons but accepts 2.0 compared with 2.2", () => {
   const current = buildHandoffReport(makeWorkspace());
   expect(() => renderHandoffComparison({ ...current, schemaVersion: "1.0" }, current))
     .toThrow("Baseline handoff report uses schema 1.0");
