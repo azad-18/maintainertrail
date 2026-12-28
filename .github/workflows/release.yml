@@ -63,10 +63,11 @@ jobs:
         run: |
           set -euo pipefail
           npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/npm-pack.json"
-          tarball="$(PACK_JSON="$RUNNER_TEMP/npm-pack.json" node -e 'const p = require(process.env.PACK_JSON); process.stdout.write(process.env.RUNNER_TEMP + "/" + p[0].filename);')"
+          tarball="$(PACK_JSON="$RUNNER_TEMP/npm-pack.json" node -e 'const raw = require(process.env.PACK_JSON); const p = Array.isArray(raw) ? raw[0] : Object.values(raw)[0]; process.stdout.write(process.env.RUNNER_TEMP + "/" + p.filename);')"
           node - "$RUNNER_TEMP/npm-pack.json" <<'NODE'
           const fs = require("node:fs");
-          const pack = JSON.parse(fs.readFileSync(process.argv[2], "utf8"))[0];
+          const raw = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const pack = Array.isArray(raw) ? raw[0] : Object.values(raw)[0];
           const paths = new Set(pack.files.map(file => file.path));
           const required = [
             "dist/cli.js",
